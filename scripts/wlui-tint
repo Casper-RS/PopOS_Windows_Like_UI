@@ -1,0 +1,98 @@
+#!/bin/sh
+# Colour the taskbar glass.
+#
+#   wlui-tint                          apply the saved choice
+#   wlui-tint neutral|accent|wallpaper  pick where the colour comes from
+#   wlui-tint custom '#e8a283'          a colour of your own
+#   wlui-tint strength 22              how strongly the glass is tinted, 0-60 (%)
+#   wlui-tint opacity 70               how see-through the taskbar is, 30-100 (%)
+#
+# "wallpaper" takes the main colour of your driftpaper picture when driftpaper is
+# installed, and falls back to the accent colour otherwise. The choice is kept in
+# ~/.config/windows-like-ui/, so running it again (e.g. after changing the
+# wallpaper or accent colour) refreshes the taskbar.
+set -eu
+
+SETTINGS="$HOME/.config/windows-like-ui"
+COSMIC="$HOME/.config/cosmic"
+mkdir -p "$SETTINGS"
+
+get() { cat "$SETTINGS/$1" 2>/dev/null || echo "$2"; }
+die() { echo "wlui-tint: $*" >&2; exit 2; }
+# True when $1 is a whole number from $2 to $3.
+between() { [ "$1" -ge "$2" ] 2>/dev/null && [ "$1" -le "$3" ]; }
+
+case ${1:-} in
+    "") ;;
+    neutral|accent|wallpaper) echo "$1" > "$SETTINGS/tint-mode" ;;
+    custom)
+        printf '%s' "${2:-}" | grep -Eq '^#[0-9A-Fa-f]{6}$' || die "custom needs a colour like '#e8a283'"
+        echo custom > "$SETTINGS/tint-mode"
+        echo "$2" > "$SETTINGS/tint-color" ;;
+    strength)
+        between "${2:-x}" 0 60 || die "strength is 0 to 60"
+        echo "$2" > "$SETTINGS/tint-strength" ;;
+    opacity)
+        between "${2:-x}" 30 100 || die "opacity is 30 to 100"
+        echo "$2" > "$SETTINGS/taskbar-opacity" ;;
+    *) sed -n '2,13p' "$0" >&2; exit 2 ;;
+esac
+
+mode=$(get tint-mode wallpaper)
+strength=$(get tint-strength 22)
+opacity=$(get taskbar-opacity 70)
+
+dark=true
+[ "$(cat "$COSMIC/com.system76.CosmicTheme.Mode/v1/is_dark" 2>/dev/null)" = false ] && dark=false
+theme=Dark
+$dark || theme=Light
+
+# First colour in the theme's accent: a hex string, or red/green/blue numbers in older files.
+accent() {
+    file="$COSMIC/com.system76.CosmicTheme.$theme/v1/accent"
+    [ -f "$file" ] || return 1
+    hex=$(grep -o '#[0-9A-Fa-f]\{6\}' "$file" | head -n 1)
+    if [ -n "$hex" ]; then
+        echo "$hex"
+        return
+    fi
+    awk '{ while (match($0, /(red|green|blue): *[0-9.]+/)) {
+               v = substr($0, RSTART, RLENGTH); sub(/.*: */, "", v); c[++n] = v
+               $0 = substr($0, RSTART + RLENGTH); if (n == 3) { printf "#%02x%02x%02x\n", c[1]*255, c[2]*255, c[3]*255; exit } } }' "$file"
+}
+
+# Main colour of the driftpaper picture (its --analyze output lists a palette).
+wallpaper() {
+    out=$(driftpaper --analyze 2>/dev/null || flatpak run io.github.casper_rs.driftpaper --analyze 2>/dev/null) || return 1
+    printf '%s\n' "$out" | sed -n 's/^palette: *\(#[0-9a-f]\{6\}\).*/\1/p' | head -n 1 | grep .
+}
+
+case $mode in
+    neutral) tint="" ;;
+    accent) tint=$(accent || true) ;;
+    wallpaper) tint=$(wallpaper || accent || true) ;;
+    custom) tint=$(get tint-color "#e8a283") ;;
+    *) tint="" ;;
+esac
+
+panel="$COSMIC/com.system76.CosmicPanel.Dock/v1"
+mkdir -p "$panel"
+if [ -z "$tint" ] || [ "$strength" -eq 0 ]; then
+    printf ThemeDefault > "$panel/background"
+else
+    # Mix the colour into the theme's own glass base.
+    if $dark; then base="0.11 0.12 0.15"; else base="0.93 0.94 0.96"; fi
+    printf '%s %s %s\n' "$tint" "$base" "$strength" | awk '{
+        h = substr($1, 2); k = $5 / 100
+        split("0 0 0", c)
+        for (i = 0; i < 3; i++) {
+            v = 0; s = toupper(substr(h, 2 * i + 1, 2))
+            for (j = 1; j <= 2; j++) v = v * 16 + index("0123456789ABCDEF", substr(s, j, 1)) - 1
+            c[i + 1] = $(i + 2) * (1 - k) + v / 255 * k
+        }
+        printf "Color((%.3f, %.3f, %.3f))", c[1], c[2], c[3]
+    }' > "$panel/background"
+fi
+awk -v o="$opacity" 'BEGIN { printf "%.2f", o / 100 }' > "$panel/opacity"
+
+echo "Taskbar: $mode${tint:+ ($tint)}, strength $strength%, opacity $opacity%"

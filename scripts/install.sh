@@ -11,7 +11,10 @@
 #                           shortcut: no box, Super+R opens the centered search panel
 #
 # Also installs the lock screen (a patched cosmic-greeter in ~/.local/bin; skip it with
-# NO_LOCKSCREEN=1). Autologin is separate: ./scripts/autologin.sh
+# NO_LOCKSCREEN=1) and sets Geist and JetBrains Mono as the interface and code fonts
+# (skip with NO_FONTS=1). Autologin is separate: ./scripts/autologin.sh
+#
+# The taskbar colour is set with wlui-tint afterwards, e.g. `wlui-tint accent`.
 set -eu
 
 APP=io.github.casper_rs.PopOSWindowsLikeUI
@@ -72,6 +75,13 @@ if [ ! -d "$BACKUP" ]; then
     done
     echo "Backed up your panel configuration to $BACKUP"
 fi
+# Your font choice too (also when upgrading from a version without the fonts).
+if [ ! -d "$BACKUP/fonts" ]; then
+    mkdir -p "$BACKUP/fonts"
+    for f in interface_font monospace_font; do
+        if [ -f "$CFG/com.system76.CosmicTk/v1/$f" ]; then cp "$CFG/com.system76.CosmicTk/v1/$f" "$BACKUP/fonts/"; fi
+    done
+fi
 
 # One bottom taskbar.
 mkdir -p "$CFG/com.system76.CosmicPanel/v1" "$CFG/com.system76.CosmicPanel.Dock/v1"
@@ -121,6 +131,7 @@ Some(([
 $search_start
     "$APP.Taskbar",
 ], [
+    "$APP.NowPlaying",
     "$APP.StatusHub",
     "$APP.Keyboard",
     "$APP.SystemMonitor",
@@ -131,9 +142,12 @@ $search_end
 ]))
 WINGS
 
-# The taskbar is 95% opaque and hidden until you hover the screen edge; windows
-# use the whole screen (no reserved space) and the bar slides over them.
-printf 0.95 > "$dock/opacity"
+# Glass taskbar: see-through enough for COSMIC's frosted glass (Settings →
+# Appearance) to show, tinted by wlui-tint (from the wallpaper by default).
+# It hides until you hover the screen edge; windows use the whole screen
+# (no reserved space) and the bar slides over them.
+install -D -m 755 "$HERE/scripts/wlui-tint" "$HOME/.local/bin/wlui-tint"
+"$HOME/.local/bin/wlui-tint"
 printf Always > "$dock/autohide"
 printf false > "$dock/exclusive_zone"
 printf '(\n    wait_time: 1000,\n    transition_time: 180,\n    handle_size: 4,\n    unhide_delay: 0,\n)' > "$dock/autohide_behavior"
@@ -197,6 +211,26 @@ Exec=$LAUNCHER
 X-GNOME-Autostart-enabled=true
 NoDisplay=true
 DESKTOP
+
+# Fonts: Geist for the interface, JetBrains Mono for code, both from the Google
+# Fonts repository (open font licence). COSMIC apps and the applets pick them up.
+FONTS="$HOME/.local/share/fonts/windows-like-ui"
+if [ "${NO_FONTS:-}" != 1 ]; then
+    mkdir -p "$FONTS"
+    for f in geist/Geist geistmono/GeistMono jetbrainsmono/JetBrainsMono; do
+        out="$FONTS/${f#*/}.ttf"
+        [ -s "$out" ] || curl -fsL -o "$out" "https://raw.githubusercontent.com/google/fonts/main/ofl/$f%5Bwght%5D.ttf" \
+            || { rm -f "$out"; echo "Couldn't download ${f#*/}; keeping your fonts." >&2; }
+    done
+    if [ -s "$FONTS/Geist.ttf" ] && [ -s "$FONTS/JetBrainsMono.ttf" ]; then
+        fc-cache -f "$FONTS" >/dev/null 2>&1 || true
+        tk="$CFG/com.system76.CosmicTk/v1"
+        mkdir -p "$tk"
+        printf '(\n    family: "Geist",\n    weight: Normal,\n    stretch: Normal,\n    style: Normal,\n)' > "$tk/interface_font"
+        printf '(\n    family: "JetBrains Mono",\n    weight: Normal,\n    stretch: Normal,\n    style: Normal,\n)' > "$tk/monospace_font"
+        echo "Fonts: Geist (interface) and JetBrains Mono (code)."
+    fi
+fi
 
 # Lock screen: cosmic-session starts `cosmic-greeter` from PATH, so a copy in
 # ~/.local/bin replaces the stock lock screen for this user only (the login

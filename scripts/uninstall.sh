@@ -7,6 +7,11 @@ CFG="$HOME/.config/cosmic"
 BACKUP="$HOME/.config/cosmic-windows-like-ui-backup"
 
 if [ -d "$BACKUP" ]; then
+    # Your own fonts (or COSMIC's defaults when you hadn't picked any).
+    tk="$CFG/com.system76.CosmicTk/v1"
+    for f in interface_font monospace_font; do
+        if [ -f "$BACKUP/fonts/$f" ]; then cp "$BACKUP/fonts/$f" "$tk/$f"; else rm -f "$tk/$f"; fi
+    done
     for d in com.system76.CosmicPanel com.system76.CosmicPanel.Dock com.system76.CosmicPanel.Panel \
              com.system76.CosmicSettings.Shortcuts; do
         rm -rf "${CFG:?}/$d"
@@ -18,7 +23,8 @@ else
     echo "No backup found; leaving the panel configuration as it is." >&2
 fi
 
-rm -f "$HOME/.config/autostart/$APP.Clipboard.desktop"
+rm -f "$HOME/.config/autostart/$APP.Clipboard.desktop" "$HOME/.local/bin/wlui-tint"
+rm -rf "$HOME/.local/share/fonts/windows-like-ui"
 if [ -f "$HOME/.local/share/windows-like-ui/lockscreen-installed" ]; then
     rm -f "$HOME/.local/bin/cosmic-greeter"
     pkill -x -u "$(id -un)" cosmic-greeter || true
