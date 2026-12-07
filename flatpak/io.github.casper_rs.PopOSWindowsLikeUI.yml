@@ -40,38 +40,17 @@ finish-args:
   - --filesystem=/sys/devices:ro
 build-options:
   append-path: /usr/lib/sdk/rust-stable/bin
+  # No debug extension: saves the debug-info pass on every build and keeps the
+  # CI cache small. Binaries are still stripped.
+  no-debuginfo: true
+  strip: true
   # Cargo fetches crates during the build.
   build-args:
     - --share=network
 modules:
-  - name: cosmic-applets
-    buildsystem: simple
-    build-options:
-      env:
-        CARGO_HOME: /run/build/cosmic-applets/cargo
-    sources:
-      - type: git
-        url: https://github.com/pop-os/cosmic-applets.git
-        commit: 406d1b7d627138fdf4078f654268d3d8774e50f1
-      - type: patch
-        path: patches/cosmic-applets-windows-like.patch
-    build-commands:
-      # cosmic-comp-config links libinput without using it; the SDK lacks it.
-      - mkdir -p stub && cc -shared -o stub/libinput.so -x c /dev/null
-      # With --ccache (as in CI) /run/ccache survives between builds: keep
-      # Cargo's crates and compiled dependencies there so a patch change
-      # only recompiles the applets.
-      - |
-        if [ -w /run/ccache ]; then
-          export CARGO_HOME=/run/ccache/cargo-home CARGO_TARGET_DIR=/run/ccache/cargo-target
-        fi
-        RUSTFLAGS="-L $PWD/stub" cargo build --release --locked -p cosmic-app-list -p cosmic-applet-input-sources \
-          -p cosmic-applet-power -p cosmic-panel-button -p wlui-clipboard -p wlui-dimmer -p wlui-flyout
-        out=${CARGO_TARGET_DIR:-target}/release
-        for bin in cosmic-app-list cosmic-applet-input-sources cosmic-applet-power cosmic-panel-button wlui-clipboard wlui-dimmer wlui-flyout; do
-          install -Dm755 "$out/$bin" "/app/libexec/wlui/$bin"
-        done
-
+  # Modules that rarely change come first: flatpak-builder rebuilds a module and
+  # everything after it, so a change to the applet patch then only rebuilds the
+  # applets instead of the status hub and system monitor too.
   - name: status-hub
     buildsystem: simple
     build-options:
@@ -108,6 +87,34 @@ modules:
         cargo build --release --locked
         install -Dm755 ${CARGO_TARGET_DIR:-target}/release/cosmic-ext-applet-system-monitor /app/libexec/wlui/cosmic-ext-applet-system-monitor
       - install -Dm644 res/dev.DBrox.CosmicSystemMonitor.svg /app/share/icons/hicolor/scalable/apps/dev.DBrox.CosmicSystemMonitor.svg
+
+  - name: cosmic-applets
+    buildsystem: simple
+    build-options:
+      env:
+        CARGO_HOME: /run/build/cosmic-applets/cargo
+    sources:
+      - type: git
+        url: https://github.com/pop-os/cosmic-applets.git
+        commit: 406d1b7d627138fdf4078f654268d3d8774e50f1
+      - type: patch
+        path: patches/cosmic-applets-windows-like.patch
+    build-commands:
+      # cosmic-comp-config links libinput without using it; the SDK lacks it.
+      - mkdir -p stub && cc -shared -o stub/libinput.so -x c /dev/null
+      # With --ccache (as in CI) /run/ccache survives between builds: keep
+      # Cargo's crates and compiled dependencies there so a patch change
+      # only recompiles the applets.
+      - |
+        if [ -w /run/ccache ]; then
+          export CARGO_HOME=/run/ccache/cargo-home CARGO_TARGET_DIR=/run/ccache/cargo-target
+        fi
+        RUSTFLAGS="-L $PWD/stub" cargo build --release --locked -p cosmic-app-list -p cosmic-applet-input-sources \
+          -p cosmic-applet-power -p cosmic-panel-button -p wlui-clipboard -p wlui-dimmer -p wlui-flyout
+        out=${CARGO_TARGET_DIR:-target}/release
+        for bin in cosmic-app-list cosmic-applet-input-sources cosmic-applet-power cosmic-panel-button wlui-clipboard wlui-dimmer wlui-flyout; do
+          install -Dm755 "$out/$bin" "/app/libexec/wlui/$bin"
+        done
 
   - name: windows-like-ui
     buildsystem: simple

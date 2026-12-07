@@ -9,9 +9,11 @@ on:
     paths-ignore: ['**.md', 'docs/**', 'images/**']
   workflow_dispatch:
 
-# Pull requests cancel their own stale runs; pushes to main queue up.
+# Pull requests cancel their own stale runs. Pushes are grouped by commit, so a
+# tag pushed together with main waits for main's build and then finds every
+# module in the cache (a few minutes instead of a full rebuild).
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
