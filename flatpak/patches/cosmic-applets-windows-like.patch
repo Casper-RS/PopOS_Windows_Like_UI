@@ -1,16 +1,267 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 08f54d35..430791b4 100644
+index 08f54d3..65b4d2a 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -1413,6 +1413,7 @@ dependencies = [
+@@ -489,6 +489,29 @@ version = "1.5.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+ 
++[[package]]
++name = "aws-lc-rs"
++version = "1.19.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "048006790404103c488e6c5616b3e7e702a71292aadda08e8f7698a9e0d2eb53"
++dependencies = [
++ "aws-lc-sys",
++ "zeroize",
++]
++
++[[package]]
++name = "aws-lc-sys"
++version = "0.47.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8bfbe32ac36b3c428696ce315464181bc4029d689fd58e3f2a4e58c252242f52"
++dependencies = [
++ "cc",
++ "cmake",
++ "dunce",
++ "fs_extra",
++ "pkg-config",
++]
++
+ [[package]]
+ name = "base64"
+ version = "0.22.1"
+@@ -814,6 +837,15 @@ dependencies = [
+  "x11rb",
+ ]
+ 
++[[package]]
++name = "cmake"
++version = "0.1.58"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c0f78a02292a74a88ac736019ab962ece0bc380e3f977bf72e376c5d78ff0678"
++dependencies = [
++ "cc",
++]
++
+ [[package]]
+ name = "cocoa"
+ version = "0.25.0"
+@@ -1413,6 +1445,8 @@ dependencies = [
   "tracing",
   "tracing-log",
   "tracing-subscriber",
++ "wlui-common",
 + "zbus",
  ]
  
  [[package]]
-@@ -7918,6 +7919,41 @@ version = "0.57.1"
+@@ -2074,6 +2108,12 @@ version = "0.8.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "edf234dd1594d6dd434a8fb8cada51ddbbc593e40e4a01556a0b31c62da2775b"
+ 
++[[package]]
++name = "dunce"
++version = "1.0.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
++
+ [[package]]
+ name = "dyn-clone"
+ version = "1.0.20"
+@@ -2424,6 +2464,12 @@ dependencies = [
+  "nom",
+ ]
+ 
++[[package]]
++name = "fs_extra"
++version = "1.3.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "42703706b716c37f96a77aea830392ad231f44c9e9a67872fa5548707e11b11c"
++
+ [[package]]
+ name = "fsevent-sys"
+ version = "4.1.0"
+@@ -2806,6 +2852,22 @@ version = "0.2.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
+ 
++[[package]]
++name = "http"
++version = "1.6.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a07dc2d082802d1782faa5b3c8ac252f3a4fc89f51e76c3f37dc2d1a5b857c05"
++dependencies = [
++ "bytes",
++ "itoa",
++]
++
++[[package]]
++name = "httparse"
++version = "1.10.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
++
+ [[package]]
+ name = "hybrid-array"
+ version = "0.4.15"
+@@ -5493,6 +5555,20 @@ dependencies = [
+  "bytemuck",
+ ]
+ 
++[[package]]
++name = "ring"
++version = "0.17.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7"
++dependencies = [
++ "cc",
++ "cfg-if",
++ "getrandom 0.2.17",
++ "libc",
++ "untrusted",
++ "windows-sys 0.52.0",
++]
++
+ [[package]]
+ name = "ron"
+ version = "0.11.0"
+@@ -5608,6 +5684,42 @@ dependencies = [
+  "windows-sys 0.61.2",
+ ]
+ 
++[[package]]
++name = "rustls"
++version = "0.23.48"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "86c8de8f13bac4bb046743409c751e2343621c0293a805c143ede57c5c95c3f8"
++dependencies = [
++ "aws-lc-rs",
++ "log",
++ "once_cell",
++ "rustls-pki-types",
++ "rustls-webpki",
++ "subtle",
++ "zeroize",
++]
++
++[[package]]
++name = "rustls-pki-types"
++version = "1.16.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "102f35f7de7b06d8c61f1cff6592f5253e0dea431c74867aad5dfd70f44663fb"
++dependencies = [
++ "zeroize",
++]
++
++[[package]]
++name = "rustls-webpki"
++version = "0.103.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e3a0760a887c14823fca5a1c970b01d47c328c696c0c64829d1df50e8f853fd5"
++dependencies = [
++ "aws-lc-rs",
++ "ring",
++ "rustls-pki-types",
++ "untrusted",
++]
++
+ [[package]]
+ name = "rustversion"
+ version = "1.0.23"
+@@ -6093,6 +6205,12 @@ dependencies = [
+  "syn 2.0.119",
+ ]
+ 
++[[package]]
++name = "subtle"
++version = "2.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
++
+ [[package]]
+ name = "svg_fmt"
+ version = "0.4.5"
+@@ -6698,6 +6816,12 @@ version = "0.2.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254"
+ 
++[[package]]
++name = "untrusted"
++version = "0.9.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
++
+ [[package]]
+ name = "upower_dbus"
+ version = "0.3.2"
+@@ -6708,6 +6832,35 @@ dependencies = [
+  "zbus",
+ ]
+ 
++[[package]]
++name = "ureq"
++version = "3.6.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d14ef2a0a9a4a8ae4425f87bf7e33a29dcbb7ccfa382d5becaae62dca7e588a4"
++dependencies = [
++ "base64 0.23.1",
++ "flate2",
++ "log",
++ "percent-encoding",
++ "rustls",
++ "rustls-pki-types",
++ "ureq-proto",
++ "utf8-zero",
++ "webpki-roots",
++]
++
++[[package]]
++name = "ureq-proto"
++version = "0.7.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cab9375d563e483ef4fa1268fbd7c0fefc0e39598920872e1e7eff4f05210b57"
++dependencies = [
++ "base64 0.23.1",
++ "http",
++ "httparse",
++ "log",
++]
++
+ [[package]]
+ name = "url"
+ version = "2.5.8"
+@@ -6760,6 +6913,12 @@ version = "1.0.5"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c8232dd3cdaed5356e0f716d285e4b40b932ac434100fe9b7e0e8e935b9e6246"
+ 
++[[package]]
++name = "utf8-zero"
++version = "0.8.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e"
++
+ [[package]]
+ name = "utf8_iter"
+ version = "1.0.4"
+@@ -7056,6 +7215,15 @@ dependencies = [
+  "wasm-bindgen",
+ ]
+ 
++[[package]]
++name = "webpki-roots"
++version = "1.0.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297"
++dependencies = [
++ "rustls-pki-types",
++]
++
+ [[package]]
+ name = "weezl"
+ version = "0.1.12"
+@@ -7918,6 +8086,65 @@ version = "0.57.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
  
@@ -28,6 +279,14 @@ index 08f54d35..430791b4 100644
 + "wayland-client",
 + "wayland-protocols",
 + "wayland-protocols-misc",
++ "wlui-common",
++]
++
++[[package]]
++name = "wlui-common"
++version = "0.1.0"
++dependencies = [
++ "libcosmic",
 +]
 +
 +[[package]]
@@ -47,27 +306,45 @@ index 08f54d35..430791b4 100644
 + "libcosmic",
 + "tracing",
 + "tracing-subscriber",
++ "wlui-common",
++]
++
++[[package]]
++name = "wlui-nowplaying"
++version = "0.1.0"
++dependencies = [
++ "libcosmic",
++ "serde_json",
++ "tokio",
++ "tracing",
++ "tracing-subscriber",
++ "ureq",
++ "url",
++ "wlui-common",
++ "zbus",
 +]
 +
  [[package]]
  name = "write16"
  version = "1.0.0"
 diff --git a/Cargo.toml b/Cargo.toml
-index 77d96a98..25a68e65 100644
+index 77d96a9..0ff6973 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -20,6 +20,9 @@ members = [
+@@ -20,6 +20,11 @@ members = [
      "cosmic-applet-input-sources",
      "cosmic-applet-a11y",
      "cosmic-applets-config",
 +    "wlui-clipboard",
 +    "wlui-dimmer",
 +    "wlui-flyout",
++    "wlui-common",
++    "wlui-nowplaying",
  ]
  
  resolver = "3"
 diff --git a/cosmic-app-list/src/app.rs b/cosmic-app-list/src/app.rs
-index 3e5a3a6d..bcbd7e05 100755
+index 3e5a3a6..bcbd7e0 100755
 --- a/cosmic-app-list/src/app.rs
 +++ b/cosmic-app-list/src/app.rs
 @@ -32,7 +32,7 @@ use cosmic::{
@@ -1114,7 +1391,7 @@ index 3e5a3a6d..bcbd7e05 100755
 +    let _ = fs::write(path, out);
 +}
 diff --git a/cosmic-applet-input-sources/src/lib.rs b/cosmic-applet-input-sources/src/lib.rs
-index d22d3e7b..1d9a5b3b 100644
+index d22d3e7..1d9a5b3 100644
 --- a/cosmic-applet-input-sources/src/lib.rs
 +++ b/cosmic-applet-input-sources/src/lib.rs
 @@ -15,7 +15,7 @@ use cosmic::{
@@ -1236,7 +1513,7 @@ index d22d3e7b..1d9a5b3b 100644
 +        .to_uppercase()
 +}
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
-index c75d3e03..c2739e9a 100644
+index c75d3e0..c2739e9 100644
 --- a/cosmic-applet-power/src/lib.rs
 +++ b/cosmic-applet-power/src/lib.rs
 @@ -4,7 +4,7 @@
@@ -1924,7 +2201,7 @@ index c75d3e03..c2739e9a 100644
          widget::container(text_icon(name, 40))
 diff --git a/cosmic-applet-power/src/start.rs b/cosmic-applet-power/src/start.rs
 new file mode 100644
-index 00000000..589e8d97
+index 0000000..589e8d9
 --- /dev/null
 +++ b/cosmic-applet-power/src/start.rs
 @@ -0,0 +1,206 @@
@@ -2135,19 +2412,151 @@ index 00000000..589e8d97
 +    .await;
 +}
 diff --git a/cosmic-panel-button/Cargo.toml b/cosmic-panel-button/Cargo.toml
-index 9e8e266f..4562ca5e 100644
+index 9e8e266..b71d87d 100644
 --- a/cosmic-panel-button/Cargo.toml
 +++ b/cosmic-panel-button/Cargo.toml
-@@ -12,3 +12,4 @@ tracing-subscriber.workspace = true
+@@ -12,3 +12,5 @@ tracing-subscriber.workspace = true
  tracing-log.workspace = true
  cosmic-config.workspace = true
  serde.workspace = true
 +zbus.workspace = true
++wlui-common = { path = "../wlui-common" }
+diff --git a/cosmic-panel-button/src/calc.rs b/cosmic-panel-button/src/calc.rs
+new file mode 100644
+index 0000000..f0880ca
+--- /dev/null
++++ b/cosmic-panel-button/src/calc.rs
+@@ -0,0 +1,125 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! Sums typed into search: `12 * 8 + 4`, `2^10`, `(3 + 4) / 2`, `15% of 80` is
++//! out of scope; `+ - * / % ^`, brackets and decimals are in.
++
++/// The answer when `q` is a sum (it needs a digit and an operator).
++pub fn eval(q: &str) -> Option<f64> {
++    let q = q.trim().trim_start_matches('=').trim();
++    let has_op = q.chars().skip(1).any(|c| "+-*/%^x×÷".contains(c));
++    if !q.chars().any(|c| c.is_ascii_digit()) || !has_op {
++        return None;
++    }
++    let tokens: Vec<char> = q
++        .chars()
++        .filter(|c| !c.is_whitespace())
++        .map(|c| match c {
++            'x' | '×' => '*',
++            '÷' => '/',
++            ',' => '.',
++            c => c,
++        })
++        .collect();
++    let mut p = Parser { t: &tokens, i: 0 };
++    let v = p.sum()?;
++    (p.i == tokens.len() && v.is_finite()).then_some(v)
++}
++
++/// The answer as text: whole numbers without decimals, others to 10 places.
++pub fn format(v: f64) -> String {
++    if v.fract() == 0.0 && v.abs() < 1e15 {
++        return format!("{}", v as i64);
++    }
++    let s = format!("{v:.10}");
++    s.trim_end_matches('0').trim_end_matches('.').to_owned()
++}
++
++struct Parser<'a> {
++    t: &'a [char],
++    i: usize,
++}
++
++impl Parser<'_> {
++    fn peek(&self) -> Option<char> {
++        self.t.get(self.i).copied()
++    }
++
++    fn eat(&mut self, c: char) -> bool {
++        let hit = self.peek() == Some(c);
++        self.i += usize::from(hit);
++        hit
++    }
++
++    fn sum(&mut self) -> Option<f64> {
++        let mut v = self.product()?;
++        loop {
++            if self.eat('+') {
++                v += self.product()?;
++            } else if self.eat('-') {
++                v -= self.product()?;
++            } else {
++                return Some(v);
++            }
++        }
++    }
++
++    fn product(&mut self) -> Option<f64> {
++        let mut v = self.power()?;
++        loop {
++            if self.eat('*') {
++                v *= self.power()?;
++            } else if self.eat('/') {
++                v /= self.power()?;
++            } else if self.eat('%') {
++                v %= self.power()?;
++            } else {
++                return Some(v);
++            }
++        }
++    }
++
++    fn power(&mut self) -> Option<f64> {
++        let base = self.unary()?;
++        // Right-associative: 2^3^2 = 2^9.
++        if self.eat('^') { Some(base.powf(self.power()?)) } else { Some(base) }
++    }
++
++    fn unary(&mut self) -> Option<f64> {
++        if self.eat('-') {
++            return Some(-self.unary()?);
++        }
++        if self.eat('+') {
++            return self.unary();
++        }
++        if self.eat('(') {
++            let v = self.sum()?;
++            return self.eat(')').then_some(v);
++        }
++        let start = self.i;
++        while self.peek().is_some_and(|c| c.is_ascii_digit() || c == '.') {
++            self.i += 1;
++        }
++        self.t[start..self.i].iter().collect::<String>().parse().ok()
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn sums() {
++        assert_eq!(eval("12 * 8 + 4"), Some(100.0));
++        assert_eq!(eval("= (3 + 4) / 2"), Some(3.5));
++        assert_eq!(eval("2^3^2"), Some(512.0));
++        assert_eq!(eval("-2 x 3"), Some(-6.0));
++        assert_eq!(eval("10 % 4"), Some(2.0));
++        assert_eq!(eval("1,5 + 1"), Some(2.5));
++        assert_eq!(eval("2024"), None);
++        assert_eq!(eval("firefox"), None);
++        assert_eq!(eval("1 +"), None);
++        assert_eq!(eval("1 / 0"), None);
++        assert_eq!(format(100.0), "100");
++        assert_eq!(format(1.0 / 3.0), "0.3333333333");
++    }
++}
 diff --git a/cosmic-panel-button/src/lib.rs b/cosmic-panel-button/src/lib.rs
-index 68c55af0..9cd4ad88 100644
+index 68c55af..b4a2140 100644
 --- a/cosmic-panel-button/src/lib.rs
 +++ b/cosmic-panel-button/src/lib.rs
-@@ -15,10 +15,17 @@ use cosmic::{
+@@ -15,10 +15,18 @@ use cosmic::{
      surface,
      widget::{Id, autosize},
  };
@@ -2160,13 +2569,14 @@ index 68c55af0..9cd4ad88 100644
 +use cosmic_config::{Config, ConfigGet, CosmicConfigEntry};
  use std::{env, fs, process::Command, sync::LazyLock};
  
++mod calc;
  mod config;
 +mod search;
 +mod shortcut;
  
  static AUTOSIZE_MAIN_ID: LazyLock<Id> = LazyLock::new(|| Id::new("autosize-main"));
  
-@@ -33,11 +40,85 @@ struct Button {
+@@ -33,11 +41,85 @@ struct Button {
      core: cosmic::app::Core,
      desktop: Desktop,
      config: IndividualConfig,
@@ -2252,7 +2662,7 @@ index 68c55af0..9cd4ad88 100644
      ConfigUpdated(CosmicPanelButtonConfig),
      Surface(surface::Action<Msg>),
  }
-@@ -103,6 +184,11 @@ impl cosmic::Application for Button {
+@@ -103,6 +185,11 @@ impl cosmic::Application for Button {
                  core,
                  desktop,
                  config,
@@ -2264,7 +2674,7 @@ index 68c55af0..9cd4ad88 100644
              },
              Task::none(),
          )
-@@ -123,15 +209,7 @@ impl cosmic::Application for Button {
+@@ -123,15 +210,7 @@ impl cosmic::Application for Button {
      fn update(&mut self, message: Msg) -> app::Task<Msg> {
          match message {
              Msg::Press => {
@@ -2281,7 +2691,7 @@ index 68c55af0..9cd4ad88 100644
              }
              Msg::ConfigUpdated(conf) => {
                  self.config = conf
-@@ -143,11 +221,305 @@ impl cosmic::Application for Button {
+@@ -143,11 +222,281 @@ impl cosmic::Application for Button {
              Msg::Surface(a) => {
                  return cosmic::task::message(cosmic::Action::Surface(a));
              }
@@ -2327,6 +2737,20 @@ index 68c55af0..9cd4ad88 100644
 +                }
 +                search::Outcome::OpenFolder(path) => {
 +                    spawn_detached(Command::new("xdg-open").arg(path));
++                    return self.close_search();
++                }
++                search::Outcome::Copy(text) => {
++                    let copy = iced::clipboard::write::<Msg>(text).map(cosmic::Action::App);
++                    return Task::batch([copy, self.close_search()]);
++                }
++                search::Outcome::Run(cmd) => {
++                    // The default terminal on the host; it stays open to show the output.
++                    let script = format!("{cmd}\nprintf '\\n[Press Enter to close]'; read -r _");
++                    spawn_detached(
++                        Command::new("flatpak-spawn")
++                            .args(["--host", "x-terminal-emulator", "-e", "sh", "-c"])
++                            .arg(script),
++                    );
 +                    return self.close_search();
 +                }
 +                search::Outcome::OpenLauncher => {
@@ -2375,50 +2799,12 @@ index 68c55af0..9cd4ad88 100644
 +                iced::Padding { bottom: edge, ..Default::default() }
 +            };
 +            return iced::widget::responsive(move |size| {
-+                // Accent outline on the top, left and right (a container with a thin
-+                // accent padding around the body); the bottom stays open.
-+                let inner = cosmic::widget::container(
++                // The shared glass panel, like the clock flyout and the music card.
++                let panel = cosmic::widget::container(
 +                    self.search.view(size.width, size.height).map(Msg::Search),
 +                )
 +                .max_height(size.height - 2.0 * edge - 2.0)
-+                .class(cosmic::theme::Container::custom(move |theme| {
-+                    let cosmic = theme.cosmic();
-+                    let m = (cosmic.corner_radii.radius_m[0] - 2.0).max(0.0);
-+                    cosmic::iced::widget::container::Style {
-+                        text_color: Some(cosmic.background(false).on.into()),
-+                        icon_color: Some(cosmic.background(false).on.into()),
-+                        background: Some(iced::Color::from(cosmic.background(false).base).into()),
-+                        border: iced::Border {
-+                            radius: [m, m, m, m].into(),
-+                            ..Default::default()
-+                        },
-+                        ..Default::default()
-+                    }
-+                }));
-+                let panel = cosmic::widget::container(inner)
-+                    .padding(if top {
-+                        iced::Padding { bottom: 2.0, right: 2.0, left: 2.0, ..Default::default() }
-+                    } else {
-+                        iced::Padding { top: 2.0, right: 2.0, left: 2.0, ..Default::default() }
-+                    })
-+                    .class(cosmic::theme::Container::custom(move |theme| {
-+                        let cosmic = theme.cosmic();
-+                        let m = cosmic.corner_radii.radius_m[0];
-+                        cosmic::iced::widget::container::Style {
-+                            background: Some(iced::Color::from(cosmic.accent_color()).into()),
-+                            border: iced::Border {
-+                                radius: [m, m, m, m].into(),
-+                                ..Default::default()
-+                            },
-+                            // A deep shadow sets the panel off from what is behind it.
-+                            shadow: iced::Shadow {
-+                                color: iced::Color::from_rgba(0.0, 0.0, 0.0, 0.6),
-+                                offset: iced::Vector::new(0.0, if top { 4.0 } else { -4.0 }),
-+                                blur_radius: 32.0,
-+                            },
-+                            ..Default::default()
-+                        }
-+                    }));
++                .class(wlui_common::glass());
 +                cosmic::widget::mouse_area(
 +                    cosmic::widget::container(cosmic::widget::mouse_area(panel).on_press(Msg::Noop))
 +                        .width(Length::Fill)
@@ -2587,7 +2973,7 @@ index 68c55af0..9cd4ad88 100644
          // currently, panel being anchored to the left or right is a hard
          // override for icon, later if text is updated to wrap, we may
          // use Override::Text to override this behavior
-@@ -201,15 +573,160 @@ impl cosmic::Application for Button {
+@@ -201,15 +550,160 @@ impl cosmic::Application for Button {
      }
  
      fn subscription(&self) -> iced::Subscription<Self::Message> {
@@ -2749,7 +3135,7 @@ index 68c55af0..9cd4ad88 100644
  pub fn run() -> iced::Result {
      let id = env::args()
          .nth(1)
-@@ -242,3 +759,39 @@ pub fn run() -> iced::Result {
+@@ -242,3 +736,39 @@ pub fn run() -> iced::Result {
      });
      cosmic::applet::run::<Button>(desktop)
  }
@@ -2791,10 +3177,10 @@ index 68c55af0..9cd4ad88 100644
 +}
 diff --git a/cosmic-panel-button/src/search.rs b/cosmic-panel-button/src/search.rs
 new file mode 100644
-index 00000000..c06b927b
+index 0000000..a573340
 --- /dev/null
 +++ b/cosmic-panel-button/src/search.rs
-@@ -0,0 +1,613 @@
+@@ -0,0 +1,650 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-style search popup for the taskbar search box: apps, settings
@@ -2886,12 +3272,20 @@ index 00000000..c06b927b
 +    OpenSetting(&'static str),
 +    OpenFolder(PathBuf),
 +    OpenLauncher,
++    /// Put this text on the clipboard (a calculator answer).
++    Copy(String),
++    /// Run this command in a terminal on the host (`> command`).
++    Run(String),
 +    /// Scroll the list so this share of it (0 = top, 1 = bottom) is in view.
 +    ScrollTo(f32),
 +}
 +
 +#[derive(Debug, Clone, PartialEq)]
 +enum Hit {
++    /// Answer to a sum typed into search.
++    Answer(String),
++    /// `> command`: run it in a terminal.
++    Run(String),
 +    App(usize),
 +    Setting(usize),
 +    Folder(PathBuf),
@@ -3029,6 +3423,15 @@ index 00000000..c06b927b
 +        if q.is_empty() {
 +            return;
 +        }
++        if let Some(cmd) = self.query.trim().strip_prefix('>') {
++            if !cmd.trim().is_empty() {
++                self.results.push(Hit::Run(cmd.trim().to_owned()));
++            }
++            return;
++        }
++        if let Some(v) = crate::calc::eval(&q) {
++            self.results.push(Hit::Answer(crate::calc::format(v)));
++        }
 +
 +        let mut apps: Vec<(u8, usize)> = self
 +            .apps
@@ -3086,6 +3489,8 @@ index 00000000..c06b927b
 +
 +    fn open_hit(&mut self, n: usize) -> Outcome {
 +        match self.results.get(n).cloned() {
++            Some(Hit::Answer(v)) => Outcome::Copy(v),
++            Some(Hit::Run(cmd)) => Outcome::Run(cmd),
 +            Some(Hit::App(i)) => self.launch(i),
 +            Some(Hit::Setting(i)) => Outcome::OpenSetting(SETTINGS[i].0),
 +            Some(Hit::Folder(path)) => Outcome::OpenFolder(path),
@@ -3180,6 +3585,8 @@ index 00000000..c06b927b
 +            for (n, hit) in self.results.iter().enumerate() {
 +                let selected = n == self.selected;
 +                let title = match hit {
++                    Hit::Answer(_) => "Calculator",
++                    Hit::Run(_) => "Command",
 +                    Hit::App(_) => "Apps",
 +                    Hit::Setting(_) => "Settings",
 +                    Hit::Folder(_) => "Folders",
@@ -3189,6 +3596,22 @@ index 00000000..c06b927b
 +                    list = list.push(heading(title));
 +                }
 +                list = list.push(match hit {
++                    Hit::Answer(v) => labeled_row(
++                        icon::from_name("accessories-calculator-symbolic").size(28).into(),
++                        format!("= {v}"),
++                        "Enter copies".to_string(),
++                        selected,
++                    )
++                    .on_press(SearchMsg::Open(n))
++                    .into(),
++                    Hit::Run(cmd) => labeled_row(
++                        icon::from_name("utilities-terminal-symbolic").size(28).into(),
++                        cmd.clone(),
++                        "Run in terminal".to_string(),
++                        selected,
++                    )
++                    .on_press(SearchMsg::Open(n))
++                    .into(),
 +                    Hit::App(i) => {
 +                        let app = &self.apps[*i];
 +                        self.pinnable(
@@ -3217,7 +3640,7 @@ index 00000000..c06b927b
 +            }
 +        }
 +
-+        let footer = text::caption("Right-click an app to pin it to Start").size(13.0)
++        let footer = text::caption("Right-click an app to pin it · type a sum to calculate · > to run a command").size(13.0)
 +            .apply_padding([spacing.space_xxs, spacing.space_s]);
 +
 +        let list = widget::container(
@@ -3410,7 +3833,7 @@ index 00000000..c06b927b
 +}
 diff --git a/cosmic-panel-button/src/shortcut.rs b/cosmic-panel-button/src/shortcut.rs
 new file mode 100644
-index 00000000..ddffb524
+index 0000000..ddffb52
 --- /dev/null
 +++ b/cosmic-panel-button/src/shortcut.rs
 @@ -0,0 +1,192 @@
@@ -3606,16 +4029,12 @@ index 00000000..ddffb524
 +sctk::delegate_registry!(State);
 +sctk::delegate_output!(State);
 +cctk::delegate_toplevel_info!(State);
-diff --git a/stub/libinput.so b/stub/libinput.so
-new file mode 100755
-index 00000000..679725ad
-Binary files /dev/null and b/stub/libinput.so differ
 diff --git a/wlui-clipboard/Cargo.toml b/wlui-clipboard/Cargo.toml
 new file mode 100644
-index 00000000..73f7aab5
+index 0000000..a6d8623
 --- /dev/null
 +++ b/wlui-clipboard/Cargo.toml
-@@ -0,0 +1,19 @@
+@@ -0,0 +1,20 @@
 +[package]
 +name = "wlui-clipboard"
 +version = "0.1.0"
@@ -3632,15 +4051,16 @@ index 00000000..73f7aab5
 +tracing.workspace = true
 +tracing-subscriber.workspace = true
 +tokio.workspace = true
++wlui-common = { path = "../wlui-common" }
 +wayland-client = "0.31"
 +wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 +wayland-protocols-misc = { version = "0.3", features = ["client"] }
 diff --git a/wlui-clipboard/src/main.rs b/wlui-clipboard/src/main.rs
 new file mode 100644
-index 00000000..8cf6e0be
+index 0000000..f19bcd8
 --- /dev/null
 +++ b/wlui-clipboard/src/main.rs
-@@ -0,0 +1,513 @@
+@@ -0,0 +1,495 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-style clipboard history. Runs in the background from login and
@@ -3898,25 +4318,7 @@ index 00000000..8cf6e0be
 +            .padding(spacing.space_s)
 +            .width(Length::Fixed((screen_w * 0.2).clamp(PANEL_WIDTH.min(screen_w - 24.0), 560.0)))
 +            .max_height(PANEL_MAX_HEIGHT.min(screen_h * 0.85))
-+            .class(theme::Container::custom(|theme| {
-+                let cosmic = theme.cosmic();
-+                widget::container::Style {
-+                    text_color: Some(cosmic.background(false).on.into()),
-+                    icon_color: Some(cosmic.background(false).on.into()),
-+                    background: Some(Color::from(cosmic.background(false).base).into()),
-+                    border: cosmic::iced::Border {
-+                        radius: cosmic.corner_radii.radius_m.into(),
-+                        width: 1.0,
-+                        color: cosmic.background(false).divider.into(),
-+                    },
-+                    shadow: cosmic::iced::Shadow {
-+                        color: Color::from_rgba(0.0, 0.0, 0.0, 0.35),
-+                        offset: cosmic::iced::Vector::new(0.0, 4.0),
-+                        blur_radius: 16.0,
-+                    },
-+                    ..Default::default()
-+                }
-+            }));
++            .class(wlui_common::glass());
 +
 +        // Clicks on the panel stay there; clicks next to it close it.
 +        let panel = widget::mouse_area(panel).on_press(Message::Noop);
@@ -4156,7 +4558,7 @@ index 00000000..8cf6e0be
 +}
 diff --git a/wlui-clipboard/src/store.rs b/wlui-clipboard/src/store.rs
 new file mode 100644
-index 00000000..dac8bc17
+index 0000000..dac8bc1
 --- /dev/null
 +++ b/wlui-clipboard/src/store.rs
 @@ -0,0 +1,54 @@
@@ -4216,7 +4618,7 @@ index 00000000..dac8bc17
 +}
 diff --git a/wlui-clipboard/src/wayland.rs b/wlui-clipboard/src/wayland.rs
 new file mode 100644
-index 00000000..31e2dd2a
+index 0000000..31e2dd2
 --- /dev/null
 +++ b/wlui-clipboard/src/wayland.rs
 @@ -0,0 +1,459 @@
@@ -4679,9 +5081,179 @@ index 00000000..31e2dd2a
 +delegate_noop!(State: ExtDataControlManagerV1);
 +delegate_noop!(State: ZwpVirtualKeyboardManagerV1);
 +delegate_noop!(State: ignore ZwpVirtualKeyboardV1);
+diff --git a/wlui-common/Cargo.toml b/wlui-common/Cargo.toml
+new file mode 100644
+index 0000000..a4f4704
+--- /dev/null
++++ b/wlui-common/Cargo.toml
+@@ -0,0 +1,10 @@
++[package]
++name = "wlui-common"
++version = "0.1.0"
++edition = "2024"
++license = "GPL-3.0-only"
++
++# Shared look and helpers for the Windows-like UI applets.
++
++[dependencies]
++libcosmic.workspace = true
+diff --git a/wlui-common/src/lib.rs b/wlui-common/src/lib.rs
+new file mode 100644
+index 0000000..89730ca
+--- /dev/null
++++ b/wlui-common/src/lib.rs
+@@ -0,0 +1,148 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! The pieces every Windows-like UI applet shares: the glass panel look, the
++//! full-screen overlay layer the panels open in, and small helpers for running
++//! host commands from inside the Flatpak.
++
++use cosmic::{
++    Element, applet,
++    applet::cosmic_panel_config::PanelAnchor,
++    iced::{
++        self, Alignment, Length, Task,
++        futures::channel::oneshot,
++        platform_specific::{
++            runtime::wayland::layer_surface::{IcedMargin, IcedOutput, SctkLayerSurfaceSettings},
++            shell::wayland::commands::layer_surface::{self, get_layer_surface},
++        },
++        window::Id,
++    },
++    widget,
++};
++use std::{fs, path::PathBuf, process::Command};
++
++/// How opaque a glass panel is. COSMIC's frosted glass (Settings → Appearance)
++/// blurs what shows through; without it the panel still reads well.
++const GLASS_ALPHA: f32 = 0.9;
++
++/// The glass look shared by every panel: the theme background, slightly see-through,
++/// a hairline light border, round corners and a soft shadow.
++pub fn glass() -> cosmic::theme::Container<'static> {
++    cosmic::theme::Container::custom(|theme| {
++        let cosmic = theme.cosmic();
++        let bg = cosmic.background(false);
++        let mut base: iced::Color = bg.base.into();
++        base.a = GLASS_ALPHA;
++        let mut line: iced::Color = bg.on.into();
++        line.a = 0.1;
++        let r = cosmic.corner_radii.radius_m[0] + 2.0;
++        widget::container::Style {
++            text_color: Some(bg.on.into()),
++            icon_color: Some(bg.on.into()),
++            background: Some(base.into()),
++            border: iced::Border { radius: r.into(), width: 1.0, color: line },
++            shadow: iced::Shadow {
++                color: iced::Color::from_rgba(0.0, 0.0, 0.0, 0.45),
++                offset: iced::Vector::new(0.0, 8.0),
++                blur_radius: 40.0,
++            },
++            ..Default::default()
++        }
++    })
++}
++
++/// A card inside a glass panel: a faint lighter fill with the same hairline.
++pub fn card() -> cosmic::theme::Container<'static> {
++    cosmic::theme::Container::custom(|theme| {
++        let on: iced::Color = theme.cosmic().background(false).on.into();
++        let r = theme.cosmic().corner_radii.radius_s[0] + 4.0;
++        widget::container::Style {
++            background: Some(iced::Color { a: 0.05, ..on }.into()),
++            border: iced::Border { radius: r.into(), width: 1.0, color: iced::Color { a: 0.07, ..on } },
++            ..Default::default()
++        }
++    })
++}
++
++/// Open an overlay layer over the whole monitor. Panels are drawn inside it,
++/// so a click anywhere outside the panel can close it.
++pub fn open_overlay<M: 'static>(id: Id, namespace: &str) -> Task<cosmic::Action<M>> {
++    get_layer_surface(SctkLayerSurfaceSettings {
++        id,
++        layer: layer_surface::Layer::Overlay,
++        keyboard_interactivity: layer_surface::KeyboardInteractivity::OnDemand,
++        input_zone: None,
++        anchor: layer_surface::Anchor::all(),
++        output: IcedOutput::Active,
++        namespace: namespace.into(),
++        size: Some((None, None)),
++        margin: IcedMargin::default(),
++        exclusive_zone: -1,
++        size_limits: iced::Limits::NONE,
++    })
++}
++
++/// Place `panel` in a corner of the overlay, just above (or below) the taskbar.
++/// `inside` is sent for clicks on the panel, `outside` for clicks anywhere else.
++pub fn place<'a, M: Clone + 'a>(
++    applet: &applet::Context,
++    panel: impl Into<Element<'a, M>>,
++    align_x: Alignment,
++    inside: M,
++    outside: M,
++) -> Element<'a, M> {
++    let top = applet.anchor == PanelAnchor::Top;
++    let edge = panel_thickness(applet) + 8.0;
++    let padding = if top {
++        iced::Padding { top: edge, left: 8.0, right: 8.0, bottom: 0.0 }
++    } else {
++        iced::Padding { bottom: edge, left: 8.0, right: 8.0, top: 0.0 }
++    };
++    widget::mouse_area(
++        widget::container(widget::mouse_area(panel).on_press(inside))
++            .width(Length::Fill)
++            .height(Length::Fill)
++            .align_x(align_x)
++            .align_y(if top { Alignment::Start } else { Alignment::End })
++            .padding(padding),
++    )
++    .on_press(outside)
++    .into()
++}
++
++/// Height of the taskbar an applet is on, so a panel can sit right above it
++/// (zero when the taskbar auto-hides).
++pub fn panel_thickness(applet: &applet::Context) -> f32 {
++    let dir = home()
++        .join(".config/cosmic")
++        .join(format!("com.system76.CosmicPanel.{}", applet.panel_type.to_string()))
++        .join("v1");
++    let read = |key: &str| {
++        fs::read_to_string(dir.join(key)).ok().and_then(|v| v.trim().parse::<u32>().ok()).unwrap_or(0)
++    };
++    if fs::read_to_string(dir.join("autohide")).is_ok_and(|v| v.trim() != "Never") {
++        return 0.0;
++    }
++    let suggested = applet.suggested_size(true);
++    let (_, minor_pad) = applet.suggested_padding(true);
++    f32::from(suggested.1 + 2 * minor_pad) + (2 * read("padding") + read("margin")) as f32
++}
++
++/// The real home directory (Flatpak keeps HOME pointing at it).
++pub fn home() -> PathBuf {
++    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default()
++}
++
++/// Run a command on the host and return its output when it succeeded.
++pub fn host(args: &[&str]) -> Option<String> {
++    let out = Command::new("flatpak-spawn").arg("--host").args(args).output().ok()?;
++    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
++}
++
++/// Run blocking work on its own thread, so the UI never waits for it.
++pub fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> impl Future<Output = Option<T>> {
++    let (tx, rx) = oneshot::channel();
++    std::thread::spawn(move || {
++        let _ = tx.send(work());
++    });
++    async move { rx.await.ok() }
++}
 diff --git a/wlui-dimmer/Cargo.toml b/wlui-dimmer/Cargo.toml
 new file mode 100644
-index 00000000..4209ad7d
+index 0000000..4209ad7
 --- /dev/null
 +++ b/wlui-dimmer/Cargo.toml
 @@ -0,0 +1,12 @@
@@ -4699,7 +5271,7 @@ index 00000000..4209ad7d
 +tracing-subscriber.workspace = true
 diff --git a/wlui-dimmer/src/main.rs b/wlui-dimmer/src/main.rs
 new file mode 100644
-index 00000000..f6fa75b7
+index 0000000..f6fa75b
 --- /dev/null
 +++ b/wlui-dimmer/src/main.rs
 @@ -0,0 +1,186 @@
@@ -4891,10 +5463,10 @@ index 00000000..f6fa75b7
 +}
 diff --git a/wlui-flyout/Cargo.toml b/wlui-flyout/Cargo.toml
 new file mode 100644
-index 00000000..db19f943
+index 0000000..d893a18
 --- /dev/null
 +++ b/wlui-flyout/Cargo.toml
-@@ -0,0 +1,13 @@
+@@ -0,0 +1,14 @@
 +[package]
 +name = "wlui-flyout"
 +version = "0.1.0"
@@ -4906,14 +5478,15 @@ index 00000000..db19f943
 +[dependencies]
 +libcosmic.workspace = true
 +jiff = "0.2"
++wlui-common = { path = "../wlui-common" }
 +tracing.workspace = true
 +tracing-subscriber.workspace = true
 diff --git a/wlui-flyout/src/main.rs b/wlui-flyout/src/main.rs
 new file mode 100644
-index 00000000..7279f4c4
+index 0000000..76f860a
 --- /dev/null
 +++ b/wlui-flyout/src/main.rs
-@@ -0,0 +1,529 @@
+@@ -0,0 +1,451 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows 11 style clock button. Clicking it opens one flyout with Wi-Fi and
@@ -4924,14 +5497,11 @@ index 00000000..7279f4c4
 +use cosmic::{
 +    Element, app,
 +    app::Core,
-+    applet::{self, cosmic_panel_config::PanelAnchor},
++    applet,
 +    iced::{
 +        self, Alignment, Length, Subscription, Task,
 +        futures::channel::oneshot,
-+        platform_specific::{
-+            runtime::wayland::layer_surface::{IcedMargin, IcedOutput, SctkLayerSurfaceSettings},
-+            shell::wayland::commands::layer_surface::{self, destroy_layer_surface, get_layer_surface},
-+        },
++        platform_specific::shell::wayland::commands::layer_surface::destroy_layer_surface,
 +        window::Id,
 +    },
 +    theme,
@@ -5100,19 +5670,7 @@ index 00000000..7279f4c4
 +                // A layer covering the monitor (like the search panel), so a click
 +                // outside closes it and it can sit right above the taskbar.
 +                return Task::batch([
-+                    get_layer_surface(SctkLayerSurfaceSettings {
-+                        id,
-+                        layer: layer_surface::Layer::Overlay,
-+                        keyboard_interactivity: layer_surface::KeyboardInteractivity::OnDemand,
-+                        input_zone: None,
-+                        anchor: layer_surface::Anchor::all(),
-+                        output: IcedOutput::Active,
-+                        namespace: "wlui-flyout".into(),
-+                        size: Some((None, None)),
-+                        margin: IcedMargin::default(),
-+                        exclusive_zone: -1,
-+                        size_limits: iced::Limits::NONE,
-+                    }),
++                    wlui_common::open_overlay(id, "wlui-flyout"),
 +                    self.refresh(),
 +                ]);
 +            }
@@ -5300,57 +5858,10 @@ index 00000000..7279f4c4
 +            .spacing(space_s)
 +            .padding(space_s)
 +            .width(Length::Fixed(320.0));
-+        // The layer covers the whole monitor, so a click outside closes the panel;
-+        // the panel sits in the bottom-right corner just above the taskbar.
-+        let top = self.core.applet.anchor == PanelAnchor::Top;
-+        let edge = self.panel_thickness() + 4.0;
-+        let padding = if top {
-+            iced::Padding { top: edge, ..Default::default() }
-+        } else {
-+            iced::Padding { bottom: edge, ..Default::default() }
-+        };
-+        let body = widget::container(content).class(cosmic::theme::Container::custom(|theme| {
-+            let cosmic = theme.cosmic();
-+            let m = (cosmic.corner_radii.radius_m[0] - 2.0).max(0.0);
-+            widget::container::Style {
-+                text_color: Some(cosmic.background(false).on.into()),
-+                icon_color: Some(cosmic.background(false).on.into()),
-+                background: Some(iced::Color::from(cosmic.background(false).base).into()),
-+                border: iced::Border { radius: [m, m, m, m].into(), ..Default::default() },
-+                ..Default::default()
-+            }
-+        }));
-+        // Accent outline on the top, left and right, like the search panel.
-+        let panel = widget::container(body)
-+            .padding(if top {
-+                iced::Padding { bottom: 2.0, left: 2.0, right: 2.0, ..Default::default() }
-+            } else {
-+                iced::Padding { top: 2.0, left: 2.0, right: 2.0, ..Default::default() }
-+            })
-+            .class(cosmic::theme::Container::custom(move |theme| {
-+                let cosmic = theme.cosmic();
-+                let m = cosmic.corner_radii.radius_m[0];
-+                widget::container::Style {
-+                    background: Some(iced::Color::from(cosmic.accent_color()).into()),
-+                    border: iced::Border { radius: [m, m, m, m].into(), ..Default::default() },
-+                    shadow: iced::Shadow {
-+                        color: iced::Color::from_rgba(0.0, 0.0, 0.0, 0.6),
-+                        offset: iced::Vector::new(0.0, if top { 4.0 } else { -4.0 }),
-+                        blur_radius: 32.0,
-+                    },
-+                    ..Default::default()
-+                }
-+            }));
-+        widget::mouse_area(
-+            widget::container(widget::mouse_area(panel).on_press(Message::Noop))
-+                .width(Length::Fill)
-+                .height(Length::Fill)
-+                .align_x(Alignment::End)
-+                .align_y(if top { Alignment::Start } else { Alignment::End })
-+                .padding(padding),
-+        )
-+        .on_press(Message::Close)
-+        .into()
++        // Glass panel in the corner by the clock, just above the taskbar; a click
++        // anywhere else on the overlay closes it.
++        let panel = widget::container(content).class(wlui_common::glass());
++        wlui_common::place(&self.core.applet, panel, Alignment::End, Message::Noop, Message::Close)
 +    }
 +
 +    fn subscription(&self) -> Subscription<Message> {
@@ -5372,22 +5883,6 @@ index 00000000..7279f4c4
 +}
 +
 +impl Flyout {
-+    /// Height of the taskbar this button is on, so the panel sits right above it
-+    /// (zero when the taskbar auto-hides and isn't there).
-+    fn panel_thickness(&self) -> f32 {
-+        let panel = self.core.applet.panel_type.to_string();
-+        let dir = home().join(".config/cosmic").join(format!("com.system76.CosmicPanel.{panel}")).join("v1");
-+        let read = |key: &str| {
-+            fs::read_to_string(dir.join(key)).ok().and_then(|v| v.trim().parse::<u32>().ok()).unwrap_or(0)
-+        };
-+        if fs::read_to_string(dir.join("autohide")).is_ok_and(|v| v.trim() != "Never") {
-+            return 0.0;
-+        }
-+        let suggested = self.core.applet.suggested_size(true);
-+        let (_, minor_pad) = self.core.applet.suggested_padding(true);
-+        f32::from(suggested.1 + 2 * minor_pad) + (2 * read("padding") + read("margin")) as f32
-+    }
-+
 +    fn calendar(&self) -> Element<'_, Message> {
 +        let today = self.now.date();
 +        let title = format!("{} {}", MONTHS[usize::from(self.month.month() as u8 - 1)], self.month.year());
@@ -5442,4 +5937,793 @@ index 00000000..7279f4c4
 +        }
 +        grid.into()
 +    }
++}
+diff --git a/wlui-nowplaying/Cargo.toml b/wlui-nowplaying/Cargo.toml
+new file mode 100644
+index 0000000..4864a52
+--- /dev/null
++++ b/wlui-nowplaying/Cargo.toml
+@@ -0,0 +1,19 @@
++[package]
++name = "wlui-nowplaying"
++version = "0.1.0"
++edition = "2024"
++license = "GPL-3.0-only"
++
++# Now playing on the taskbar: song chip, glass music card, synced lyrics
++# (LRCLIB) and song recognition (SongRec, when installed).
++
++[dependencies]
++libcosmic.workspace = true
++serde_json = "1"
++tokio.workspace = true
++tracing.workspace = true
++tracing-subscriber.workspace = true
++ureq = "3"
++url = "2"
++wlui-common = { path = "../wlui-common" }
++zbus.workspace = true
+diff --git a/wlui-nowplaying/src/lyrics.rs b/wlui-nowplaying/src/lyrics.rs
+new file mode 100644
+index 0000000..1ae3567
+--- /dev/null
++++ b/wlui-nowplaying/src/lyrics.rs
+@@ -0,0 +1,144 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! Synced lyrics from LRCLIB (https://lrclib.net): free, no account, and the
++//! lyrics come with timestamps. Results are cached on disk, so a song is only
++//! looked up once and works offline afterwards.
++
++use std::{
++    fs,
++    hash::{DefaultHasher, Hash, Hasher},
++    path::PathBuf,
++};
++
++const API: &str = "https://lrclib.net/api";
++const AGENT: &str = "Windows-like UI (https://github.com/Casper-RS/PopOS_Windows_Like_UI)";
++
++#[derive(Debug, Clone, PartialEq)]
++pub struct Line {
++    /// Seconds from the start of the song.
++    pub at: f32,
++    pub text: String,
++}
++
++pub fn cache_dir() -> PathBuf {
++    wlui_common::home().join(".cache/windows-like-ui")
++}
++
++fn hashed(s: &str) -> String {
++    let mut h = DefaultHasher::new();
++    s.hash(&mut h);
++    format!("{:016x}", h.finish())
++}
++
++/// Synced lyrics for a song, or None when LRCLIB has none.
++pub fn fetch(artist: &str, title: &str, album: &str, length: u32) -> Option<Vec<Line>> {
++    let file = cache_dir().join("lyrics").join(hashed(&format!("{artist}\n{title}\n{album}")));
++    // An empty cache file means "looked it up, nothing there".
++    let lrc = match fs::read_to_string(&file) {
++        Ok(cached) => cached,
++        Err(_) => {
++            let found = lookup(artist, title, album, length)?;
++            let _ = fs::create_dir_all(file.parent()?);
++            let _ = fs::write(&file, found.as_deref().unwrap_or_default());
++            found?
++        }
++    };
++    let lines = parse(&lrc);
++    (!lines.is_empty()).then_some(lines)
++}
++
++/// Some(None): LRCLIB answered without synced lyrics. None: it couldn't be reached.
++fn lookup(artist: &str, title: &str, album: &str, length: u32) -> Option<Option<String>> {
++    let exact = ureq::get(format!("{API}/get"))
++        .header("User-Agent", AGENT)
++        .query("artist_name", artist)
++        .query("track_name", title)
++        .query("album_name", album)
++        .query("duration", length.to_string())
++        .call();
++    match exact {
++        Ok(mut res) => {
++            let json: serde_json::Value = serde_json::from_str(&res.body_mut().read_to_string().ok()?).ok()?;
++            if let Some(lrc) = json["syncedLyrics"].as_str() {
++                return Some(Some(lrc.to_owned()));
++            }
++        }
++        Err(ureq::Error::StatusCode(404)) => {}
++        Err(_) => return None,
++    }
++    // No exact match (album names often differ): take the first search hit with timestamps.
++    let mut res = ureq::get(format!("{API}/search"))
++        .header("User-Agent", AGENT)
++        .query("artist_name", artist)
++        .query("track_name", title)
++        .call()
++        .ok()?;
++    let json: serde_json::Value = serde_json::from_str(&res.body_mut().read_to_string().ok()?).ok()?;
++    Some(
++        json.as_array()
++            .into_iter()
++            .flatten()
++            .find_map(|hit| hit["syncedLyrics"].as_str())
++            .map(str::to_owned),
++    )
++}
++
++/// Parse LRC: `[mm:ss.xx] text` lines. Lines may carry several timestamps.
++pub fn parse(lrc: &str) -> Vec<Line> {
++    let mut lines = Vec::new();
++    for raw in lrc.lines() {
++        let mut rest = raw.trim();
++        let mut times = Vec::new();
++        while let Some(stripped) = rest.strip_prefix('[') {
++            let Some((stamp, after)) = stripped.split_once(']') else { break };
++            let Some((m, s)) = stamp.split_once(':') else { break };
++            let (Ok(m), Ok(s)) = (m.parse::<f32>(), s.parse::<f32>()) else { break };
++            times.push(m * 60.0 + s);
++            rest = after;
++        }
++        let text = rest.trim();
++        for at in times {
++            lines.push(Line { at, text: text.to_owned() });
++        }
++    }
++    lines.sort_by(|a, b| a.at.total_cmp(&b.at));
++    lines
++}
++
++/// Index of the line being sung at `seconds`.
++pub fn current(lines: &[Line], seconds: f32) -> Option<usize> {
++    lines.iter().rposition(|l| l.at <= seconds)
++}
++
++/// Download cover art from the web (Spotify gives https links) to the cache.
++pub fn art(url: &str) -> Option<PathBuf> {
++    if url.starts_with("file://") {
++        return url::Url::parse(url).ok()?.to_file_path().ok();
++    }
++    if !url.starts_with("https://") && !url.starts_with("http://") {
++        return None;
++    }
++    let file = cache_dir().join("art").join(hashed(url));
++    if file.exists() {
++        return Some(file);
++    }
++    let bytes = ureq::get(url).header("User-Agent", AGENT).call().ok()?.body_mut().read_to_vec().ok()?;
++    fs::create_dir_all(file.parent()?).ok()?;
++    fs::write(&file, bytes).ok()?;
++    Some(file)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn parses_lrc() {
++        let lines = parse("[ar: x]\n[00:12.50] First\n[01:02.00][02:00.00] Chorus\n[00:20.00]\nnot a line");
++        let at: Vec<f32> = lines.iter().map(|l| l.at).collect();
++        assert_eq!(at, vec![12.5, 20.0, 62.0, 120.0]);
++        assert_eq!(lines[2].text, "Chorus");
++        assert_eq!(current(&lines, 61.0), Some(1));
++        assert_eq!(current(&lines, 5.0), None);
++    }
++}
+diff --git a/wlui-nowplaying/src/main.rs b/wlui-nowplaying/src/main.rs
+new file mode 100644
+index 0000000..b75f2ca
+--- /dev/null
++++ b/wlui-nowplaying/src/main.rs
+@@ -0,0 +1,461 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! Now playing: a song chip on the taskbar that opens a glass music card with
++//! the cover, a seek bar and the controls. Two icon buttons next to the title
++//! open more panels above the card, so the card itself never moves:
++//! the mic shows synced lyrics, the sound wave identifies a song with SongRec.
++
++mod lyrics;
++mod mpris;
++
++use cosmic::{
++    Element, app,
++    app::Core,
++    applet,
++    iced::{
++        self, Alignment, Length, Subscription, Task,
++        platform_specific::shell::wayland::commands::layer_surface::destroy_layer_surface,
++        window::Id,
++    },
++    theme,
++    widget::{self, autosize, button, icon},
++};
++use lyrics::Line;
++use mpris::Track;
++use std::{path::PathBuf, sync::LazyLock, time::Duration};
++use wlui_common::{blocking, card, glass, host, open_overlay, place};
++
++const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.NowPlaying";
++const WIDTH: f32 = 400.0;
++/// Lines of lyrics shown around the current one.
++const LYRIC_LINES: usize = 7;
++
++/// A handheld microphone tilted 45°: lyrics, karaoke style.
++const MIC_SVG: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="15.5" cy="8.5" r="4.6"/><path d="M13.2 5.3l5.5 5.5"/><path d="M11.6 9.6 4.3 18.6a1 1 0 0 0 1.1 1.1l9-7.3"/></svg>"#;
++/// A sound wave in a circle: identify the song that is playing.
++const IDENTIFY_SVG: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 10.5v3M10.7 8.5v7M13.3 9.5v5M16 11v2"/></svg>"#;
++
++static AUTOSIZE_MAIN_ID: LazyLock<widget::Id> = LazyLock::new(|| widget::Id::new("autosize-main"));
++
++fn main() -> iced::Result {
++    tracing_subscriber::fmt::init();
++    applet::run::<NowPlaying>(())
++}
++
++#[derive(Debug, Clone, PartialEq)]
++enum Lyrics {
++    Hidden,
++    Loading,
++    Missing,
++    Lines(Vec<Line>),
++}
++
++#[derive(Debug, Clone, PartialEq)]
++enum Identify {
++    Hidden,
++    Listening,
++    Done(String),
++}
++
++struct NowPlaying {
++    core: Core,
++    popup: Option<Id>,
++    track: Option<Track>,
++    art: Option<PathBuf>,
++    /// Seek bar position while it is being dragged.
++    dragging: Option<u32>,
++    lyrics: Lyrics,
++    /// Song the lyrics belong to.
++    lyrics_key: String,
++    identify: Identify,
++}
++
++#[derive(Debug, Clone)]
++enum Message {
++    TogglePopup,
++    PopupClosed(Id),
++    Close,
++    Noop,
++    Tick,
++    Polled(Option<Track>),
++    Art(String, Option<PathBuf>),
++    Command(&'static str),
++    SeekDrag(u32),
++    SeekRelease,
++    SeekTo(u32),
++    ToggleLyrics,
++    LyricsLoaded(String, Option<Vec<Line>>),
++    ToggleIdentify,
++    Identified(Option<String>),
++}
++
++impl NowPlaying {
++    fn load_lyrics(&mut self) -> app::Task<Message> {
++        let Some(t) = self.track.clone() else { return Task::none() };
++        self.lyrics = Lyrics::Loading;
++        self.lyrics_key = t.key();
++        Task::perform(
++            blocking(move || (t.key(), lyrics::fetch(&t.artist, &t.title, &t.album, t.length))),
++            |r| {
++                let (key, lines) = r.unwrap_or_default();
++                cosmic::Action::App(Message::LyricsLoaded(key, lines))
++            },
++        )
++    }
++
++    fn position(&self) -> u32 {
++        self.dragging.or(self.track.as_ref().map(|t| t.position)).unwrap_or(0)
++    }
++}
++
++impl cosmic::Application for NowPlaying {
++    type Executor = cosmic::executor::Default;
++    type Flags = ();
++    type Message = Message;
++    const APP_ID: &'static str = APP_ID;
++
++    fn core(&self) -> &Core {
++        &self.core
++    }
++
++    fn core_mut(&mut self) -> &mut Core {
++        &mut self.core
++    }
++
++    fn init(core: Core, _: ()) -> (Self, app::Task<Message>) {
++        let app = NowPlaying {
++            core,
++            popup: None,
++            track: None,
++            art: None,
++            dragging: None,
++            lyrics: Lyrics::Hidden,
++            lyrics_key: String::new(),
++            identify: Identify::Hidden,
++        };
++        (app, Task::done(cosmic::Action::App(Message::Tick)))
++    }
++
++    fn on_close_requested(&self, id: Id) -> Option<Message> {
++        (self.popup == Some(id)).then_some(Message::PopupClosed(id))
++    }
++
++    fn style(&self) -> Option<iced::theme::Style> {
++        Some(applet::style())
++    }
++
++    fn update(&mut self, message: Message) -> app::Task<Message> {
++        match message {
++            Message::TogglePopup => {
++                if let Some(p) = self.popup.take() {
++                    return destroy_layer_surface(p);
++                }
++                let id = Id::unique();
++                self.popup = Some(id);
++                return open_overlay(id, "wlui-nowplaying");
++            }
++            Message::Close => {
++                if let Some(p) = self.popup.take() {
++                    return destroy_layer_surface(p);
++                }
++            }
++            Message::PopupClosed(id) => {
++                if self.popup == Some(id) {
++                    self.popup = None;
++                }
++            }
++            Message::Noop => {}
++            Message::Tick => {
++                return Task::perform(mpris::current(), |t| cosmic::Action::App(Message::Polled(t)));
++            }
++            Message::Polled(track) => {
++                let new_song = track.as_ref().map(Track::key) != self.track.as_ref().map(Track::key);
++                let new_art = track.as_ref().map(|t| &t.art_url) != self.track.as_ref().map(|t| &t.art_url);
++                self.track = track;
++                let mut tasks = Vec::new();
++                if new_art {
++                    self.art = None;
++                    if let Some(url) = self.track.as_ref().map(|t| t.art_url.clone()).filter(|u| !u.is_empty()) {
++                        tasks.push(Task::perform(
++                            blocking({
++                                let url = url.clone();
++                                move || lyrics::art(&url)
++                            }),
++                            move |p| cosmic::Action::App(Message::Art(url.clone(), p.flatten())),
++                        ));
++                    }
++                }
++                // Follow the song with the lyrics panel open.
++                if new_song && self.lyrics != Lyrics::Hidden {
++                    tasks.push(self.load_lyrics());
++                }
++                return Task::batch(tasks);
++            }
++            Message::Art(url, path) => {
++                if self.track.as_ref().is_some_and(|t| t.art_url == url) {
++                    self.art = path;
++                }
++            }
++            Message::Command(method) => {
++                if let Some(t) = &mut self.track {
++                    if method == "PlayPause" {
++                        t.playing = !t.playing;
++                    }
++                    return Task::perform(mpris::command(t.bus.clone(), method), |()| {
++                        cosmic::Action::App(Message::Tick)
++                    });
++                }
++            }
++            Message::SeekDrag(s) => self.dragging = Some(s),
++            Message::SeekRelease => {
++                if let Some(s) = self.dragging.take() {
++                    return self.update(Message::SeekTo(s));
++                }
++            }
++            Message::SeekTo(s) => {
++                if let Some(t) = &mut self.track {
++                    t.position = s;
++                    return Task::perform(mpris::seek(t.bus.clone(), t.track_id.clone(), s), |()| {
++                        cosmic::Action::App(Message::Noop)
++                    });
++                }
++            }
++            Message::ToggleLyrics => {
++                if self.lyrics == Lyrics::Hidden {
++                    return self.load_lyrics();
++                }
++                self.lyrics = Lyrics::Hidden;
++            }
++            Message::LyricsLoaded(key, lines) => {
++                if key == self.lyrics_key && self.lyrics != Lyrics::Hidden {
++                    self.lyrics = lines.map_or(Lyrics::Missing, Lyrics::Lines);
++                }
++            }
++            Message::ToggleIdentify => {
++                if self.identify != Identify::Hidden {
++                    self.identify = Identify::Hidden;
++                    return Task::none();
++                }
++                self.identify = Identify::Listening;
++                // SongRec listens to the default input; pick the "Monitor of …" source
++                // in the sound settings to identify what this PC is playing.
++                return Task::perform(
++                    blocking(|| {
++                        host(&["timeout", "25", "songrec", "recognize"])
++                            .or_else(|| host(&["timeout", "25", "flatpak", "run", "re.fossplant.songrec", "recognize"]))
++                            .and_then(|out| out.lines().find(|l| !l.trim().is_empty()).map(|l| l.trim().to_owned()))
++                    }),
++                    |r| cosmic::Action::App(Message::Identified(r.flatten())),
++                );
++            }
++            Message::Identified(found) => {
++                if self.identify == Identify::Listening {
++                    self.identify = Identify::Done(found.unwrap_or_else(|| {
++                        "No match. SongRec needs to be installed: flatpak install flathub re.fossplant.songrec"
++                            .to_owned()
++                    }));
++                }
++            }
++        }
++        Task::none()
++    }
++
++    fn view(&self) -> Element<'_, Message> {
++        // Nothing playing: take no room on the taskbar.
++        let Some(t) = &self.track else {
++            return autosize::autosize(widget::Space::new().width(1).height(1), AUTOSIZE_MAIN_ID.clone()).into();
++        };
++        let (pad, _) = self.core.applet.suggested_padding(true);
++        let label = format!("{} · {}", short(&t.title, 26), short(&t.artist, 18));
++        autosize::autosize(
++            button::custom(
++                widget::row::with_capacity(2)
++                    .push(icon::from_name("audio-x-generic-symbolic").size(16).symbolic(true))
++                    .push(self.core.applet.text(label))
++                    .spacing(8)
++                    .align_y(Alignment::Center),
++            )
++            .padding([0, pad])
++            .on_press_down(Message::TogglePopup)
++            .class(theme::Button::AppletIcon),
++            AUTOSIZE_MAIN_ID.clone(),
++        )
++        .into()
++    }
++
++    fn view_window(&self, _id: Id) -> Element<'_, Message> {
++        let spacing = theme::active().cosmic().spacing;
++        let mut stack = widget::column::with_capacity(3).spacing(spacing.space_xs).width(Length::Fixed(WIDTH));
++        if self.identify != Identify::Hidden {
++            stack = stack.push(widget::container(self.identify_panel()).padding(spacing.space_s).width(Length::Fill).class(glass()));
++        }
++        if self.lyrics != Lyrics::Hidden {
++            stack = stack.push(widget::container(self.lyrics_panel()).padding(spacing.space_s).width(Length::Fill).class(glass()));
++        }
++        stack = stack.push(widget::container(self.player_card()).padding(spacing.space_m).width(Length::Fill).class(glass()));
++        place(&self.core.applet, stack, Alignment::End, Message::Noop, Message::Close)
++    }
++
++    fn subscription(&self) -> Subscription<Message> {
++        let close = iced::event::listen_with(|event, _, _| {
++            use iced::keyboard::{Event::KeyPressed, Key, key::Named};
++            match event {
++                iced::Event::Keyboard(KeyPressed { key: Key::Named(Named::Escape), .. }) => Some(Message::Close),
++                _ => None,
++            }
++        });
++        // Every second while the card is open (seek bar, lyrics), less often otherwise.
++        let every = if self.popup.is_some() { 1 } else { 3 };
++        Subscription::batch([iced::time::every(Duration::from_secs(every)).map(|_| Message::Tick), close])
++    }
++}
++
++impl NowPlaying {
++    fn player_card(&self) -> Element<'_, Message> {
++        let spacing = theme::active().cosmic().spacing;
++        let Some(t) = &self.track else {
++            return widget::text::body("Nothing is playing").into();
++        };
++        let cover: Element<'_, Message> = match &self.art {
++            Some(path) => icon(icon::from_path(path.clone())).size(88).into(),
++            None => widget::container(icon::from_name("audio-x-generic-symbolic").size(36).symbolic(true))
++                .center_x(Length::Fixed(88.0))
++                .center_y(Length::Fixed(88.0))
++                .class(card())
++                .into(),
++        };
++        let active = |on: bool| if on { theme::Button::Suggested } else { theme::Button::Icon };
++        let round = |svg: &'static [u8], on: bool, msg: Message, tip: &'static str| {
++            widget::tooltip(
++                button::icon(icon::from_svg_bytes(svg).symbolic(true))
++                    .extra_small()
++                    .class(active(on))
++                    .on_press(msg),
++                widget::text::caption(tip),
++                widget::tooltip::Position::Top,
++            )
++        };
++        let header = widget::row::with_capacity(4)
++            .push(cover)
++            .push(
++                widget::column::with_capacity(3)
++                    .push(widget::text::title4(t.title.clone()))
++                    .push(widget::text::body(t.artist.clone()))
++                    .push(widget::text::caption(if t.album.is_empty() { t.player.clone() } else { format!("{} · {}", t.album, t.player) }))
++                    .spacing(2)
++                    .width(Length::Fill),
++            )
++            .push(round(MIC_SVG, self.lyrics != Lyrics::Hidden, Message::ToggleLyrics, "Lyrics"))
++            .push(round(IDENTIFY_SVG, self.identify != Identify::Hidden, Message::ToggleIdentify, "What song is this?"))
++            .spacing(spacing.space_s)
++            .align_y(Alignment::Center);
++
++        let length = t.length.max(1);
++        let seek = widget::column::with_capacity(2)
++            .push(
++                widget::slider(0..=length, self.position().min(length), Message::SeekDrag)
++                    .on_release(Message::SeekRelease)
++                    .width(Length::Fill),
++            )
++            .push(
++                widget::row::with_capacity(3)
++                    .push(widget::text::caption(clock(self.position())).font(cosmic::font::mono()))
++                    .push(widget::space::horizontal())
++                    .push(widget::text::caption(clock(t.length)).font(cosmic::font::mono())),
++            )
++            .spacing(2);
++
++        let play = if t.playing { "media-playback-pause-symbolic" } else { "media-playback-start-symbolic" };
++        let controls = widget::row::with_capacity(3)
++            .push(button::icon(icon::from_name("media-skip-backward-symbolic")).on_press(Message::Command("Previous")))
++            .push(
++                button::icon(icon::from_name(play))
++                    .large()
++                    .class(theme::Button::Suggested)
++                    .on_press(Message::Command("PlayPause")),
++            )
++            .push(button::icon(icon::from_name("media-skip-forward-symbolic")).on_press(Message::Command("Next")))
++            .spacing(spacing.space_m)
++            .align_y(Alignment::Center);
++
++        widget::column::with_capacity(3)
++            .push(header)
++            .push(seek)
++            .push(widget::container(controls).center_x(Length::Fill))
++            .spacing(spacing.space_s)
++            .into()
++    }
++
++    fn lyrics_panel(&self) -> Element<'_, Message> {
++        let spacing = theme::active().cosmic().spacing;
++        let title = widget::row::with_capacity(3)
++            .push(widget::text::heading("Lyrics"))
++            .push(widget::text::caption("synced · LRCLIB"))
++            .spacing(spacing.space_xs)
++            .align_y(Alignment::Center);
++        let body: Element<'_, Message> = match &self.lyrics {
++            Lyrics::Hidden => widget::Space::new().into(),
++            Lyrics::Loading => widget::text::body("Looking up lyrics…").into(),
++            Lyrics::Missing => widget::text::body("No synced lyrics for this song.").into(),
++            Lyrics::Lines(lines) => {
++                let now = self.position() as f32 + 0.3;
++                let cur = lyrics::current(lines, now);
++                let start = cur.unwrap_or(0).saturating_sub(LYRIC_LINES / 2).min(lines.len().saturating_sub(LYRIC_LINES));
++                let mut col = widget::column::with_capacity(LYRIC_LINES);
++                for (i, line) in lines.iter().enumerate().skip(start).take(LYRIC_LINES) {
++                    let text = if line.text.is_empty() { "♪".to_owned() } else { line.text.clone() };
++                    let label: Element<'_, Message> = if Some(i) == cur {
++                        widget::text::title4(text).class(theme::Text::Accent).into()
++                    } else {
++                        widget::text::body(text).into()
++                    };
++                    col = col.push(
++                        button::custom(label)
++                            .padding([4, spacing.space_xs])
++                            .width(Length::Fill)
++                            .class(theme::Button::MenuItem)
++                            .on_press(Message::SeekTo(line.at as u32)),
++                    );
++                }
++                col.into()
++            }
++        };
++        widget::column::with_capacity(2).push(title).push(body).spacing(spacing.space_xs).into()
++    }
++
++    fn identify_panel(&self) -> Element<'_, Message> {
++        let spacing = theme::active().cosmic().spacing;
++        let (title, sub) = match &self.identify {
++            Identify::Listening => ("Listening…", "Matching what's playing, this takes a few seconds".to_owned()),
++            Identify::Done(found) => ("Identify song", found.clone()),
++            Identify::Hidden => ("", String::new()),
++        };
++        widget::row::with_capacity(3)
++            .push(icon(icon::from_svg_bytes(IDENTIFY_SVG).symbolic(true)).size(20))
++            .push(
++                widget::column::with_capacity(2)
++                    .push(widget::text::heading(title))
++                    .push(widget::text::caption(sub))
++                    .spacing(2)
++                    .width(Length::Fill),
++            )
++            .push(button::icon(icon::from_name("window-close-symbolic")).extra_small().on_press(Message::ToggleIdentify))
++            .spacing(spacing.space_s)
++            .align_y(Alignment::Center)
++            .into()
++    }
++}
++
++/// `m:ss`.
++fn clock(seconds: u32) -> String {
++    format!("{}:{:02}", seconds / 60, seconds % 60)
++}
++
++/// Shorten to `max` characters with an ellipsis.
++fn short(s: &str, max: usize) -> String {
++    if s.chars().count() <= max {
++        return s.to_owned();
++    }
++    let cut: String = s.chars().take(max - 1).collect();
++    format!("{}…", cut.trim_end())
++}
+diff --git a/wlui-nowplaying/src/mpris.rs b/wlui-nowplaying/src/mpris.rs
+new file mode 100644
+index 0000000..a8aafab
+--- /dev/null
++++ b/wlui-nowplaying/src/mpris.rs
+@@ -0,0 +1,141 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! What's playing, read from MPRIS over the session bus. Spotify, browsers and
++//! most music apps publish it, so one reader covers them all.
++
++use std::collections::HashMap;
++use tokio::sync::OnceCell;
++use zbus::{
++    Connection, Proxy,
++    names::InterfaceName,
++    zvariant::{ObjectPath, OwnedValue, Value},
++};
++
++const PREFIX: &str = "org.mpris.MediaPlayer2.";
++const PATH: &str = "/org/mpris/MediaPlayer2";
++const PLAYER: &str = "org.mpris.MediaPlayer2.Player";
++
++static CONN: OnceCell<Connection> = OnceCell::const_new();
++
++async fn conn() -> Option<&'static Connection> {
++    CONN.get_or_try_init(Connection::session).await.ok()
++}
++
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct Track {
++    /// D-Bus name of the player, used to send it commands.
++    pub bus: String,
++    /// "Spotify", "Firefox", … taken from the bus name.
++    pub player: String,
++    pub title: String,
++    pub artist: String,
++    pub album: String,
++    /// Seconds.
++    pub length: u32,
++    /// Seconds.
++    pub position: u32,
++    pub art_url: String,
++    pub track_id: String,
++    pub playing: bool,
++}
++
++impl Track {
++    /// Identifies the song, to notice when it changes.
++    pub fn key(&self) -> String {
++        format!("{}\n{}\n{}", self.artist, self.title, self.album)
++    }
++}
++
++/// The player to show: the first one that is playing, otherwise the first paused one.
++pub async fn current() -> Option<Track> {
++    let conn = conn().await?;
++    let names = zbus::fdo::DBusProxy::new(conn).await.ok()?.list_names().await.ok()?;
++    let mut paused = None;
++    for name in names.iter().filter(|n| n.as_str().starts_with(PREFIX)) {
++        let Some(track) = read(conn, name.as_str()).await else { continue };
++        if track.playing {
++            return Some(track);
++        }
++        paused.get_or_insert(track);
++    }
++    paused
++}
++
++async fn read(conn: &Connection, bus: &str) -> Option<Track> {
++    let props = zbus::fdo::PropertiesProxy::builder(conn)
++        .destination(bus.to_owned())
++        .ok()?
++        .path(PATH)
++        .ok()?
++        .build()
++        .await
++        .ok()?;
++    let all = props.get_all(InterfaceName::from_static_str_unchecked(PLAYER)).await.ok()?;
++    let status = all.get("PlaybackStatus").map(text).unwrap_or_default();
++    let meta: HashMap<String, OwnedValue> =
++        all.get("Metadata").and_then(|m| m.try_clone().ok()).and_then(|m| m.try_into().ok())?;
++    let title = meta.get("xesam:title").map(text).unwrap_or_default();
++    if title.is_empty() || status == "Stopped" {
++        return None;
++    }
++    let player = bus.trim_start_matches(PREFIX).split('.').next().unwrap_or_default();
++    let mut chars = player.chars();
++    Some(Track {
++        bus: bus.to_owned(),
++        player: chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default(),
++        title,
++        artist: meta.get("xesam:artist").map(text).unwrap_or_default(),
++        album: meta.get("xesam:album").map(text).unwrap_or_default(),
++        length: meta.get("mpris:length").map(micros).unwrap_or(0),
++        position: all.get("Position").map(micros).unwrap_or(0),
++        art_url: meta.get("mpris:artUrl").map(text).unwrap_or_default(),
++        track_id: meta.get("mpris:trackid").map(text).unwrap_or_default(),
++        playing: status == "Playing",
++    })
++}
++
++/// A string, an object path, or a list of strings joined with commas.
++fn text(v: &OwnedValue) -> String {
++    fn of(v: &Value<'_>) -> String {
++        match v {
++            Value::Str(s) => s.to_string(),
++            Value::ObjectPath(p) => p.to_string(),
++            Value::Array(a) => a.iter().map(of).filter(|s| !s.is_empty()).collect::<Vec<_>>().join(", "),
++            Value::Value(inner) => of(inner),
++            _ => String::new(),
++        }
++    }
++    of(v)
++}
++
++/// Microseconds (players use both signed and unsigned) to whole seconds.
++fn micros(v: &OwnedValue) -> u32 {
++    fn of(v: &Value<'_>) -> i64 {
++        match v {
++            Value::I64(n) => *n,
++            Value::U64(n) => i64::try_from(*n).unwrap_or(i64::MAX),
++            Value::I32(n) => i64::from(*n),
++            Value::U32(n) => i64::from(*n),
++            Value::Value(inner) => of(inner),
++            _ => 0,
++        }
++    }
++    u32::try_from(of(v).max(0) / 1_000_000).unwrap_or(u32::MAX)
++}
++
++async fn player(bus: &str) -> Option<Proxy<'static>> {
++    Proxy::new(conn().await?, bus.to_owned(), PATH, PLAYER).await.ok()
++}
++
++/// PlayPause, Next or Previous.
++pub async fn command(bus: String, method: &'static str) {
++    if let Some(p) = player(&bus).await {
++        let _: zbus::Result<()> = p.call(method, &()).await;
++    }
++}
++
++/// Jump to `seconds` in the current track.
++pub async fn seek(bus: String, track_id: String, seconds: u32) {
++    let (Some(p), Ok(id)) = (player(&bus).await, ObjectPath::try_from(track_id.as_str())) else { return };
++    let _: zbus::Result<()> = p.call("SetPosition", &(id, i64::from(seconds) * 1_000_000)).await;
 +}
