@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Terminal=false
+NoDisplay=true
+Categories=COSMIC;
+X-CosmicApplet=true
+Name=Now playing (Windows-like)
+Comment=Song on the taskbar with a music card, synced lyrics and song recognition
+Exec=wlui-nowplaying
+Icon=audio-x-generic-symbolic
+X-CosmicHoverPopup=Auto
+X-OverflowPriority=10
