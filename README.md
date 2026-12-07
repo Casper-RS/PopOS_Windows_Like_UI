@@ -1,10 +1,16 @@
 # PopOS Windows-Like UI
 
-A Windows-style taskbar for the COSMIC desktop on Pop!_OS. It only changes the panel: your theme, light/dark mode and accent color stay as they are.
+A Windows-style taskbar for the COSMIC desktop on Pop!_OS, with a glass look: see-through panels, a taskbar tinted to your wallpaper, and Geist and JetBrains Mono as the fonts. Your theme, light/dark mode and accent color stay as they are.
 
 All applets come in one Flatpak.
 
 ## What you get
+
+- **Glass look**: the taskbar, Start, search, the clock flyout, clipboard history and the music card share one see-through glass style with a hairline border. Turn on **Frosted glass** in Settings → Appearance (COSMIC 1.3 or newer) to blur what shows through
+- **Taskbar colour** with `wlui-tint`: `neutral`, `accent`, `wallpaper` (the main colour of your [driftpaper](https://github.com/Casper-RS/driftpaper) picture) or `custom '#e8a283'`, plus `strength 22` and `opacity 70`
+- **Fonts**: Geist for the interface and JetBrains Mono for code, set for all COSMIC apps (your own fonts come back on uninstall)
+- **Now playing** next to the tray: the song from Spotify, a browser or any player. Click it for a music card with the cover, a seek bar and the controls. The **mic** button shows synced lyrics (from [LRCLIB](https://lrclib.net), cached for offline use); the **sound wave** button identifies a song with [SongRec](https://github.com/marin-m/SongRec) when it is installed (`flatpak install flathub re.fossplant.songrec`)
+- **Search sums and commands**: type `12 * 8 + 4` and Enter copies the answer; type `> flatpak update` to run it in a terminal
 
 - **One bottom taskbar** that hides until you hover the screen edge (right-click an app icon to switch auto-hide off), so windows use the whole screen
 - **Start menu** (Pop!_OS logo) in Windows 10 style: app tiles you can pin, a Most used view, an All apps list, and buttons for Task view, Settings, Lock/Log out and Power
@@ -76,6 +82,8 @@ If your disk is encrypted, run this to log in automatically after the disk passw
 
 It asks for your password once (sudo), then opens a dialog to remove the keyring password: type your current password and leave the new one empty, so Chrome and other apps stop asking for it. It refuses to run if the disk isn't encrypted. Undo with `./scripts/autologin.sh --undo`.
 
+Keep your own fonts with `NO_FONTS=1 ./scripts/install.sh`. The taskbar takes its colour from your wallpaper (or accent colour) by default; change it any time with `wlui-tint`, e.g. `wlui-tint accent` or `wlui-tint opacity 85`.
+
 Pick the search style with `--search box|shortcut`, for example `./scripts/install.sh --search shortcut`. Your choice is remembered for the next run, and everything adapts to the screen size, so it works on laptops too. Restart the panel (`pkill -x cosmic-panel`) or log out and in after changing it.
 
 Brightness needs `sudo apt install ddcutil` plus access to the I2C devices: `echo 'KERNEL=="i2c-[0-9]*", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/60-i2c-uaccess.rules`.
@@ -83,6 +91,18 @@ Brightness needs `sudo apt install ddcutil` plus access to the I2C devices: `ech
 To build from source instead of downloading the release, run `./scripts/install.sh --build`.
 
 The lock screen is a patched copy of COSMIC's `cosmic-greeter` installed in `~/.local/bin` (your login screen stays as it is). It's made for COSMIC 1.10 and skipped on other versions; skip it yourself with `NO_LOCKSCREEN=1 ./scripts/install.sh`. If it ever won't unlock, press `Ctrl+Alt+F3`, log in and run `rm ~/.local/bin/cosmic-greeter; pkill -x cosmic-greeter; loginctl unlock-sessions`.
+
+## Developing
+
+The applets are a patch on top of a pinned [cosmic-applets](https://github.com/pop-os/cosmic-applets). Work on it as normal code:
+
+```sh
+./scripts/dev.sh prepare   # checks out cosmic-applets in .build/ and applies the patch
+./scripts/dev.sh check     # cargo check every applet the Flatpak builds
+./scripts/dev.sh save      # writes your changes back into flatpak/patches/
+```
+
+Shared look and helpers live in the `wlui-common` crate. What's planned next, and how, is in [ROADMAP.md](ROADMAP.md).
 
 ## Uninstall
 
@@ -95,6 +115,8 @@ This restores your previous panel and shortcuts.
 ## Credits
 
 - Built on [COSMIC applets](https://github.com/pop-os/cosmic-applets) by System76
+- Lyrics from [LRCLIB](https://lrclib.net), song recognition by [SongRec](https://github.com/marin-m/SongRec)
+- Fonts: [Geist](https://github.com/vercel/geist-font) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL Open Font License
 - [Status Hub](https://github.com/marcelogomes90/cosmic-ext-applet-status-hub) by marcelogomes90
 - [System Monitor](https://github.com/D-Brox/cosmic-ext-applet-system-monitor) by D-Brox
 - [COSMIC Greeter](https://github.com/pop-os/cosmic-greeter) by System76 (lock screen)
