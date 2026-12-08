@@ -6,5 +6,5 @@ Name=Windows-like UI Settings
 Comment=Fonts, colours, taskbar, Start, search, music and system monitor
 Keywords=taskbar;start;glass;accent;font;lyrics;windows;
 Exec=wlui-settings
-Icon=preferences-desktop-symbolic
+Icon=io.github.casper_rs.PopOSWindowsLikeUI.Settings
 StartupWMClass=io.github.casper_rs.PopOSWindowsLikeUI.Settings

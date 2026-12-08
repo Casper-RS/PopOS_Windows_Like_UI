@@ -1532,18 +1532,10 @@ index 4f1b3b8..d241ed6 100644
  cosmic-comp-config = { git = "https://github.com/pop-os/cosmic-comp.git", rev = "5eb5af4" }
  futures.workspace = true
 diff --git a/cosmic-applet-input-sources/src/lib.rs b/cosmic-applet-input-sources/src/lib.rs
-index d22d3e7..e071503 100644
+index d22d3e7..f623fa9 100644
 --- a/cosmic-applet-input-sources/src/lib.rs
 +++ b/cosmic-applet-input-sources/src/lib.rs
-@@ -3,6 +3,7 @@
- 
- mod localize;
- 
-+use wlui_common::GlassPopup;
- use cctk::{
-     cosmic_protocols::keyboard_layout::v1::client::zcosmic_keyboard_layout_v1::ZcosmicKeyboardLayoutV1,
-     wayland_client::{Connection, Proxy, backend::Backend},
-@@ -15,7 +16,7 @@ use cosmic::{
+@@ -15,7 +15,7 @@ use cosmic::{
      iced::Subscription,
      iced::core::window,
      iced::{
@@ -1552,7 +1544,7 @@ index d22d3e7..e071503 100644
          event::wayland::{Event as WaylandEvent, OutputEvent},
          platform_specific::shell::commands::popup::{destroy_popup, get_popup},
          window::Id,
-@@ -75,6 +76,7 @@ pub fn run() -> cosmic::iced::Result {
+@@ -75,6 +75,7 @@ pub fn run() -> cosmic::iced::Result {
  #[derive(Debug, Clone, Eq, PartialEq)]
  pub struct ActiveLayout {
      layout: String,
@@ -1560,7 +1552,33 @@ index d22d3e7..e071503 100644
      description: String,
      variant: String,
  }
-@@ -137,6 +139,17 @@ impl cosmic::Application for Window {
+@@ -82,6 +83,8 @@ pub struct ActiveLayout {
+ pub struct Window {
+     core: Core,
+     popup: Option<Id>,
++    /// Fades the layout list in and out.
++    reveal: wlui_common::Reveal,
+     layouts: Vec<KeyboardLayout>,
+     active_layouts: Vec<ActiveLayout>,
+     rectangle_tracker: Option<RectangleTracker<u32>>,
+@@ -102,6 +105,8 @@ pub enum Message {
+     Rectangle(RectangleUpdate<u32>),
+     WaylandConnection(Backend),
+     Wayland(wayland::Event),
++    /// Animation tick.
++    Frame,
+ }
+ 
+ #[derive(Debug)]
+@@ -130,6 +135,7 @@ impl cosmic::Application for Window {
+             layouts: flags.layouts,
+             core,
+             popup: None,
++            reveal: wlui_common::Reveal::default(),
+             active_layouts: Vec::new(),
+             rectangle_tracker: None,
+             rectangle: Rectangle::default(),
+@@ -137,6 +143,17 @@ impl cosmic::Application for Window {
              keyboard_layout: None,
              current_layout: 0,
          };
@@ -1578,7 +1596,42 @@ index d22d3e7..e071503 100644
          (window, Task::none())
      }
  
-@@ -219,20 +232,41 @@ impl cosmic::Application for Window {
+@@ -147,9 +164,16 @@ impl cosmic::Application for Window {
+     fn update(&mut self, message: Self::Message) -> app::Task<Self::Message> {
+         match message {
+             Message::TogglePopup => {
+-                return if let Some(p) = self.popup.take() {
+-                    return crate::surface::surface_task(crate::surface::action::destroy_popup(p));
++                return if self.popup.is_some() {
++                    // Fade out first; `Message::Frame` removes it when done.
++                    if self.reveal.closing() {
++                        self.reveal.start();
++                    } else {
++                        self.reveal.close();
++                    }
++                    Task::none()
+                 } else {
++                    self.reveal.start();
+                     return crate::surface::surface_task(crate::surface::action::app_popup(
+                         |_| Default::default(),
+                         |app: &mut Window| {
+@@ -171,6 +195,15 @@ impl cosmic::Application for Window {
+             Message::PopupClosed(id) => {
+                 if self.popup.as_ref() == Some(&id) {
+                     self.popup = None;
++                    self.reveal.show();
++                }
++            }
++            Message::Frame => {
++                if self.reveal.closing() && self.reveal.closed() {
++                    self.reveal.show();
++                    if let Some(p) = self.popup.take() {
++                        return destroy_popup(p);
++                    }
+                 }
+             }
+             Message::CompConfig(config) => {
+@@ -219,20 +252,41 @@ impl cosmic::Application for Window {
      }
  
      fn view(&self) -> Element<'_, Self::Message> {
@@ -1632,16 +1685,22 @@ index d22d3e7..e071503 100644
          autosize::autosize(
              if let Some(tracker) = self.rectangle_tracker.as_ref() {
                  Element::from(tracker.container(0, button).ignore_bounds(true))
-@@ -275,7 +309,7 @@ impl cosmic::Application for Window {
+@@ -275,12 +329,13 @@ impl cosmic::Application for Window {
                  .on_press(Message::KeyboardSettings),
          );
  
 -        self.core.applet.popup_container(content_list).into()
-+        self.core.applet.glass_popup(content_list).into()
++        wlui_common::faded_popup(&self.core.applet, content_list, self.reveal.progress()).into()
      }
  
      fn subscription(&self) -> Subscription<Self::Message> {
-@@ -336,6 +370,7 @@ impl Window {
+         let mut subscriptions = vec![
+             rectangle_tracker_subscription(0).map(|e| Message::Rectangle(e.1)),
++            wlui_common::frames(self.reveal.running() || self.reveal.closing()).map(|_| Message::Frame),
+             self.core
+                 .watch_config("com.system76.CosmicComp")
+                 .map(|update| {
+@@ -336,6 +391,7 @@ impl Window {
  
                  if variant.is_empty() {
                      let active_layout = ActiveLayout {
@@ -1649,7 +1708,7 @@ index d22d3e7..e071503 100644
                          description: xkb_layout.description().to_owned(),
                          layout: layout.to_owned(),
                          variant: variant.to_owned(),
-@@ -355,6 +390,7 @@ impl Window {
+@@ -355,6 +411,7 @@ impl Window {
                      }
  
                      let active_layout = ActiveLayout {
@@ -1657,7 +1716,7 @@ index d22d3e7..e071503 100644
                          description: xkb_variant.description().to_owned(),
                          layout: layout.to_owned(),
                          variant: variant.to_owned(),
-@@ -369,3 +405,12 @@ impl Window {
+@@ -369,3 +426,12 @@ impl Window {
          active_layouts
      }
  }
@@ -1683,7 +1742,7 @@ index b07cc15..2ed9189 100644
  i18n-embed.workspace = true
  libcosmic.workspace = true
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
-index c75d3e0..7613416 100644
+index c75d3e0..77c5e18 100644
 --- a/cosmic-applet-power/src/lib.rs
 +++ b/cosmic-applet-power/src/lib.rs
 @@ -1,10 +1,11 @@
@@ -1723,10 +1782,12 @@ index c75d3e0..7613416 100644
  
  use crate::{cosmic_session::CosmicSessionProxy, session_manager::SessionManagerProxy};
  
-@@ -48,6 +57,24 @@ struct Power {
+@@ -48,6 +57,26 @@ struct Power {
      core: cosmic::app::Core,
      icon_name: String,
      popup: Option<window::Id>,
++    /// Fades the Start menu in and out.
++    reveal: wlui_common::Reveal,
 +    // "Power >" submenu (Sleep / Restart / Power off), a child of `popup`.
 +    power_submenu: Option<window::Id>,
 +    submenu_kind: SubMenu,
@@ -1748,7 +1809,7 @@ index c75d3e0..7613416 100644
      token_tx: Option<calloop::channel::Sender<TokenRequest>>,
      subsurface_id: window::Id,
  }
-@@ -74,15 +101,46 @@ impl PowerAction {
+@@ -74,15 +103,49 @@ impl PowerAction {
      }
  }
  
@@ -1759,6 +1820,7 @@ index c75d3e0..7613416 100644
 +    All,
 +}
 +
++static START_AUTOSIZE: LazyLock<cosmic::widget::Id> = LazyLock::new(|| cosmic::widget::Id::new("autosize-main"));
 +static SEARCH_ID: LazyLock<cosmic::widget::Id> = LazyLock::new(|| cosmic::widget::Id::new("start-search"));
 +
 +/// Footer buttons that open a small menu next to them.
@@ -1792,13 +1854,16 @@ index c75d3e0..7613416 100644
 +    /// Pin or unpin `apps[i]`.
 +    TogglePin(usize),
 +    Rectangle(RectangleUpdate<u32>),
++    /// Animation tick.
++    Frame,
  }
  
  impl cosmic::Application for Power {
-@@ -107,6 +165,19 @@ impl cosmic::Application for Power {
+@@ -107,6 +170,20 @@ impl cosmic::Application for Power {
                  subsurface_id: window::Id::unique(),
                  token_tx: None,
                  popup: Option::default(),
++                reveal: wlui_common::Reveal::default(),
 +                power_submenu: None,
 +                submenu_kind: SubMenu::Power,
 +                power_row: None,
@@ -1815,20 +1880,24 @@ index c75d3e0..7613416 100644
              },
              Task::none(),
          )
-@@ -120,29 +191,46 @@ impl cosmic::Application for Power {
+@@ -119,30 +196,49 @@ impl cosmic::Application for Power {
+     fn update(&mut self, message: Self::Message) -> app::Task<Self::Message> {
          match message {
              Message::TogglePopup => {
-                 if let Some(p) = self.popup.take() {
+-                if let Some(p) = self.popup.take() {
 -                    return cosmic::surface::surface_task(cosmic::surface::action::destroy_popup(
 -                        p,
 -                    ));
-+                    let sub = self.close_power_submenu();
-+                    return Task::batch([
-+                        sub,
-+                        cosmic::surface::surface_task(cosmic::surface::action::destroy_popup(p)),
-+                    ]);
++                if self.popup.is_some() {
++                    if self.reveal.closing() {
++                        self.reveal.start();
++                    } else {
++                        self.reveal.close();
++                    }
++                    return self.close_power_submenu();
                  } else {
 -                    return cosmic::surface::surface_task(cosmic::surface::action::app_popup(
++                    self.reveal.start();
 +                    self.reload();
 +                    self.tab = if wlui_common::setting("start-view").as_deref() == Some("all") { Tab::All } else { Tab::Pinned };
 +                    self.query.clear();
@@ -1867,10 +1936,23 @@ index c75d3e0..7613416 100644
              Message::OpenSettings => {
                  let exec = "cosmic-settings".to_string();
                  if let Some(tx) = self.token_tx.as_ref() {
-@@ -183,8 +271,94 @@ impl cosmic::Application for Power {
+@@ -180,11 +276,103 @@ impl cosmic::Application for Power {
+                     eprintln!("cosmic-applet-power ERROR: '{e}'");
+                 }
+             }
++            Message::Frame => {
++                // The fade-out is done: now remove the popup.
++                if self.reveal.closing() && self.reveal.closed() {
++                    self.reveal.show();
++                    if let Some(p) = self.popup.take() {
++                        return destroy_popup(p);
++                    }
++                }
++            }
              Message::Closed(id) => {
                  if self.popup == Some(id) {
                      self.popup = None;
++                    self.reveal.show();
 +                    return self.close_power_submenu();
 +                }
 +                if self.power_submenu == Some(id) {
@@ -1931,8 +2013,8 @@ index c75d3e0..7613416 100644
 +            Message::LaunchFirst => {
 +                if let Some(&i) = self.filtered().first() {
 +                    return self.update(Message::Launch(i));
-                 }
-             }
++                }
++            }
 +            Message::TogglePin(i) => {
 +                if let Some(app) = self.apps.get(i) {
 +                    start::toggle_pin(&app.id);
@@ -1942,16 +2024,12 @@ index c75d3e0..7613416 100644
 +            Message::Launch(i) => {
 +                if let Some(app) = self.apps.get(i).cloned() {
 +                    let launch = Task::future(start::launch(app)).discard();
-+                    let close = match self.popup.take() {
-+                        Some(p) => {
-+                            let sub = self.close_power_submenu();
-+                            Task::batch([sub, destroy_popup(p)])
-+                        }
-+                        None => Task::none(),
-+                    };
-+                    return Task::batch([launch, close]);
-+                }
-+            }
++                    if self.popup.is_some() {
++                        self.reveal.close();
++                    }
++                    return Task::batch([launch, self.close_power_submenu()]);
+                 }
+             }
 +            Message::Rectangle(u) => match u {
 +                RectangleUpdate::Init(tracker) => self.rectangle_tracker = Some(tracker),
 +                RectangleUpdate::Rectangle((id, r)) => match id {
@@ -1962,37 +2040,43 @@ index c75d3e0..7613416 100644
              Message::Token(u) => match u {
                  TokenUpdate::Init(tx) => {
                      self.token_tx = Some(tx);
-@@ -209,6 +383,29 @@ impl cosmic::Application for Power {
+@@ -209,6 +397,35 @@ impl cosmic::Application for Power {
      }
  
      fn view(&self) -> Element<'_, Message> {
 +        // Started with `start` as argument: Windows-style Start corner that
 +        // shows the distro logo instead of the shutdown icon.
 +        if std::env::args().nth(1).is_some_and(|a| a == "start") {
-+            let size = self.core.applet.suggested_size(false).0;
 +            let logo = match start::start_icon().as_str() {
 +                "grid" => icon::from_svg_bytes(GRID_SVG).symbolic(true),
 +                name => icon::from_name(name.to_owned()).handle(),
 +            };
 +            let open = self.popup.is_some();
-+            // A square tile with the logo exactly in the middle, like the design.
-+            let side = f32::from(size) + 8.0;
-+            let glyph = (side * 0.55).round() as u16;
-+            return button::custom(
-+                widget::container(icon(logo).size(glyph).width(Length::Fixed(f32::from(glyph))).height(Length::Fixed(f32::from(glyph))))
-+                    .center_x(Length::Fixed(side))
-+                    .center_y(Length::Fixed(side))
-+                    .class(start_button(open)),
++            // A square tile, the shared pill height, with the logo in the middle,
++            // and the same space on every side of the surface.
++            let side = wlui_common::pill_height(&self.core.applet);
++            let glyph = (side * 0.66).round() as u16;
++            let (major, _) = self.core.applet.suggested_padding(true);
++            return cosmic::widget::autosize::autosize(
++                widget::container(
++                    button::custom(
++                        widget::container(icon(logo).size(glyph).width(Length::Fixed(f32::from(glyph))).height(Length::Fixed(f32::from(glyph))))
++                            .center_x(Length::Fixed(side))
++                            .center_y(Length::Fixed(side)),
++                    )
++                    .padding(0)
++                    .class(wlui_common::pill(open))
++                    .on_press_down(Message::TogglePopup),
++                )
++                .padding([0, major.min(4)]),
++                START_AUTOSIZE.clone(),
 +            )
-+            .padding([2, 0, 2, 2])
-+            .class(theme::Button::AppletIcon)
-+            .on_press_down(Message::TogglePopup)
 +            .into();
 +        }
          self.core
              .applet
              .icon_button(&self.icon_name)
-@@ -217,69 +414,39 @@ impl cosmic::Application for Power {
+@@ -217,69 +434,39 @@ impl cosmic::Application for Power {
      }
  
      fn view_window(&self, id: window::Id) -> Element<'_, Message> {
@@ -2002,15 +2086,13 @@ index c75d3e0..7613416 100644
 -            space_m,
 -            ..
 -        } = theme::active().cosmic().spacing;
--
--        if matches!(self.popup, Some(p) if p == id) {
--            let settings = menu_button(text::body(fl!("settings"))).on_press(Message::OpenSettings);
 +        let Spacing { space_s, .. } = theme::active().cosmic().spacing;
  
+-        if matches!(self.popup, Some(p) if p == id) {
+-            let settings = menu_button(text::body(fl!("settings"))).on_press(Message::OpenSettings);
+-
 -            let session = column![
-+        if self.power_submenu == Some(id) {
-+            let item = |icon_name: &'static str, label: &'static str, action| {
-                 menu_button(
+-                menu_button(
 -                    row![
 -                        text_icon("system-lock-screen-symbolic", 24),
 -                        text::body(fl!("lock-screen")),
@@ -2019,12 +2101,11 @@ index c75d3e0..7613416 100644
 -                    ]
 -                    .align_y(Alignment::Center)
 -                    .spacing(space_xxs)
-+                    row![text_icon(icon_name, 16), text::body(label)]
-+                        .align_y(Alignment::Center)
-+                        .spacing(space_s),
-                 )
+-                )
 -                .on_press(Message::Action(PowerAction::Lock)),
--                menu_button(
++        if self.power_submenu == Some(id) {
++            let item = |icon_name: &'static str, label: &'static str, action| {
+                 menu_button(
 -                    row![
 -                        text_icon("system-log-out-symbolic", 24),
 -                        text::body(fl!("log-out")),
@@ -2033,7 +2114,10 @@ index c75d3e0..7613416 100644
 -                    ]
 -                    .align_y(Alignment::Center)
 -                    .spacing(space_xxs)
--                )
++                    row![text_icon(icon_name, 16), text::body(label)]
++                        .align_y(Alignment::Center)
++                        .spacing(space_s),
+                 )
 -                .on_press(Message::Action(PowerAction::LogOut)),
 -            ];
 -
@@ -2090,7 +2174,7 @@ index c75d3e0..7613416 100644
          } else {
              //panic!("no view for window {}", id.0)
              widget::text("").into()
-@@ -287,7 +454,10 @@ impl cosmic::Application for Power {
+@@ -287,7 +474,11 @@ impl cosmic::Application for Power {
      }
  
      fn subscription(&self) -> Subscription<Message> {
@@ -2098,11 +2182,12 @@ index c75d3e0..7613416 100644
 +        Subscription::batch([
 +            activation_token_subscription(0).map(Message::Token),
 +            rectangle_tracker_subscription(0).map(|u| Message::Rectangle(u.1)),
++            wlui_common::frames(self.reveal.running() || self.reveal.closing()).map(|_| Message::Frame),
 +        ])
      }
  
      fn style(&self) -> Option<iced::theme::Style> {
-@@ -295,6 +465,294 @@ impl cosmic::Application for Power {
+@@ -295,6 +486,292 @@ impl cosmic::Application for Power {
      }
  }
  
@@ -2232,9 +2317,7 @@ index c75d3e0..7613416 100644
 +            .padding([space_m, space_m, space_s, space_m])
 +            .width(Length::Fixed(START_WIDTH))
 +            .height(Length::Fixed(START_HEIGHT));
-+        self.core
-+            .applet
-+            .glass_popup(content)
++        wlui_common::faded_popup(&self.core.applet, content, self.reveal.progress())
 +            .limits(iced::Limits::NONE.min_width(1.0).min_height(1.0).max_width(START_WIDTH))
 +            .into()
 +    }
@@ -2397,7 +2480,7 @@ index c75d3e0..7613416 100644
  fn power_buttons(name: &str, on_press: Message) -> button::Button<'_, Message> {
      button::custom(
          widget::container(text_icon(name, 40))
-@@ -381,3 +839,83 @@ async fn log_out() -> zbus::Result<()> {
+@@ -381,3 +858,74 @@ async fn log_out() -> zbus::Result<()> {
      }
      Ok(())
  }
@@ -2459,15 +2542,6 @@ index c75d3e0..7613416 100644
 +    theme::Container::custom(|theme| widget::container::Style {
 +        background: Some(on_color(theme, 0.05).into()),
 +        border: iced::Border { radius: 18.0.into(), width: 1.0, color: on_color(theme, 0.07) },
-+        ..Default::default()
-+    })
-+}
-+
-+/// The soft square behind the Start button's logo; brighter while Start is open.
-+fn start_button(open: bool) -> theme::Container<'static> {
-+    theme::Container::custom(move |theme| widget::container::Style {
-+        background: Some(on_color(theme, if open { 0.14 } else { 0.07 }).into()),
-+        border: iced::Border { radius: 10.0.into(), width: 1.0, color: on_color(theme, 0.08) },
 +        ..Default::default()
 +    })
 +}
@@ -2711,10 +2785,28 @@ index 61951d2..9410051 100644
  zbus.workspace = true
 +wlui-common = { path = "../wlui-common" }
 diff --git a/cosmic-applet-status-area/src/components/app.rs b/cosmic-applet-status-area/src/components/app.rs
-index 18551a0..73e4ec6 100644
+index 18551a0..a2d55e1 100644
 --- a/cosmic-applet-status-area/src/components/app.rs
 +++ b/cosmic-applet-status-area/src/components/app.rs
-@@ -78,56 +78,46 @@ impl App {
+@@ -30,6 +30,8 @@ use crate::{
+ #[derive(Clone, Debug)]
+ pub enum Msg {
+     None,
++    /// Animation tick.
++    Frame,
+     Activate(usize),
+     Closed(window::Id),
+     // XXX don't use index (unique window id? or I guess that's created and destroyed)
+@@ -53,6 +55,8 @@ pub(crate) struct App {
+     max_menu_id: usize,
+     popup: Option<window::Id>,
+     overflow_popup: Option<window::Id>,
++    /// Fades the overflow grid in and out.
++    overflow_reveal: wlui_common::Reveal,
+     hovered_menu: Option<usize>,
+     scroll_states: BTreeMap<usize, DiscreteScrollState>,
+     token_tx: Option<calloop::channel::Sender<TokenRequest>>,
+@@ -78,57 +82,44 @@ impl App {
          )
      }
  
@@ -2756,7 +2848,6 @@ index 18551a0..73e4ec6 100644
 +    /// right-click its menu.
      fn view_overflow_popup(&self) -> cosmic::Element<'_, Msg> {
 -        // Render the overflow popup with the menus that are not shown in the main view
-+        use wlui_common::GlassPopup;
          let overflow_index = self.overflow_index().unwrap_or(0);
 -        let children = self.menus.iter().skip(overflow_index).map(|(id, menu)| {
 -            mouse_area(
@@ -2767,6 +2858,19 @@ index 18551a0..73e4ec6 100644
 -            .into()
 -        });
 -
+-        self.core
+-            .applet
+-            .popup_container(container(
+-                if matches!(
+-                    self.core.applet.anchor,
+-                    PanelAnchor::Left | PanelAnchor::Right
+-                ) {
+-                    Element::from(iced::widget::column(children))
+-                } else {
+-                    Element::from(iced::widget::row(children))
+-                },
+-            ))
+-            .into()
 +        let items: Vec<_> = self.menus.iter().skip(overflow_index).collect();
 +        let mut grid = iced::widget::column(Vec::new()).spacing(4);
 +        for chunk in items.chunks(5) {
@@ -2787,23 +2891,66 @@ index 18551a0..73e4ec6 100644
 +            let c: iced::Color = t.cosmic().background(false).on.into();
 +            iced::widget::text::Style { color: Some(iced::Color { a: 0.7, ..c }), ..Default::default() }
 +        }));
-         self.core
-             .applet
--            .popup_container(container(
--                if matches!(
--                    self.core.applet.anchor,
--                    PanelAnchor::Left | PanelAnchor::Right
--                ) {
--                    Element::from(iced::widget::column(children))
--                } else {
--                    Element::from(iced::widget::row(children))
--                },
--            ))
-+            .glass_popup(container(iced::widget::column![title, grid, hint].spacing(10)).padding(14))
-             .into()
++        let content = container(iced::widget::column![title, grid, hint].spacing(10)).padding(14);
++        wlui_common::faded_popup(&self.core.applet, content, self.overflow_reveal.progress()).into()
      }
  }
-@@ -557,15 +547,29 @@ impl cosmic::Application for App {
+ 
+@@ -181,6 +172,20 @@ impl cosmic::Application for App {
+                     self.popup = None;
+                     self.open_menu = None;
+                 }
++                // Dismissed by a click outside: forget it, so the next click opens it again.
++                if self.overflow_popup == Some(surface) {
++                    self.overflow_popup = None;
++                    self.overflow_reveal.show();
++                }
++                Task::none()
++            }
++            Msg::Frame => {
++                if self.overflow_reveal.closing() && self.overflow_reveal.closed() {
++                    self.overflow_reveal.show();
++                    if let Some(p) = self.overflow_popup.take() {
++                        return destroy_popup(p);
++                    }
++                }
+                 Task::none()
+             }
+             Msg::StatusMenu((id, msg)) => match self.menus.get_mut(&id) {
+@@ -411,11 +416,20 @@ impl cosmic::Application for App {
+                 return cosmic::task::message(cosmic::Action::Surface(a));
+             }
+             Msg::ToggleOverflow => {
+-                if let Some(popup_id) = self.overflow_popup.take() {
+-                    self.popup = None;
++                if self.overflow_popup.is_some() {
++                    // Fade out first; `Msg::Frame` removes it when done.
++                    if self.overflow_reveal.closing() {
++                        self.overflow_reveal.start();
++                        return Task::none();
++                    }
++                    self.overflow_reveal.close();
+                     self.open_menu = None;
+-                    return destroy_popup(popup_id);
++                    return match self.popup.take() {
++                        Some(p) => destroy_popup(p),
++                        None => Task::none(),
++                    };
+                 } else if let Some(overflow_index) = self.overflow_index() {
++                    self.overflow_reveal.start();
+                     // If we don't have an overflow, create it
+                     let popup_task =
+                         cosmic::surface::surface_task(cosmic::surface::action::app_popup(
+@@ -520,6 +534,8 @@ impl cosmic::Application for App {
+             subscriptions.push(menu.subscription(is_open).with(*id).map(Msg::StatusMenu));
+         }
+         subscriptions.push(activation_token_subscription(0).map(Msg::Token));
++        let r = &self.overflow_reveal;
++        subscriptions.push(wlui_common::frames(r.running() || r.closing()).map(|_| Msg::Frame));
+         subscriptions.push(event::listen_with(|e, status, _| match (e, status) {
+             (Mouse(mouse::Event::WheelScrolled { delta }), event::Status::Ignored) => {
+                 Some(Msg::WheelScrolled(delta))
+@@ -557,15 +573,28 @@ impl cosmic::Application for App {
                      iced::widget::row(children)
                          .push_maybe(overflow_index.map(|_| {
                              mouse_area(
@@ -2816,11 +2963,10 @@ index 18551a0..73e4ec6 100644
 -                                        PanelAnchor::Top => "go-down-symbolic",
 -                                    })
 -                                    .on_press_down(Msg::ToggleOverflow),
-+                                // A small chevron like Windows' "Show hidden icons",
-+                                // not a full-size panel icon.
++                                // A chevron like Windows' "Show hidden icons", at the
++                                // tray's shared icon size, centred in the panel.
 +                                {
-+                                    let (major, minor) = self.core.applet.suggested_padding(true);
-+                                    let size = self.core.applet.suggested_size(true);
++                                    let h = wlui_common::pill_height(&self.core.applet);
 +                                    cosmic::widget::button::custom(
 +                                        cosmic::widget::container(
 +                                            cosmic::widget::icon::from_name(match self.core.applet.anchor {
@@ -2828,21 +2974,21 @@ index 18551a0..73e4ec6 100644
 +                                                PanelAnchor::Left => "pan-end-symbolic",
 +                                                PanelAnchor::Right => "pan-start-symbolic",
 +                                                PanelAnchor::Top => "pan-down-symbolic",
-+                                            })
-+                                            .size(14)
-+                                            .symbolic(true),
++                                                })
++                                                .size(wlui_common::TRAY_ICON)
++                                                .symbolic(true),
 +                                        )
-+                                        .center_x(Length::Fixed(f32::from(size.0).min(28.0)))
-+                                        .center_y(Length::Fixed(f32::from(size.1))),
++                                        .center_x(Length::Fixed(h * 0.8))
++                                        .center_y(Length::Fixed(h)),
 +                                    )
-+                                    .padding([minor, major.min(6)])
++                                    .padding(0)
 +                                    .class(cosmic::theme::Button::AppletIcon)
 +                                    .on_press_down(Msg::ToggleOverflow)
 +                                },
                              )
                              .on_enter(Msg::HoveredOverflow)
                          }))
-@@ -590,14 +594,11 @@ impl cosmic::Application for App {
+@@ -590,14 +619,11 @@ impl cosmic::Application for App {
          let pad = corners.radius_m[0];
          match self.open_menu {
              Some(id) => match self.menus.get(&id) {
@@ -4441,20 +4587,19 @@ index 0000000..1b806d8
 +    ("➿️", "double curly loop"),
 +];
 diff --git a/cosmic-panel-button/src/lib.rs b/cosmic-panel-button/src/lib.rs
-index 68c55af..a8b0680 100644
+index 68c55af..14ad83d 100644
 --- a/cosmic-panel-button/src/lib.rs
 +++ b/cosmic-panel-button/src/lib.rs
 @@ -15,10 +15,20 @@ use cosmic::{
      surface,
      widget::{Id, autosize},
  };
--use cosmic_config::{Config, CosmicConfigEntry};
 +use cosmic::iced::platform_specific::{
 +    runtime::wayland::layer_surface::{IcedMargin, IcedOutput, SctkLayerSurfaceSettings},
 +    shell::wayland::commands::layer_surface,
 +};
 +use cosmic::cctk::wayland_client::protocol::wl_output::WlOutput;
-+use cosmic_config::{Config, ConfigGet, CosmicConfigEntry};
+ use cosmic_config::{Config, CosmicConfigEntry};
  use std::{env, fs, process::Command, sync::LazyLock};
  
 +mod calc;
@@ -4466,7 +4611,7 @@ index 68c55af..a8b0680 100644
  
  static AUTOSIZE_MAIN_ID: LazyLock<Id> = LazyLock::new(|| Id::new("autosize-main"));
  
-@@ -33,11 +43,87 @@ struct Button {
+@@ -33,11 +43,52 @@ struct Button {
      core: cosmic::app::Core,
      desktop: Desktop,
      config: IndividualConfig,
@@ -4480,8 +4625,8 @@ index 68c55af..a8b0680 100644
 +    caret_visible: bool,
 +    search: search::Search,
 +    focus: shortcut::Focus,
-+}
-+
+ }
+ 
 +/// Windows-style taskbar search box: started with `search` as the second
 +/// argument, the button is drawn as a rounded "Search" field.
 +static SEARCH_MODE: LazyLock<bool> =
@@ -4490,43 +4635,6 @@ index 68c55af..a8b0680 100644
 +/// Screens narrower than this (logical px) get an icon-only search box.
 +const COMPACT_SEARCH_BELOW: i32 = 1500;
 +
-+fn search_box_style() -> cosmic::theme::Button {
-+    fn style(theme: &cosmic::Theme, hovered: bool, pressed: bool) -> cosmic::widget::button::Style {
-+        let c = theme.cosmic().background(theme.transparent).component.clone();
-+        let bg = if pressed {
-+            c.pressed
-+        } else if hovered {
-+            c.hover
-+        } else {
-+            c.base
-+        };
-+        // Soft divider border that picks up a hint of the accent on hover.
-+        let mut border: iced::Color = c.divider.into();
-+        if hovered {
-+            let mut accent: iced::Color = theme.cosmic().accent_color().into();
-+            accent.a = 0.55;
-+            border = accent;
-+        }
-+        let mut on: iced::Color = c.on.into();
-+        on.a *= 0.7;
-+        let mut s = cosmic::widget::button::Style::new();
-+        s.background = Some(iced::Background::Color(bg.into()));
-+        // Fully rounded pill.
-+        s.border_radius = 999.0.into();
-+        s.border_width = 1.0;
-+        s.border_color = border;
-+        s.text_color = Some(on);
-+        s.icon_color = Some(on);
-+        s
-+    }
-+    cosmic::theme::Button::Custom {
-+        active: Box::new(|_, t| style(t, false, false)),
-+        disabled: Box::new(|t| style(t, false, false)),
-+        hovered: Box::new(|_, t| style(t, true, false)),
-+        pressed: Box::new(|_, t| style(t, true, true)),
-+    }
- }
- 
 +/// Settings file written by install.sh: `box` draws the search box on the bar,
 +/// anything else (or no file) leaves search to the Ctrl+Super+F shortcut only.
 +static SEARCH_BOX: LazyLock<bool> = LazyLock::new(|| {
@@ -4540,6 +4648,8 @@ index 68c55af..a8b0680 100644
  enum Msg {
      Press,
 +    ToggleSearch,
++    /// Animation tick.
++    Frame,
 +    /// Super+R (empty), Super+. (":") or Super+/ ("?").
 +    ShortcutPressed(String),
 +    OutputSeen(String, WlOutput),
@@ -4554,7 +4664,16 @@ index 68c55af..a8b0680 100644
      ConfigUpdated(CosmicPanelButtonConfig),
      Surface(surface::Action<Msg>),
  }
-@@ -103,6 +189,12 @@ impl cosmic::Application for Button {
+@@ -47,8 +98,6 @@ impl Button {
+         &self,
+         icon: cosmic::widget::icon::Handle,
+     ) -> cosmic::widget::Button<'a, Message> {
+-        let theme = cosmic::theme::active();
+-        let theme = theme.cosmic();
+ 
+         let suggested = self.core.applet.suggested_size(icon.symbolic);
+         let (major_padding, applet_padding_minor_axis) =
+@@ -103,6 +152,12 @@ impl cosmic::Application for Button {
                  core,
                  desktop,
                  config,
@@ -4567,7 +4686,7 @@ index 68c55af..a8b0680 100644
              },
              Task::none(),
          )
-@@ -123,15 +215,7 @@ impl cosmic::Application for Button {
+@@ -123,15 +178,7 @@ impl cosmic::Application for Button {
      fn update(&mut self, message: Msg) -> app::Task<Msg> {
          match message {
              Msg::Press => {
@@ -4584,12 +4703,16 @@ index 68c55af..a8b0680 100644
              }
              Msg::ConfigUpdated(conf) => {
                  self.config = conf
-@@ -143,11 +227,311 @@ impl cosmic::Application for Button {
+@@ -143,11 +190,271 @@ impl cosmic::Application for Button {
              Msg::Surface(a) => {
                  return cosmic::task::message(cosmic::Action::Surface(a));
              }
 +            Msg::ToggleSearch => {
 +                if self.popup.is_some() {
++                    if self.reveal.closing() {
++                        self.reveal.start();
++                        return Task::none();
++                    }
 +                    return self.close_search();
 +                }
 +                return self.open_search();
@@ -4601,6 +4724,9 @@ index 68c55af..a8b0680 100644
 +            }
 +            Msg::ShortcutPressed(prefix) => {
 +                // The same shortcut again closes it; another one switches mode.
++                if self.popup.is_some() && self.reveal.closing() {
++                    self.reveal.start();
++                }
 +                if self.popup.is_some() {
 +                    let current = self.search.query.chars().next().filter(|c| matches!(c, ':' | '?')).map(String::from).unwrap_or_default();
 +                    if current == prefix {
@@ -4620,6 +4746,7 @@ index 68c55af..a8b0680 100644
 +            }
 +            Msg::BlinkCaret => self.caret_visible = !self.caret_visible,
 +            Msg::Noop => {}
++            Msg::Frame => return self.finish_close(),
 +            Msg::Search(m) => match {
 +                self.caret_visible = true;
 +                self.search.update(m)
@@ -4691,36 +4818,16 @@ index 68c55af..a8b0680 100644
  
 +    fn view_window(&self, id: iced::window::Id) -> cosmic::Element<'_, Msg> {
 +        if self.popup == Some(id) {
-+            // The layer covers the whole monitor, panel included, so any click
-+            // outside the results closes them; the results sit in the left
-+            // corner, just above the panel. Sizes follow the monitor's logical size.
-+            // Flush with the left screen edge, a few pixels above the taskbar.
-+            let edge = self.panel_thickness() + 4.0;
-+            // Rises into place as it opens.
-+            let shift = (1.0 - self.reveal.progress()) * 18.0;
-+            let top = self.core.applet.anchor == PanelAnchor::Top;
-+            let padding = if top {
-+                iced::Padding { top: (edge - shift).max(0.0), ..Default::default() }
-+            } else {
-+                iced::Padding { bottom: (edge - shift).max(0.0), ..Default::default() }
-+            };
++            // The layer covers the whole monitor, so a click outside the results
++            // closes them. The panel sits where every other panel sits (8 px
++            // from the screen edge and the taskbar), rising and fading in.
++            let edge = wlui_common::panel_thickness(&self.core.applet) + 8.0;
++            let alpha = self.reveal.progress();
 +            return iced::widget::responsive(move |size| {
-+                // The shared glass panel, like the clock flyout and the music card.
-+                let panel = cosmic::widget::container(
-+                    self.search.view(size.width, size.height).map(Msg::Search),
-+                )
-+                .max_height(size.height - 2.0 * edge - 2.0)
-+                .class(wlui_common::glass());
-+                cosmic::widget::mouse_area(
-+                    cosmic::widget::container(cosmic::widget::mouse_area(panel).on_press(Msg::Noop))
-+                        .width(Length::Fill)
-+                        .height(Length::Fill)
-+                        .align_x(iced::Alignment::Start)
-+                        .align_y(if top { iced::Alignment::Start } else { iced::Alignment::End })
-+                        .padding(padding),
-+                )
-+                .on_press(Msg::Escape)
-+                .into()
++                let panel = cosmic::widget::container(self.search.view(size.width, size.height).map(Msg::Search))
++                    .max_height(size.height - 2.0 * edge)
++                    .class(wlui_common::glass_at(alpha));
++                wlui_common::place_revealed(&self.core.applet, panel, iced::Alignment::Start, Msg::Noop, Msg::Escape, &self.reveal)
 +            })
 +            .into();
 +        }
@@ -4734,8 +4841,6 @@ index 68c55af..a8b0680 100644
      fn view(&self) -> cosmic::Element<'_, Msg> {
 +        if *SEARCH_MODE && *SEARCH_BOX && self.core.applet.is_horizontal() {
 +            let suggested = self.core.applet.suggested_size(true);
-+            let (_, minor_pad) = self.core.applet.suggested_padding(true);
-+            let outer_h = f32::from(suggested.1 + 2 * minor_pad);
 +            // Scale with the panel size; tuned for the M (28px icon) size.
 +            let k = f32::from(suggested.1) / 28.0;
 +            let px = |v: f32| (v * k).round();
@@ -4765,119 +4870,93 @@ index 68c55af..a8b0680 100644
 +                    _ => self.search.query.clone(),
 +                }
 +            };
-+            let pill = cosmic::widget::button::custom(
-+                cosmic::widget::container(
-+                    row!(
-+                        cosmic::widget::icon::from_name("system-search-symbolic")
-+                            .size(px(20.0) as u16)
-+                            .icon()
-+                            .class(cosmic::theme::Svg::Custom(std::rc::Rc::new(|theme| {
-+                                let mut c: iced::Color = theme
-+                                    .cosmic()
-+                                    .background(theme.transparent)
-+                                    .component
-+                                    .on
-+                                    .into();
-+                                c.a *= 0.7;
-+                                cosmic::iced::widget::svg::Style { color: Some(c) }
-+                            }))),
-+                        // Dimmed like an input placeholder. The invisible longer
-+                        // text keeps the box at a comfortable width.
-+                        (!compact).then(|| cosmic::iced::widget::stack![
-+                            cosmic::widget::text::body("Search apps").size(px(14.0)).class(
-+                                cosmic::theme::Text::Custom(|_| {
-+                                    cosmic::iced::widget::text::Style {
-+                                        color: Some(iced::Color::TRANSPARENT),
-+                                        ..Default::default()
-+                                    }
-+                                })
-+                            ),
-+                            row!(
-+                                cosmic::widget::container(cosmic::widget::text::body(query).size(px(16.0)).class(
-+                                    if placeholder {
-+                                        cosmic::theme::Text::Custom(|theme| {
-+                                            let mut c: iced::Color = theme
-+                                                .cosmic()
-+                                                .background(theme.transparent)
-+                                                .component
-+                                                .on
-+                                                .into();
-+                                            c.a *= 0.7;
-+                                            cosmic::iced::widget::text::Style {
-+                                                color: Some(c),
-+                                                ..Default::default()
-+                                            }
-+                                        })
-+                                    } else {
-+                                        cosmic::theme::Text::Default
-+                                    }
-+                                ))
-+                                .class(cosmic::theme::Container::custom(move |theme| {
-+                                    // Ctrl+A: the whole query shows selected.
-+                                    cosmic::iced::widget::container::Style {
-+                                        background: all_selected.then(|| {
-+                                            iced::Background::Color(theme.cosmic().accent_color().into())
-+                                        }),
-+                                        text_color: all_selected.then(|| theme.cosmic().on_accent_color().into()),
-+                                        border: iced::Border { radius: 3.0.into(), ..Default::default() },
-+                                        ..Default::default()
-+                                    }
-+                                })),
-+                                // Caret while the popup is taking the keystrokes.
-+                                cosmic::widget::container(cosmic::widget::Space::new())
-+                                    .width(Length::Fixed(if typing { 2.0 } else { 0.0 }))
-+                                    .height(Length::Fixed(px(18.0)))
-+                                    .class(cosmic::theme::Container::custom(move |theme| {
-+                                        cosmic::iced::widget::container::Style {
-+                                            background: caret.then(|| {
-+                                                iced::Background::Color(
-+                                                    theme.cosmic().accent_color().into(),
-+                                                )
-+                                            }),
-+                                            ..Default::default()
-+                                        }
-+                                    })),
-+                            )
-+                            .spacing(if typing && !placeholder { 1.0 } else { 0.0 })
-+                            .align_y(iced::Alignment::Center),
-+                        ]),
-+                        // The shortcut, as a small keycap at the end, like Windows' search box.
-+                        (!compact && placeholder && !typing).then(|| {
-+                            cosmic::widget::container(
-+                                cosmic::widget::text("Super R").size(px(11.0)).font(cosmic::font::mono()),
-+                            )
++            // A pill of fixed width (it never resizes while opening or typing),
++            // the shared pill height: search icon, the query or "Search", and the
++            // Super R keycap while nothing is typed (also while open).
++            let h = wlui_common::pill_height(&self.core.applet);
++            let width = if compact { h } else { px(236.0) };
++            let dim = |theme: &cosmic::Theme| {
++                let c: iced::Color = theme.cosmic().background(theme.transparent).component.on.into();
++                iced::Color { a: 0.78, ..c }
++            };
++            let mut content = cosmic::widget::row::with_capacity(3)
++                .push(
++                    cosmic::widget::icon::from_name("system-search-symbolic")
++                        .size(wlui_common::TRAY_ICON)
++                        .icon()
++                        .class(cosmic::theme::Svg::Custom(std::rc::Rc::new(move |theme| {
++                            cosmic::iced::widget::svg::Style { color: Some(dim(theme)) }
++                        }))),
++                )
++                .spacing(px(8.0))
++                .align_y(iced::Alignment::Center);
++            if !compact {
++                let text: cosmic::Element<'_, Msg> = if placeholder {
++                    cosmic::widget::text::body(if typing { String::new() } else { query.clone() })
++                        .size(px(14.0))
++                        .class(cosmic::theme::Text::Custom(|theme| cosmic::iced::widget::text::Style {
++                            color: Some({
++                                let c: iced::Color = theme.cosmic().background(theme.transparent).component.on.into();
++                                iced::Color { a: 0.78, ..c }
++                            }),
++                            ..Default::default()
++                        }))
++                        .into()
++                } else {
++                    cosmic::widget::container(cosmic::widget::text::body(query.clone()).size(px(14.0)))
++                        .class(cosmic::theme::Container::custom(move |theme| cosmic::iced::widget::container::Style {
++                            // Ctrl+A: the whole query shows selected.
++                            background: all_selected.then(|| iced::Background::Color(theme.cosmic().accent_color().into())),
++                            text_color: all_selected.then(|| wlui_common::on_accent(theme)),
++                            border: iced::Border { radius: 3.0.into(), ..Default::default() },
++                            ..Default::default()
++                        }))
++                        .into()
++                };
++                // The caret while the popup takes the keystrokes.
++                let caret_bar = cosmic::widget::container(cosmic::widget::Space::new())
++                    .width(Length::Fixed(if typing { 2.0 } else { 0.0 }))
++                    .height(Length::Fixed(px(16.0)))
++                    .class(cosmic::theme::Container::custom(move |theme| cosmic::iced::widget::container::Style {
++                        background: caret.then(|| iced::Background::Color(theme.cosmic().accent_color().into())),
++                        ..Default::default()
++                    }));
++                content = content.push(
++                    cosmic::widget::row::with_capacity(2)
++                        .push(text)
++                        .push(caret_bar)
++                        .spacing(1)
++                        .width(Length::Fill)
++                        .clip(true)
++                        .align_y(iced::Alignment::Center),
++                );
++                if placeholder {
++                    content = content.push(
++                        cosmic::widget::container(cosmic::widget::text("Super R").size(px(11.0)).font(cosmic::font::mono()))
 +                            .padding([px(2.0), px(7.0)])
 +                            .class(cosmic::theme::Container::custom(|theme| {
 +                                let on: iced::Color = theme.cosmic().background(theme.transparent).component.on.into();
 +                                cosmic::iced::widget::container::Style {
-+                                    text_color: Some(iced::Color { a: 0.78, ..on }),
++                                    text_color: Some(iced::Color { a: 0.8, ..on }),
 +                                    background: Some(iced::Color { a: 0.08, ..on }.into()),
-+                                    border: iced::Border { radius: 6.0.into(), width: 1.0, color: iced::Color { a: 0.16, ..on } },
++                                    border: iced::Border { radius: wlui_common::rad(theme, 6.0).into(), width: 1.0, color: iced::Color { a: 0.16, ..on } },
 +                                    ..Default::default()
 +                                }
-+                            }))
-+                        }),
-+                    )
-+                    .spacing(px(8.0))
-+                    .align_y(iced::Alignment::Center),
-+                )
-+                .center_y(Length::Fill),
++                            })),
++                    );
++                }
++            }
++            let pill = cosmic::widget::button::custom(
++                cosmic::widget::container(content).center_y(Length::Fixed(h)).width(Length::Fill),
 +            )
-+            .padding(if compact {
-+                [0.0, px(14.0), 0.0, px(14.0)]
-+            } else {
-+                [0.0, px(10.0), 0.0, px(14.0)]
-+            })
-+            .width(Length::Shrink)
-+            .height(Length::Fixed((outer_h - px(12.0)).max(20.0)))
-+            .class(search_box_style())
++            .padding(if compact { [0.0, 0.0] } else { [0.0, px(10.0)] })
++            .width(Length::Fixed(width))
++            .height(Length::Fixed(h))
++            .class(wlui_common::pill(typing))
 +            .on_press_down(Msg::ToggleSearch);
++            let (major, _) = self.core.applet.suggested_padding(true);
 +            return autosize::autosize(
-+                // Close to the Start button on its left, a little air on the right.
-+                cosmic::widget::container(pill)
-+                    .padding([0, 6, 0, 2])
-+                    .height(Length::Fixed(outer_h))
-+                    .center_y(Length::Fixed(outer_h)),
++                cosmic::widget::container(pill).padding([0, major.min(4)]),
 +                AUTOSIZE_MAIN_ID.clone(),
 +            )
 +            .into();
@@ -4896,7 +4975,7 @@ index 68c55af..a8b0680 100644
          // currently, panel being anchored to the left or right is a hard
          // override for icon, later if text is updated to wrap, we may
          // use Override::Text to override this behavior
-@@ -201,15 +585,162 @@ impl cosmic::Application for Button {
+@@ -201,15 +508,150 @@ impl cosmic::Application for Button {
      }
  
      fn subscription(&self) -> iced::Subscription<Self::Message> {
@@ -4936,7 +5015,7 @@ index 68c55af..a8b0680 100644
 +        let config = iced::Subscription::batch([
 +            config,
 +            iced::time::every(std::time::Duration::from_millis(530)).map(|_| Msg::BlinkCaret),
-+            wlui_common::frames(self.reveal.running()).map(|_| Msg::Noop),
++            wlui_common::frames(self.reveal.running() || self.reveal.closing()).map(|_| Msg::Frame),
 +        ]);
 +        // The popup has the keyboard while open: typed text goes into the
 +        // panel's search box, arrow keys move through the results, Enter
@@ -4977,36 +5056,24 @@ index 68c55af..a8b0680 100644
 +}
 +
 +impl Button {
++    /// Start the close animation; the surface goes when it ends (see `finish_close`).
 +    fn close_search(&mut self) -> app::Task<Msg> {
-+        self.search.query.clear();
-+        match self.popup.take() {
-+            Some(p) => layer_surface::destroy_layer_surface(p),
-+            None => Task::none(),
++        if self.popup.is_some() {
++            self.reveal.close();
 +        }
++        Task::none()
 +    }
 +
-+    /// Height of the panel this box is on: the applet plus the panel's own
-+    /// padding and margin, which applets are not told directly.
-+    fn panel_thickness(&self) -> f32 {
-+        let suggested = self.core.applet.suggested_size(true);
-+        let (_, minor_pad) = self.core.applet.suggested_padding(true);
-+        let panel = Config::new(&format!("com.system76.CosmicPanel.{}", self.core.applet.panel_type.to_string()), 1).ok();
-+        let read = |key: &str| panel.as_ref().and_then(|c| c.get::<u32>(key).ok()).unwrap_or(0);
-+        // A hidden (auto-hide) taskbar takes no room: the results go to the screen edge.
-+        let hidden = std::fs::read_to_string(
-+            std::env::var_os("XDG_CONFIG_HOME")
-+                .map(std::path::PathBuf::from)
-+                .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))
-+                .unwrap_or_default()
-+                .join("cosmic")
-+                .join(format!("com.system76.CosmicPanel.{}", self.core.applet.panel_type.to_string()))
-+                .join("v1/autohide"),
-+        )
-+        .is_ok_and(|v| v.trim() != "Never");
-+        if hidden {
-+            return 0.0;
++    /// Called on every frame: remove the surface once the close animation ends.
++    fn finish_close(&mut self) -> app::Task<Msg> {
++        if self.reveal.closing() && self.reveal.closed() {
++            self.reveal.show();
++            self.search.query.clear();
++            if let Some(p) = self.popup.take() {
++                return layer_surface::destroy_layer_surface(p);
++            }
 +        }
-+        f32::from(suggested.1 + 2 * minor_pad) + (2 * read("padding") + read("margin")) as f32
++        Task::none()
 +    }
 +
 +    fn open_search(&mut self) -> app::Task<Msg> {
@@ -5060,7 +5127,7 @@ index 68c55af..a8b0680 100644
  pub fn run() -> iced::Result {
      let id = env::args()
          .nth(1)
-@@ -242,3 +773,39 @@ pub fn run() -> iced::Result {
+@@ -242,3 +684,39 @@ pub fn run() -> iced::Result {
      });
      cosmic::applet::run::<Button>(desktop)
  }
@@ -5102,10 +5169,10 @@ index 68c55af..a8b0680 100644
 +}
 diff --git a/cosmic-panel-button/src/search.rs b/cosmic-panel-button/src/search.rs
 new file mode 100644
-index 0000000..d5c199d
+index 0000000..65d8497
 --- /dev/null
 +++ b/cosmic-panel-button/src/search.rs
-@@ -0,0 +1,769 @@
+@@ -0,0 +1,750 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-style search popup for the taskbar search box: apps, settings
@@ -5221,27 +5288,8 @@ index 0000000..d5c199d
 +    Shortcut(usize),
 +}
 +
-+/// Shown for `?` (and Super+/): what each shortcut does.
-+pub const SHORTCUTS: &[(&str, &str)] = &[
-+    ("Super", "Start menu"),
-+    ("Super R", "Search"),
-+    ("Super .", "Emoji"),
-+    ("Super /", "This list of shortcuts"),
-+    ("Super V", "Clipboard history"),
-+    ("Super I", "Settings"),
-+    ("Super L", "Lock"),
-+    ("Super Shift L", "Log out"),
-+    ("Super PgUp / PgDn", "Brightness up / down"),
-+    ("Super `", "Drop-down terminal (kitty 0.42 or newer)"),
-+    ("Super ← → ↑ ↓", "Move focus between windows"),
-+    ("Super Shift ← →", "Move a window"),
-+    ("Super 1…9", "Switch workspace"),
-+    ("Super Q", "Close window"),
-+    ("Super M", "Maximize"),
-+    ("Super T", "Terminal"),
-+    ("Super F", "Files"),
-+    ("Super B", "Browser"),
-+];
++/// Shown for `?` (and Super+/): the shortcuts Windows-like UI adds.
++use wlui_common::SHORTCUTS;
 +
 +/// Emoji shown for `:` before anything is typed.
 +const EMOJI_LIMIT: usize = 64;
@@ -7312,12 +7360,274 @@ index 0000000..a4f4704
 +
 +[dependencies]
 +libcosmic.workspace = true
+diff --git a/wlui-common/icons/settings.svg b/wlui-common/icons/settings.svg
+new file mode 100644
+index 0000000..05d3431
+--- /dev/null
++++ b/wlui-common/icons/settings.svg
+@@ -0,0 +1,18 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
++  <defs>
++    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
++      <stop offset="0" stop-color="#5fd4bf"/>
++      <stop offset="1" stop-color="#3f7fe0"/>
++    </linearGradient>
++  </defs>
++  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#g)"/>
++  <rect x="4.5" y="4.5" width="55" height="55" rx="13.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
++  <g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round">
++    <path d="M18 22h28M18 32h28M18 42h28" stroke-opacity=".55"/>
++  </g>
++  <g fill="#fff">
++    <circle cx="26" cy="22" r="4.6"/>
++    <circle cx="40" cy="32" r="4.6"/>
++    <circle cx="23" cy="42" r="4.6"/>
++  </g>
++</svg>
+diff --git a/wlui-common/icons/software.svg b/wlui-common/icons/software.svg
+new file mode 100644
+index 0000000..157c14d
+--- /dev/null
++++ b/wlui-common/icons/software.svg
+@@ -0,0 +1,16 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
++  <defs>
++    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
++      <stop offset="0" stop-color="#b48cff"/>
++      <stop offset="1" stop-color="#5a6cf0"/>
++    </linearGradient>
++  </defs>
++  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#g)"/>
++  <rect x="4.5" y="4.5" width="55" height="55" rx="13.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
++  <g fill="#fff">
++    <rect x="16" y="16" width="13" height="13" rx="3.5"/>
++    <rect x="35" y="16" width="13" height="13" rx="3.5" fill-opacity=".6"/>
++    <rect x="16" y="35" width="13" height="13" rx="3.5" fill-opacity=".6"/>
++  </g>
++  <path d="M41.5 34v13M36 42l5.5 5.5L47 42" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
++</svg>
+diff --git a/wlui-common/src/anim.rs b/wlui-common/src/anim.rs
+new file mode 100644
+index 0000000..910ae4f
+--- /dev/null
++++ b/wlui-common/src/anim.rs
+@@ -0,0 +1,210 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! The animations every Windows-like UI panel shares: one open and one close
++//! timing, an eased progress, frames only while something moves, and a
++//! container that grows to its content's real height.
++
++use cosmic::iced::{
++    self, Element, Length, Rectangle, Size, Vector,
++    advanced::{
++        Clipboard, Layout, Shell, Widget, layout, mouse, overlay, renderer,
++        widget::{Operation, Tree},
++    },
++    event::Event,
++};
++use std::time::{Duration, Instant};
++
++/// Opening: 200 ms, easing out (fast start, soft landing).
++pub const OPEN: Duration = Duration::from_millis(200);
++/// Closing: 150 ms, easing in (soft start, quick finish).
++pub const CLOSE: Duration = Duration::from_millis(150);
++
++fn ease_out(t: f32) -> f32 {
++    1.0 - (1.0 - t).powi(3)
++}
++
++fn ease_in(t: f32) -> f32 {
++    t * t * t
++}
++
++/// A panel's (or a part's) open state over time: `progress` is 0 when hidden
++/// and 1 when fully shown, eased both ways.
++#[derive(Debug, Default, Clone, Copy)]
++pub struct Reveal {
++    phase: Phase,
++}
++
++#[derive(Debug, Default, Clone, Copy)]
++enum Phase {
++    #[default]
++    Shown,
++    Opening(Instant),
++    Closing(Instant),
++    Hidden,
++}
++
++impl Reveal {
++    /// Start opening (from hidden).
++    pub fn start(&mut self) {
++        self.phase = Phase::Opening(Instant::now());
++    }
++
++    /// Start closing; `closed` turns true when it is done.
++    pub fn close(&mut self) {
++        if !matches!(self.phase, Phase::Closing(_) | Phase::Hidden) {
++            self.phase = Phase::Closing(Instant::now());
++        }
++    }
++
++    pub fn closing(&self) -> bool {
++        matches!(self.phase, Phase::Closing(_))
++    }
++
++    /// Done closing: the caller can now remove what it was showing.
++    pub fn closed(&self) -> bool {
++        match self.phase {
++            Phase::Hidden => true,
++            Phase::Closing(s) => s.elapsed() >= CLOSE,
++            _ => false,
++        }
++    }
++
++    /// Hidden right away (a part that starts folded).
++    pub fn hide(&mut self) {
++        self.phase = Phase::Hidden;
++    }
++
++    /// Show right away, without animating.
++    pub fn show(&mut self) {
++        self.phase = Phase::Shown;
++    }
++
++    pub fn progress(&self) -> f32 {
++        match self.phase {
++            Phase::Shown => 1.0,
++            Phase::Hidden => 0.0,
++            Phase::Opening(s) => ease_out((s.elapsed().as_secs_f32() / OPEN.as_secs_f32()).min(1.0)),
++            Phase::Closing(s) => 1.0 - ease_in((s.elapsed().as_secs_f32() / CLOSE.as_secs_f32()).min(1.0)),
++        }
++    }
++
++    /// Still moving: keep asking for frames.
++    pub fn running(&self) -> bool {
++        match self.phase {
++            Phase::Opening(s) => s.elapsed() < OPEN + Duration::from_millis(17),
++            Phase::Closing(s) => s.elapsed() < CLOSE + Duration::from_millis(17),
++            _ => false,
++        }
++    }
++}
++
++/// A redraw on every frame while `on` (only then, so an idle panel costs nothing).
++pub fn frames(on: bool) -> iced::Subscription<(iced::window::Id, Instant)> {
++    if on { iced::window::frames() } else { iced::Subscription::none() }
++}
++
++/// Seconds since the process started, for looping animations.
++pub fn clock() -> f32 {
++    static START: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
++    START.elapsed().as_secs_f32()
++}
++
++/// Content that grows open: it takes `progress` of its own real height
++/// (measured, not guessed) and clips the rest.
++pub fn unfold<'a, M: 'a, T: 'a, R: iced::advanced::Renderer + 'a>(
++    content: impl Into<Element<'a, M, T, R>>,
++    progress: f32,
++) -> Element<'a, M, T, R> {
++    let content = content.into();
++    if progress >= 1.0 {
++        return content;
++    }
++    Element::new(Unfold { content, progress: progress.clamp(0.0, 1.0) })
++}
++
++struct Unfold<'a, M, T, R> {
++    content: Element<'a, M, T, R>,
++    progress: f32,
++}
++
++impl<M, T, R: iced::advanced::Renderer> Widget<M, T, R> for Unfold<'_, M, T, R> {
++    fn size(&self) -> Size<Length> {
++        let s = self.content.as_widget().size();
++        Size::new(s.width, Length::Shrink)
++    }
++
++    fn children(&self) -> Vec<Tree> {
++        vec![Tree::new(&self.content)]
++    }
++
++    fn diff(&mut self, tree: &mut Tree) {
++        tree.diff_children(std::slice::from_mut(&mut self.content));
++    }
++
++    fn layout(&mut self, tree: &mut Tree, renderer: &R, limits: &layout::Limits) -> layout::Node {
++        let child = self.content.as_widget_mut().layout(&mut tree.children[0], renderer, limits);
++        let full = child.size();
++        layout::Node::with_children(Size::new(full.width, (full.height * self.progress).round()), vec![child])
++    }
++
++    fn draw(
++        &self,
++        tree: &Tree,
++        renderer: &mut R,
++        theme: &T,
++        style: &renderer::Style,
++        layout: Layout<'_>,
++        cursor: mouse::Cursor,
++        viewport: &Rectangle,
++    ) {
++        let bounds = layout.bounds();
++        let Some(child) = layout.children().next() else { return };
++        let Some(clip) = bounds.intersection(viewport) else { return };
++        renderer.with_layer(clip, |r| {
++            self.content.as_widget().draw(&tree.children[0], r, theme, style, child, cursor, &clip);
++        });
++    }
++
++    fn update(
++        &mut self,
++        tree: &mut Tree,
++        event: &Event,
++        layout: Layout<'_>,
++        cursor: mouse::Cursor,
++        renderer: &R,
++        clipboard: &mut dyn Clipboard,
++        shell: &mut Shell<'_, M>,
++        viewport: &Rectangle,
++    ) {
++        let Some(child) = layout.children().next() else { return };
++        // The clipped part can't be clicked.
++        let cursor = if cursor.is_over(layout.bounds()) { cursor } else { mouse::Cursor::Unavailable };
++        self.content.as_widget_mut().update(&mut tree.children[0], event, child, cursor, renderer, clipboard, shell, viewport);
++    }
++
++    fn mouse_interaction(&self, tree: &Tree, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle, renderer: &R) -> mouse::Interaction {
++        let Some(child) = layout.children().next() else { return mouse::Interaction::None };
++        if !cursor.is_over(layout.bounds()) {
++            return mouse::Interaction::None;
++        }
++        self.content.as_widget().mouse_interaction(&tree.children[0], child, cursor, viewport, renderer)
++    }
++
++    fn operate(&mut self, tree: &mut Tree, layout: Layout<'_>, renderer: &R, operation: &mut dyn Operation) {
++        if let Some(child) = layout.children().next() {
++            self.content.as_widget_mut().operate(&mut tree.children[0], child, renderer, operation);
++        }
++    }
++
++    fn overlay<'b>(
++        &'b mut self,
++        tree: &'b mut Tree,
++        layout: Layout<'b>,
++        renderer: &R,
++        viewport: &Rectangle,
++        translation: Vector,
++    ) -> Option<overlay::Element<'b, M, T, R>> {
++        let child = layout.children().next()?;
++        self.content.as_widget_mut().overlay(&mut tree.children[0], child, renderer, viewport, translation)
++    }
++}
 diff --git a/wlui-common/src/lib.rs b/wlui-common/src/lib.rs
 new file mode 100644
-index 0000000..6ae5159
+index 0000000..6cebcfc
 --- /dev/null
 +++ b/wlui-common/src/lib.rs
-@@ -0,0 +1,446 @@
+@@ -0,0 +1,412 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The pieces every Windows-like UI applet shares: the glass panel look, the
@@ -7345,6 +7655,11 @@ index 0000000..6ae5159
 +    sync::Mutex,
 +    time::{Duration, Instant},
 +};
++
++mod anim;
++mod ui;
++pub use anim::{CLOSE, OPEN, Reveal, clock, frames, unfold};
++pub use ui::*;
 +
 +/// How opaque a glass panel is (Windows-like UI settings → Appearance → Glass
 +/// transparency). COSMIC's frosted glass blurs what shows through; without it
@@ -7421,6 +7736,11 @@ index 0000000..6ae5159
 +/// A glass panel with a shadow, for the panels drawn on a full-screen overlay.
 +pub fn glass() -> cosmic::theme::Container<'static> {
 +    cosmic::theme::Container::custom(|theme| glass_style(theme, 1.0, true))
++}
++
++/// [`glass`] at `alpha`: fades in and out with a panel's [`Reveal`].
++pub fn glass_at(alpha: f32) -> cosmic::theme::Container<'static> {
++    cosmic::theme::Container::custom(move |theme| glass_style(theme, alpha, true))
 +}
 +
 +/// Glass for a popup window, which ends at its border (no room for a shadow).
@@ -7552,47 +7872,8 @@ index 0000000..6ae5159
 +    .into()
 +}
 +
-+/// A short open animation: `progress` runs from 0 to 1 in 220 ms, easing out.
-+/// Call `start` when a panel opens and redraw on [`frames`] while `running`.
-+#[derive(Debug, Default, Clone, Copy)]
-+pub struct Reveal {
-+    start: Option<Instant>,
-+}
-+
-+const REVEAL: Duration = Duration::from_millis(220);
-+
-+impl Reveal {
-+    pub fn start(&mut self) {
-+        self.start = Some(Instant::now());
-+    }
-+
-+    pub fn progress(&self) -> f32 {
-+        match self.start {
-+            None => 1.0,
-+            Some(s) => {
-+                let t = (s.elapsed().as_secs_f32() / REVEAL.as_secs_f32()).min(1.0);
-+                1.0 - (1.0 - t).powi(3)
-+            }
-+        }
-+    }
-+
-+    pub fn running(&self) -> bool {
-+        self.start.is_some_and(|s| s.elapsed() < REVEAL + Duration::from_millis(20))
-+    }
-+}
-+
-+/// A redraw on every frame while `on` (for animations).
-+pub fn frames(on: bool) -> iced::Subscription<(iced::window::Id, Instant)> {
-+    if on { iced::window::frames() } else { iced::Subscription::none() }
-+}
-+
-+/// Seconds since the process started, for looping animations.
-+pub fn clock() -> f32 {
-+    static START: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
-+    START.elapsed().as_secs_f32()
-+}
-+
-+/// Like [`place`], with the panel rising into place as `reveal` runs.
++/// Like [`place`], with the panel rising into place as `reveal` opens (and
++/// sinking back as it closes).
 +pub fn place_revealed<'a, M: Clone + 'a>(
 +    applet: &applet::Context,
 +    panel: impl Into<Element<'a, M>>,
@@ -7602,14 +7883,6 @@ index 0000000..6ae5159
 +    reveal: &Reveal,
 +) -> Element<'a, M> {
 +    place_offset(applet, panel, align_x, inside, outside, (1.0 - reveal.progress()) * 18.0)
-+}
-+
-+/// Content that grows open: its height is limited to `progress` of `full`.
-+pub fn unfold<'a, M: 'a>(content: impl Into<Element<'a, M>>, progress: f32, full: f32) -> Element<'a, M> {
-+    if progress >= 1.0 {
-+        return content.into();
-+    }
-+    widget::container(content).max_height(full * progress).clip(true).into()
 +}
 +
 +/// Height of the taskbar an applet is on, so a panel can sit right above it
@@ -7696,6 +7969,7 @@ index 0000000..6ae5159
 +    close: M,
 +    options: Vec<(String, bool, M)>,
 +    width: f32,
++    progress: f32,
 +) -> Element<'a, M> {
 +    let trigger = widget::button::custom(
 +        widget::row::with_capacity(2)
@@ -7755,14 +8029,241 @@ index 0000000..6ae5159
 +            .on_press(msg),
 +        );
 +    }
-+    let popup = widget::container(
++    // Unfolds as it opens (pass the open Reveal's progress).
++    let popup = widget::container(crate::unfold(
 +        widget::scrollable(widget::container(list).padding([0, 6, 0, 0])).height(Length::Shrink),
-+    )
++        progress,
++    ))
 +    .padding(6)
 +    .width(Length::Fixed(width.max(200.0)))
 +    .max_height(300.0)
 +    .class(cosmic::theme::Container::custom(|t| glass_style(t, 1.0, true)));
 +    widget::popover(trigger).popup(popup).on_close(close).position(widget::popover::Position::Bottom).into()
++}
+diff --git a/wlui-common/src/ui.rs b/wlui-common/src/ui.rs
+new file mode 100644
+index 0000000..6f3c04a
+--- /dev/null
++++ b/wlui-common/src/ui.rs
+@@ -0,0 +1,219 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! The look every Windows-like UI panel and app shares: text colours, cards,
++//! buttons, taskbar pill size and the shortcut list. One place, so Settings,
++//! Software and the applets can't drift apart.
++
++use cosmic::{
++    Element, applet,
++    iced::{self, Alignment, Color, Length},
++    theme,
++    widget::{self, button},
++};
++
++/// Errors, Uninstall, hot temperatures.
++pub const DANGER: Color = Color::from_rgb(1.0, 0x8a as f32 / 255.0, 0x80 as f32 / 255.0);
++/// Warnings: needs a restart, getting warm.
++pub const WARNING: Color = Color::from_rgb(0xf0 as f32 / 255.0, 0xc0 as f32 / 255.0, 0x6a as f32 / 255.0);
++/// One size for every icon in the tray (chevron, network, system monitor).
++pub const TRAY_ICON: u16 = 18;
++
++/// The theme's text colour.
++pub fn fg(t: &cosmic::Theme) -> Color {
++    t.cosmic().background(false).on.into()
++}
++
++pub fn accent(t: &cosmic::Theme) -> Color {
++    t.cosmic().accent_color().into()
++}
++
++/// A corner radius from the design, scaled by the theme's Corners setting
++/// (Round keeps it, Slightly round about halves it, Square nearly removes it).
++pub fn rad(t: &cosmic::Theme, r: f32) -> f32 {
++    let m = t.cosmic().corner_radii.radius_m[0];
++    (r * (m / 16.0).clamp(0.12, 1.25)).round()
++}
++
++fn text_alpha(a: f32) -> impl Fn(&cosmic::Theme) -> iced::widget::text::Style {
++    move |t| iced::widget::text::Style { color: Some(Color { a, ..fg(t) }), ..Default::default() }
++}
++
++/// Secondary text (descriptions, artists).
++pub fn muted(t: &cosmic::Theme) -> iced::widget::text::Style {
++    text_alpha(0.78)(t)
++}
++
++/// Slightly dimmed text (group titles, values).
++pub fn soft(t: &cosmic::Theme) -> iced::widget::text::Style {
++    text_alpha(0.88)(t)
++}
++
++/// Hints and captions.
++pub fn faint(t: &cosmic::Theme) -> iced::widget::text::Style {
++    text_alpha(0.66)(t)
++}
++
++/// Full-strength text, for labels inside custom buttons.
++pub fn bright(t: &cosmic::Theme) -> iced::widget::text::Style {
++    text_alpha(1.0)(t)
++}
++
++/// A card or inset: a faint fill of the text colour, a hairline border and
++/// the theme's corners. `fill` and `border` are alphas (0 for none).
++pub fn surface(fill: f32, border: f32, radius: f32) -> theme::Container<'static> {
++    theme::Container::custom(move |t| widget::container::Style {
++        background: (fill > 0.0).then(|| Color { a: fill, ..fg(t) }.into()),
++        text_color: Some(fg(t)),
++        icon_color: Some(fg(t)),
++        border: iced::Border { radius: rad(t, radius).into(), width: if border > 0.0 { 1.0 } else { 0.0 }, color: Color { a: border, ..fg(t) } },
++        ..Default::default()
++    })
++}
++
++/// A solid colour block (bars, dots).
++pub fn fill(color: Color, radius: f32) -> theme::Container<'static> {
++    theme::Container::custom(move |t| widget::container::Style {
++        background: Some(color.into()),
++        border: iced::Border { radius: rad(t, radius).into(), ..Default::default() },
++        ..Default::default()
++    })
++}
++
++/// A thin divider line.
++pub fn hairline<'a, M: 'a>() -> Element<'a, M> {
++    widget::container(widget::Space::new().width(Length::Fill).height(Length::Fixed(1.0))).class(surface(0.07, 0.0, 0.0)).into()
++}
++
++/// Height and corners shared by every button: one look everywhere.
++pub const BUTTON_PAD: [u16; 2] = [8, 16];
++pub const BUTTON_RADIUS: f32 = 10.0;
++
++/// The main action: accent fill, text dark or white to suit the accent.
++pub fn primary() -> theme::Button {
++    crate::button_class(|t, hover| {
++        let mut s = button::Style::new();
++        s.background = Some(Color { a: if hover { 0.88 } else { 1.0 }, ..accent(t) }.into());
++        s.border_radius = rad(t, BUTTON_RADIUS).into();
++        s.text_color = Some(crate::on_accent(t));
++        s
++    })
++}
++
++/// A second action: outlined, in the text colour.
++pub fn secondary() -> theme::Button {
++    crate::button_class(|t, hover| {
++        let mut s = button::Style::new();
++        s.background = Some(Color { a: if hover { 0.12 } else { 0.06 }, ..fg(t) }.into());
++        s.border_radius = rad(t, BUTTON_RADIUS).into();
++        s.border_width = 1.0;
++        s.border_color = Color { a: 0.16, ..fg(t) };
++        s
++    })
++}
++
++/// Text-only actions (Cancel, Undo, links), `accent` for the accent colour.
++pub fn ghost(accent_text: bool) -> theme::Button {
++    crate::button_class(move |t, hover| {
++        let mut s = button::Style::new();
++        s.background = hover.then(|| Color { a: 0.08, ..fg(t) }.into());
++        s.border_radius = rad(t, BUTTON_RADIUS).into();
++        s.text_color = Some(if accent_text { accent(t) } else { Color { a: 0.9, ..fg(t) } });
++        s
++    })
++}
++
++/// Destructive: Uninstall (outlined), Remove (filled).
++pub fn danger(filled: bool) -> theme::Button {
++    crate::button_class(move |t, hover| {
++        let mut s = button::Style::new();
++        s.border_radius = rad(t, BUTTON_RADIUS).into();
++        if filled {
++            s.background = Some(Color { a: if hover { 0.88 } else { 1.0 }, ..DANGER }.into());
++            s.text_color = Some(Color::from_rgb8(0x1a, 0x0d, 0x0c));
++        } else {
++            s.background = hover.then(|| Color { a: 0.12, ..DANGER }.into());
++            s.border_width = 1.0;
++            s.border_color = Color { a: 0.45, ..DANGER };
++            s.text_color = Some(DANGER);
++        }
++        s
++    })
++}
++
++/// A button with one of the styles above and the shared padding.
++pub fn action<'a, M: Clone + 'a>(label: impl Into<String>, class: theme::Button, msg: Option<M>) -> Element<'a, M> {
++    button::custom(widget::text::body(label.into()).font(cosmic::font::semibold()))
++        .padding(BUTTON_PAD)
++        .class(class)
++        .on_press_maybe(msg)
++        .into()
++}
++
++/// Height of the taskbar pills (Start, search, now playing, network): the
++/// panel's inner height less a margin, the same for all of them.
++pub fn pill_height(applet: &applet::Context) -> f32 {
++    let (_, minor) = applet.suggested_padding(true);
++    let inner = f32::from(applet.suggested_size(true).1 + 2 * minor);
++    (inner - 12.0).max(24.0)
++}
++
++/// Corner radius of the taskbar pills.
++pub fn pill_radius(t: &cosmic::Theme) -> f32 {
++    rad(t, 12.0)
++}
++
++/// The pill look on the taskbar: faint fill, hairline, shared corners;
++/// brighter while its panel is open.
++pub fn pill(open: bool) -> theme::Button {
++    crate::button_class(move |t, hover| {
++        let mut s = button::Style::new();
++        s.background = Some(Color { a: if open { 0.14 } else if hover { 0.10 } else { 0.06 }, ..fg(t) }.into());
++        s.border_radius = pill_radius(t).into();
++        s.border_width = 1.0;
++        s.border_color = Color { a: if open { 0.18 } else { 0.10 }, ..fg(t) };
++        s
++    })
++}
++
++/// The shortcuts Windows-like UI adds (install.sh), for Settings and search.
++pub const SHORTCUTS: &[(&str, &str)] = &[
++    ("Super", "Start menu"),
++    ("Super R", "Search"),
++    ("Super .", "Emoji"),
++    ("Super /", "Shortcuts"),
++    ("Super V", "Clipboard history"),
++    ("Super I", "Settings"),
++    ("Super L", "Lock"),
++    ("Super Shift L", "Log out"),
++    ("Super PgUp", "Brightness up"),
++    ("Super PgDn", "Brightness down"),
++    ("Super `", "Drop-down terminal (kitty 0.42 or newer)"),
++];
++
++/// The coloured app icons (also installed as the apps' launcher icons).
++pub const SETTINGS_ICON: &[u8] = include_bytes!("../icons/settings.svg");
++pub const SOFTWARE_ICON: &[u8] = include_bytes!("../icons/software.svg");
++
++/// The header of the Settings and Software windows: the app's coloured
++/// icon and its name.
++pub fn app_header<'a, M: 'a>(name: &'static str, svg: &'static [u8]) -> Element<'a, M> {
++    widget::row::with_capacity(2)
++        .push(widget::icon(widget::icon::from_svg_bytes(svg)).size(22))
++        .push(widget::text::body(name).font(cosmic::font::semibold()))
++        .spacing(10)
++        .align_y(Alignment::Center)
++        .into()
++}
++
++/// Keys as small keycaps: "Super R" → [Super] [R].
++pub fn keycaps<'a, M: 'a>(keys: &str) -> Element<'a, M> {
++    let mut row = widget::row::with_capacity(4).spacing(4);
++    for k in keys.split(' ') {
++        row = row.push(
++            widget::container(widget::text::caption(k.to_string()).font(cosmic::font::mono()))
++                .padding([2, 8])
++                .class(surface(0.08, 0.16, 6.0)),
++        );
++    }
++    row.into()
 +}
 diff --git a/wlui-dimmer/Cargo.toml b/wlui-dimmer/Cargo.toml
 new file mode 100644
@@ -7998,10 +8499,10 @@ index 0000000..d893a18
 +tracing-subscriber.workspace = true
 diff --git a/wlui-flyout/src/main.rs b/wlui-flyout/src/main.rs
 new file mode 100644
-index 0000000..11b316c
+index 0000000..ba87e3c
 --- /dev/null
 +++ b/wlui-flyout/src/main.rs
-@@ -0,0 +1,530 @@
+@@ -0,0 +1,569 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows 11 style clock button. Clicking it opens one flyout with Wi-Fi and
@@ -8133,6 +8634,25 @@ index 0000000..11b316c
 +}
 +
 +impl Flyout {
++    /// Start the close animation; the surface goes when it ends (see `finish_close`).
++    fn begin_close(&mut self) -> app::Task<Message> {
++        if self.popup.is_some() {
++            self.reveal.close();
++        }
++        Task::none()
++    }
++
++    /// Called on every frame: remove the surface once the close animation ends.
++    fn finish_close(&mut self) -> app::Task<Message> {
++        if self.reveal.closing() && self.reveal.closed() {
++            self.reveal.show();
++            if let Some(p) = self.popup.take() {
++                return destroy_layer_surface(p);
++            }
++        }
++        Task::none()
++    }
++
 +    fn refresh(&self) -> app::Task<Message> {
 +        Task::perform(blocking(read_status), |s| cosmic::Action::App(Message::Status(s)))
 +    }
@@ -8181,8 +8701,13 @@ index 0000000..11b316c
 +    fn update(&mut self, message: Message) -> app::Task<Message> {
 +        match message {
 +            Message::TogglePopup => {
-+                if let Some(p) = self.popup.take() {
-+                    return destroy_layer_surface(p);
++                if self.popup.is_some() {
++                    // Clicked again while closing: open back up.
++                    if self.reveal.closing() {
++                        self.reveal.start();
++                        return Task::none();
++                    }
++                    return self.begin_close();
 +                }
 +                let id = Id::unique();
 +                self.popup = Some(id);
@@ -8197,11 +8722,9 @@ index 0000000..11b316c
 +                    self.refresh(),
 +                ]);
 +            }
-+            Message::Noop => {}
++            Message::Noop => return self.finish_close(),
 +            Message::Close => {
-+                if let Some(p) = self.popup.take() {
-+                    return destroy_layer_surface(p);
-+                }
++                return self.begin_close();
 +            }
 +            Message::PopupClosed(id) => {
 +                if self.popup == Some(id) {
@@ -8292,9 +8815,7 @@ index 0000000..11b316c
 +            Message::Settings(page) => {
 +                self.menu = None;
 +                let _ = Command::new("cosmic-settings").arg(page).spawn();
-+                if let Some(p) = self.popup.take() {
-+                    return destroy_layer_surface(p);
-+                }
++                return self.begin_close();
 +            }
 +        }
 +        Task::none()
@@ -8335,39 +8856,57 @@ index 0000000..11b316c
 +        let space_s = theme::active().cosmic().spacing.space_s;
 +        let space_xs = theme::active().cosmic().spacing.space_xs;
 +
-+        // Glass tiles: the icon sits in a circle that fills with the accent colour while on.
++        // Quick settings in a 2 x 2 grid, every tile the same: the icon circle
++        // (accent while on) and a one-line label, left-aligned like Windows 11.
++        // The grid spans the panel's inner width, like the calendar and sliders.
 +        let tile = |icon: &'static str, label: &'static str, on: bool, msg: Message, settings: &'static str| {
-+            widget::mouse_area(button::custom(
-+                widget::column::with_capacity(2)
-+                    .push(
-+                        widget::container(widget::icon::from_name(icon).size(18).symbolic(true))
-+                            .center_x(Length::Fixed(36.0))
-+                            .center_y(Length::Fixed(36.0))
-+                            .class(icon_circle(on)),
-+                    )
-+                    .push(widget::text::caption(label))
-+                    .spacing(6)
-+                    .align_x(Alignment::Center)
-+                    .width(Length::Fill),
++            widget::mouse_area(
++                button::custom(
++                    widget::row::with_capacity(2)
++                        .push(
++                            widget::container(widget::icon::from_name(icon).size(18).symbolic(true))
++                                .center_x(Length::Fixed(34.0))
++                                .center_y(Length::Fixed(34.0))
++                                .class(icon_circle(on)),
++                        )
++                        .push(
++                            widget::text::body(label)
++                                .font(cosmic::font::semibold())
++                                .wrapping(cosmic::iced::widget::text::Wrapping::None)
++                                .width(Length::Fill),
++                        )
++                        .spacing(10)
++                        .align_y(Alignment::Center),
++                )
++                .padding([0, 10])
++                .height(Length::Fixed(54.0))
++                .width(Length::Fill)
++                .class(glass_tile())
++                .on_press(msg),
 +            )
-+            .padding([10, space_xs])
-+            .width(Length::Fill)
-+            .class(glass_tile())
-+            .on_press(msg))
 +            .on_right_press(Message::TileMenu(settings))
 +        };
-+        let tiles = widget::row::with_capacity(3)
-+            .push(tile("network-wireless-symbolic", "Wi-Fi", self.status.wifi, Message::ToggleWifi, "wifi"))
-+            .push(tile("bluetooth-symbolic", "Bluetooth", self.status.bluetooth, Message::ToggleBluetooth, "bluetooth"))
-+            .push(tile(
-+                if self.status.muted { "audio-volume-muted-symbolic" } else { "audio-volume-high-symbolic" },
-+                if self.status.muted { "Muted" } else { "Sound" },
-+                !self.status.muted,
-+                Message::ToggleMute,
-+                "sound",
-+            ))
-+            .push(tile("input-gaming-symbolic", "Game mode", self.status.game, Message::ToggleGame, "power"))
-+            .spacing(space_xs);
++        let tiles = widget::column::with_capacity(2)
++            .push(
++                widget::row::with_capacity(2)
++                    .push(tile("network-wireless-symbolic", "Wi-Fi", self.status.wifi, Message::ToggleWifi, "wifi"))
++                    .push(tile("bluetooth-symbolic", "Bluetooth", self.status.bluetooth, Message::ToggleBluetooth, "bluetooth"))
++                    .spacing(space_xs),
++            )
++            .push(
++                widget::row::with_capacity(2)
++                    .push(tile(
++                        if self.status.muted { "audio-volume-muted-symbolic" } else { "audio-volume-high-symbolic" },
++                        if self.status.muted { "Muted" } else { "Sound" },
++                        !self.status.muted,
++                        Message::ToggleMute,
++                        "sound",
++                    ))
++                    .push(tile("input-gaming-symbolic", "Game mode", self.status.game, Message::ToggleGame, "power"))
++                    .spacing(space_xs),
++            )
++            .spacing(space_xs)
++            .width(Length::Fill);
 +
 +        let slider_row = |icon: &'static str, value: u8, on_change: fn(u8) -> Message, on_release: Message| {
 +            widget::row::with_capacity(3)
@@ -8386,6 +8925,7 @@ index 0000000..11b316c
 +            let label = match page {
 +                "wifi" => "Wi-Fi settings",
 +                "bluetooth" => "Bluetooth settings",
++                "power" => "Power settings",
 +                _ => "Sound settings",
 +            };
 +            content = content.push(
@@ -8417,7 +8957,7 @@ index 0000000..11b316c
 +            .width(Length::Fixed(320.0));
 +        // Glass panel in the corner by the clock, just above the taskbar; a click
 +        // anywhere else on the overlay closes it.
-+        let panel = widget::container(content).class(wlui_common::glass());
++        let panel = widget::container(content).class(wlui_common::glass_at(self.reveal.progress()));
 +        wlui_common::place_revealed(&self.core.applet, panel, Alignment::End, Message::Noop, Message::Close, &self.reveal)
 +    }
 +
@@ -8554,10 +9094,10 @@ index 0000000..e9b9eaa
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-network/src/main.rs b/wlui-network/src/main.rs
 new file mode 100644
-index 0000000..264a06a
+index 0000000..62d2565
 --- /dev/null
 +++ b/wlui-network/src/main.rs
-@@ -0,0 +1,904 @@
+@@ -0,0 +1,914 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Wi-Fi and Bluetooth in one tray button. Two tiles switch each radio on and
@@ -8581,7 +9121,7 @@ index 0000000..264a06a
 +};
 +use net::{Device, Network, State};
 +use std::time::Duration;
-+use wlui_common::{blocking, glass, open_overlay};
++use wlui_common::{blocking, open_overlay};
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.Network";
 +static AUTOSIZE_ID: std::sync::LazyLock<widget::Id> = std::sync::LazyLock::new(|| widget::Id::new("autosize-main"));
@@ -8661,11 +9201,23 @@ index 0000000..264a06a
 +        Task::perform(blocking(work), |r| cosmic::Action::App(Message::Done(r.unwrap_or_else(|| Err("Failed".into())))))
 +    }
 +
++    /// Start the close animation; the surface goes when it ends.
 +    fn close(&mut self) -> app::Task<Message> {
-+        match self.popup.take() {
-+            Some(p) => destroy_layer_surface(p),
-+            None => Task::none(),
++        if self.popup.is_some() {
++            self.reveal.close();
 +        }
++        Task::none()
++    }
++
++    /// Called on every frame: remove the surface once the close animation ends.
++    fn finish_close(&mut self) -> app::Task<Message> {
++        if self.reveal.closing() && self.reveal.closed() {
++            self.reveal.show();
++            if let Some(p) = self.popup.take() {
++                return destroy_layer_surface(p);
++            }
++        }
++        Task::none()
 +    }
 +
 +    fn tray_icon(&self) -> &'static str {
@@ -8730,6 +9282,10 @@ index 0000000..264a06a
 +        match message {
 +            Message::TogglePopup => {
 +                if self.popup.is_some() {
++                    if self.reveal.closing() {
++                        self.reveal.start();
++                        return Task::none();
++                    }
 +                    return self.close();
 +                }
 +                let id = Id::unique();
@@ -8747,7 +9303,7 @@ index 0000000..264a06a
 +                    self.popup = None;
 +                }
 +            }
-+            Message::Noop => {}
++            Message::Noop => return self.finish_close(),
 +            Message::Tick => {
 +                self.ticks = self.ticks.wrapping_add(1);
 +                let every = if self.popup.is_some() { 3 } else { 15 };
@@ -8847,10 +9403,13 @@ index 0000000..264a06a
 +        Task::none()
 +    }
 +
-+    /// A small pill with the network and Bluetooth icons, like the design.
++    /// A pill with the network and Bluetooth icons, like the design. It has
++    /// the shared pill height; no Fill inside the autosize (that made the
++    /// surface infinitely tall and crashed on startup).
 +    fn view(&self) -> Element<'_, Message> {
++        let size = wlui_common::TRAY_ICON;
 +        let mut icons = widget::row::with_capacity(2)
-+            .push(icon::from_name(self.tray_icon()).size(16).symbolic(true))
++            .push(icon::from_name(self.tray_icon()).size(size).symbolic(true))
 +            .spacing(8)
 +            .align_y(Alignment::Center);
 +        if let Some(b) = &self.state.bluetooth {
@@ -8861,27 +9420,18 @@ index 0000000..264a06a
 +            } else {
 +                "bluetooth-symbolic"
 +            };
-+            icons = icons.push(icon::from_name(bt).size(16).symbolic(true));
++            icons = icons.push(icon::from_name(bt).size(size).symbolic(true));
 +        }
-+        let open = self.popup.is_some();
++        let h = wlui_common::pill_height(&self.core.applet);
++        let (major, _) = self.core.applet.suggested_padding(true);
 +        widget::autosize::autosize(
 +            widget::container(
-+                button::custom(icons)
-+                    .padding([7, 11])
-+                    .class(button_style(move |t, hover| {
-+                        let on: Color = t.cosmic().background(false).on.into();
-+                        let mut s = button::Style::new();
-+                        s.background = Some(Color { a: if open { 0.14 } else if hover { 0.10 } else { 0.05 }, ..on }.into());
-+                        s.border_radius = 18.0.into();
-+                        s.border_width = 1.0;
-+                        s.border_color = Color { a: 0.10, ..on };
-+                        s.icon_color = Some(on);
-+                        s
-+                    }))
++                button::custom(widget::container(icons).center_y(Length::Fixed(h)))
++                    .padding([0, 12])
++                    .class(wlui_common::pill(self.popup.is_some()))
 +                    .on_press_down(Message::TogglePopup),
 +            )
-+            .padding([0, 4])
-+            .center_y(Length::Fill),
++            .padding([0, major.min(4)]),
 +            AUTOSIZE_ID.clone(),
 +        )
 +        .into()
@@ -8918,12 +9468,12 @@ index 0000000..264a06a
 +            .push(ghost(settings.0, false, Message::Settings(settings.1)))
 +            .align_y(Alignment::Center);
 +
-+        let mut content = widget::column::with_capacity(5).push(tiles).push(wlui_common::unfold(body, self.tab_reveal.progress(), 520.0));
++        let mut content = widget::column::with_capacity(5).push(tiles).push(wlui_common::unfold(body, self.tab_reveal.progress()));
 +        if let Some(e) = &self.error {
 +            content = content.push(widget::text::caption(e.clone()).class(theme::Text::Color(HOT)));
 +        }
 +        let content = content.push(footer).spacing(16).width(Length::Fixed(404.0));
-+        let panel = widget::container(content).padding(18).class(glass());
++        let panel = widget::container(content).padding(18).class(wlui_common::glass_at(self.reveal.progress()));
 +        wlui_common::place_revealed(&self.core.applet, panel, Alignment::End, Message::Noop, Message::Close, &self.reveal)
 +    }
 +
@@ -8938,7 +9488,7 @@ index 0000000..264a06a
 +        Subscription::batch([
 +            iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick),
 +            close,
-+            wlui_common::frames(self.reveal.running() || self.tab_reveal.running()).map(|_| Message::Noop),
++            wlui_common::frames(self.reveal.running() || self.tab_reveal.running() || self.reveal.closing()).map(|_| Message::Noop),
 +        ])
 +    }
 +}
@@ -9993,10 +10543,10 @@ index 0000000..ea1891e
 +}
 diff --git a/wlui-nowplaying/src/main.rs b/wlui-nowplaying/src/main.rs
 new file mode 100644
-index 0000000..fa095c7
+index 0000000..4f83bb3
 --- /dev/null
 +++ b/wlui-nowplaying/src/main.rs
-@@ -0,0 +1,846 @@
+@@ -0,0 +1,862 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Now playing: a song chip on the taskbar that opens a glass music card with
@@ -10026,7 +10576,7 @@ index 0000000..fa095c7
 +    sync::LazyLock,
 +    time::{Duration, Instant},
 +};
-+use wlui_common::{Reveal, blocking, glass, host, open_overlay, place_revealed, unfold};
++use wlui_common::{Reveal, blocking, host, open_overlay, place_revealed, unfold};
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.NowPlaying";
 +const WIDTH: f32 = 400.0;
@@ -10104,6 +10654,25 @@ index 0000000..fa095c7
 +}
 +
 +impl NowPlaying {
++    /// Start the close animation; the surface goes when it ends (see `finish_close`).
++    fn begin_close(&mut self) -> app::Task<Message> {
++        if self.popup.is_some() {
++            self.reveal.close();
++        }
++        Task::none()
++    }
++
++    /// Called on every frame: remove the surface once the close animation ends.
++    fn finish_close(&mut self) -> app::Task<Message> {
++        if self.reveal.closing() && self.reveal.closed() {
++            self.reveal.show();
++            if let Some(p) = self.popup.take() {
++                return destroy_layer_surface(p);
++            }
++        }
++        Task::none()
++    }
++
 +    fn load_lyrics(&mut self) -> app::Task<Message> {
 +        let Some(t) = self.track.clone() else { return Task::none() };
 +        if self.lyrics == Lyrics::Hidden {
@@ -10167,8 +10736,13 @@ index 0000000..fa095c7
 +    fn update(&mut self, message: Message) -> app::Task<Message> {
 +        match message {
 +            Message::TogglePopup => {
-+                if let Some(p) = self.popup.take() {
-+                    return destroy_layer_surface(p);
++                if self.popup.is_some() {
++                    // Clicked again while closing: open back up.
++                    if self.reveal.closing() {
++                        self.reveal.start();
++                        return Task::none();
++                    }
++                    return self.begin_close();
 +                }
 +                let id = Id::unique();
 +                self.popup = Some(id);
@@ -10180,16 +10754,15 @@ index 0000000..fa095c7
 +                return open_overlay(id, "wlui-nowplaying");
 +            }
 +            Message::Close => {
-+                if let Some(p) = self.popup.take() {
-+                    return destroy_layer_surface(p);
-+                }
++                return self.begin_close();
 +            }
 +            Message::PopupClosed(id) => {
 +                if self.popup == Some(id) {
 +                    self.popup = None;
 +                }
 +            }
-+            Message::Noop | Message::Frame => {}
++            Message::Noop => {}
++            Message::Frame => return self.finish_close(),
 +            Message::Raise => {
 +                if let Some(t) = &self.track {
 +                    let bus = t.bus.clone();
@@ -10337,17 +10910,24 @@ index 0000000..fa095c7
 +            .push(widget::text(short(&t.title, 20)).size(13).font(cosmic::font::semibold()))
 +            .push(widget::text(short(&t.artist, 22)).size(12).class(theme::Text::Custom(muted)))
 +            .spacing(1);
++        // The shared pill height and corners, like Start, search and network.
++        let h = wlui_common::pill_height(&self.core.applet);
 +        let pill = widget::row::with_capacity(3)
-+            .push(self.cover(34.0, 8.0))
++            .push(self.cover(h - 10.0, 7.0))
 +            .push(text)
-+            .push(bars(t.playing, 16.0))
-+            .spacing(11)
++            .push(bars(t.playing, 14.0))
++            .spacing(10)
 +            .align_y(Alignment::Center);
++        let (major, _) = self.core.applet.suggested_padding(true);
 +        autosize::autosize(
-+            button::custom(widget::container(pill).padding([3, 14, 3, 3]).class(chip(self.popup.is_some())))
-+                .padding([2, 4])
-+                .on_press_down(Message::TogglePopup)
-+                .class(theme::Button::AppletIcon),
++            widget::container(
++                button::custom(widget::container(pill).center_y(Length::Fixed(h)))
++                    .padding([0, 14, 0, 5])
++                    .height(Length::Fixed(h))
++                    .class(wlui_common::pill(self.popup.is_some()))
++                    .on_press_down(Message::TogglePopup),
++            )
++            .padding([0, major.min(4)]),
 +            AUTOSIZE_MAIN_ID.clone(),
 +        )
 +        .into()
@@ -10356,16 +10936,15 @@ index 0000000..fa095c7
 +    fn view_window(&self, _id: Id) -> Element<'_, Message> {
 +        let mut stack = widget::column::with_capacity(3).spacing(10).width(Length::Fixed(WIDTH));
 +        if self.identify != Identify::Hidden {
-+            stack = stack.push(widget::container(self.identify_panel()).padding([14, 14, 14, 16]).width(Length::Fill).class(glass()));
++            stack = stack.push(widget::container(self.identify_panel()).padding([14, 14, 14, 16]).width(Length::Fill).class(wlui_common::glass_at(self.reveal.progress())));
 +        }
 +        if self.lyrics != Lyrics::Hidden {
 +            stack = stack.push(unfold(
-+                widget::container(self.lyrics_panel()).padding([16, 12]).width(Length::Fill).class(glass()),
++                widget::container(self.lyrics_panel()).padding([16, 12]).width(Length::Fill).class(wlui_common::glass_at(self.reveal.progress())),
 +                self.lyrics_reveal.progress(),
-+                420.0,
 +            ));
 +        }
-+        stack = stack.push(widget::container(self.player_card()).padding(20).width(Length::Fill).class(glass()));
++        stack = stack.push(widget::container(self.player_card()).padding(20).width(Length::Fill).class(wlui_common::glass_at(self.reveal.progress())));
 +        place_revealed(&self.core.applet, stack, Alignment::End, Message::Noop, Message::Close, &self.reveal)
 +    }
 +
@@ -10390,7 +10969,7 @@ index 0000000..fa095c7
 +            } else {
 +                Subscription::none()
 +            },
-+            wlui_common::frames(self.reveal.running() || self.lyrics_reveal.running()).map(|_| Message::Frame),
++            wlui_common::frames(self.reveal.running() || self.lyrics_reveal.running() || self.reveal.closing()).map(|_| Message::Frame),
 +        ])
 +    }
 +}
@@ -10644,19 +11223,6 @@ index 0000000..fa095c7
 +    let mut c: iced::Color = theme.cosmic().background(false).on.into();
 +    c.a = 0.8;
 +    iced::widget::text::Style { color: Some(c), ..Default::default() }
-+}
-+
-+/// The song pill on the taskbar: a faint fill and hairline border, a bit
-+/// brighter while its card is open.
-+fn chip(open: bool) -> theme::Container<'static> {
-+    theme::Container::custom(move |theme| {
-+        let on: iced::Color = theme.cosmic().background(false).on.into();
-+        widget::container::Style {
-+            background: Some(iced::Color { a: if open { 0.12 } else { 0.06 }, ..on }.into()),
-+            border: iced::Border { radius: 10.0.into(), width: 1.0, color: iced::Color { a: if open { 0.16 } else { 0.09 }, ..on } },
-+            ..Default::default()
-+        }
-+    })
 +}
 +
 +fn medium() -> iced::Font {
@@ -11040,10 +11606,10 @@ index 0000000..eda971b
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-settings/src/main.rs b/wlui-settings/src/main.rs
 new file mode 100644
-index 0000000..0d1e07a
+index 0000000..8c55af6
 --- /dev/null
 +++ b/wlui-settings/src/main.rs
-@@ -0,0 +1,798 @@
+@@ -0,0 +1,775 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-like UI settings: one window with a page per part of the UI.
@@ -11054,7 +11620,7 @@ index 0000000..0d1e07a
 +mod store;
 +
 +use cosmic::{
-+    Element, app,
++    ApplicationExt, Element, app,
 +    app::Core,
 +    iced::{self, Alignment, Color, Length, Size},
 +    theme,
@@ -11062,7 +11628,7 @@ index 0000000..0d1e07a
 +};
 +use pages::{Kind, PAGES, Row};
 +use std::collections::HashMap;
-+use wlui_common::blocking;
++use wlui_common::{DANGER as HOT, blocking, faint, hairline, muted, rad, soft, surface};
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.Settings";
 +/// Icons beside the page names, in the order of `PAGES`.
@@ -11079,8 +11645,6 @@ index 0000000..0d1e07a
 +
 +/// Width of the control column, so toggles, sliders and menus line up.
 +const CONTROL_W: f32 = 260.0;
-+const HOT: Color = Color::from_rgb(1.0, 0x8a as f32 / 255.0, 0x80 as f32 / 255.0);
-+const GRID_SVG: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="black"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5" opacity=".55"/></svg>"#;
 +
 +fn main() -> iced::Result {
 +    tracing_subscriber::fmt::init();
@@ -11112,6 +11676,11 @@ index 0000000..0d1e07a
 +    menu: Option<&'static str>,
 +    /// The select menu that is open.
 +    open_select: Option<&'static str>,
++    /// Animations: page change, open menu, advanced options, uninstall question.
++    page_reveal: wlui_common::Reveal,
++    select_reveal: wlui_common::Reveal,
++    adv_reveal: wlui_common::Reveal,
++    confirm_reveal: wlui_common::Reveal,
 +    error: Option<String>,
 +    driftpaper: Option<String>,
 +    update: Update,
@@ -11140,6 +11709,8 @@ index 0000000..0d1e07a
 +    Installed(Result<String, String>),
 +    Uninstall(bool),
 +    OpenCosmicSettings,
++    /// Redraw for an animation.
++    Frame,
 +}
 +
 +impl SettingsApp {
@@ -11172,7 +11743,7 @@ index 0000000..0d1e07a
 +    }
 +
 +    fn init(core: Core, _: ()) -> (Self, app::Task<Message>) {
-+        let app = SettingsApp {
++        let mut app = SettingsApp {
 +            core,
 +            page: 1,
 +            values: store::read_all(&pages::ids()),
@@ -11181,6 +11752,10 @@ index 0000000..0d1e07a
 +            adv: None,
 +            menu: None,
 +            open_select: None,
++            page_reveal: wlui_common::Reveal::default(),
++            select_reveal: wlui_common::Reveal::default(),
++            adv_reveal: wlui_common::Reveal::default(),
++            confirm_reveal: wlui_common::Reveal::default(),
 +            error: None,
 +            driftpaper: None,
 +            update: Update::Idle,
@@ -11190,7 +11765,12 @@ index 0000000..0d1e07a
 +            cosmic::Task::perform(blocking(store::font_families), |f| cosmic::Action::App(Message::Fonts(f.unwrap_or_default()))),
 +            cosmic::Task::perform(blocking(store::driftpaper), |d| cosmic::Action::App(Message::Driftpaper(d.flatten()))),
 +        ]);
-+        (app, tasks)
++        // The window title (task switcher, Alt+Tab).
++        let title = match app.core.main_window_id() {
++            Some(id) => app.set_window_title("Windows-like UI Settings".into(), id),
++            None => cosmic::Task::none(),
++        };
++        (app, cosmic::Task::batch([tasks, title]))
 +    }
 +
 +    fn style(&self) -> Option<iced::theme::Style> {
@@ -11206,47 +11786,42 @@ index 0000000..0d1e07a
 +    }
 +
 +    fn header_start(&self) -> Vec<Element<'_, Message>> {
-+        vec![
-+            widget::row::with_capacity(2)
-+                .push(
-+                    widget::container(icon(icon::from_svg_bytes(GRID_SVG).symbolic(true)).size(12))
-+                        .center_x(Length::Fixed(22.0))
-+                        .center_y(Length::Fixed(22.0))
-+                        .class(theme::Container::custom(|t| {
-+                            let c = t.cosmic();
-+                            let on: Color = c.background(false).on.into();
-+                            widget::container::Style {
-+                                background: Some(Color { a: 0.08, ..on }.into()),
-+                                icon_color: Some(c.accent_color().into()),
-+                                border: iced::Border { radius: 6.0.into(), ..Default::default() },
-+                                ..Default::default()
-+                            }
-+                        })),
-+                )
-+                .push(widget::text::body("Windows-like UI").font(cosmic::font::semibold()))
-+                .spacing(10)
-+                .align_y(Alignment::Center)
-+                .into(),
-+        ]
++        vec![wlui_common::app_header("Windows-like UI Settings", wlui_common::SETTINGS_ICON)]
++    }
++
++    fn subscription(&self) -> cosmic::iced::Subscription<Message> {
++        let moving = [self.page_reveal, self.select_reveal, self.adv_reveal, self.confirm_reveal].iter().any(|r| r.running());
++        wlui_common::frames(moving).map(|_| Message::Frame)
 +    }
 +
 +    fn on_escape(&mut self) -> app::Task<Message> {
 +        self.menu = None;
++        self.open_select = None;
 +        cosmic::Task::none()
 +    }
 +
 +    fn update(&mut self, message: Message) -> app::Task<Message> {
 +        match message {
 +            Message::Page(p) => {
++                if self.page != p {
++                    self.page_reveal.start();
++                }
 +                self.page = p;
++                self.open_select = None;
 +                (self.adv, self.menu, self.error, self.confirm_uninstall) = (None, None, None, false);
 +            }
 +            Message::Adv(id) => {
 +                self.adv = if self.adv == Some(id) { None } else { Some(id) };
++                self.adv_reveal.start();
 +                self.menu = None;
 +            }
 +            Message::Menu(m) => self.menu = m,
-+            Message::Select(id) => self.open_select = if self.open_select == id { None } else { id },
++            Message::Select(id) => {
++                self.open_select = if self.open_select == id { None } else { id };
++                if self.open_select.is_some() {
++                    self.select_reveal.start();
++                }
++            }
 +            Message::Set(id, v) => {
 +                self.menu = None;
 +                self.open_select = None;
@@ -11316,7 +11891,10 @@ index 0000000..0d1e07a
 +                        });
 +                    }
 +                },
-+                "uninstall" => self.confirm_uninstall = !self.confirm_uninstall,
++                "uninstall" => {
++                    self.confirm_uninstall = !self.confirm_uninstall;
++                    self.confirm_reveal.start();
++                }
 +                _ => {}
 +            },
 +            Message::Latest(r) => {
@@ -11331,6 +11909,7 @@ index 0000000..0d1e07a
 +                    Err(e) => Update::Failed(e),
 +                }
 +            }
++            Message::Frame => {}
 +            Message::OpenCosmicSettings => {
 +                let _ = std::process::Command::new("cosmic-settings").spawn();
 +            }
@@ -11398,7 +11977,7 @@ index 0000000..0d1e07a
 +                                widget::container::Style {
 +                                    background: Some(Color { a: 0.16, ..accent }.into()),
 +                                    icon_color: Some(accent),
-+                                    border: iced::Border { radius: 14.0.into(), ..Default::default() },
++                                    border: iced::Border { radius: rad(t, 14.0).into(), ..Default::default() },
 +                                    ..Default::default()
 +                                }
 +                            })),
@@ -11424,6 +12003,32 @@ index 0000000..0d1e07a
 +            content = content.push(widget::text::body(e.clone()).class(theme::Text::Color(HOT)));
 +        }
 +        for g in page.groups {
++            // The Shortcuts page lists every shortcut install.sh adds.
++            if g.title == "Shortcuts" {
++                let mut card = widget::column::with_capacity(wlui_common::SHORTCUTS.len() * 2 + 2);
++                for (i, (keys, what)) in wlui_common::SHORTCUTS.iter().enumerate() {
++                    if i > 0 {
++                        card = card.push(hairline());
++                    }
++                    card = card.push(
++                        widget::row::with_capacity(2)
++                            .push(widget::text(*what).size(14).font(medium()).width(Length::Fill))
++                            .push(wlui_common::keycaps(keys))
++                            .padding([12, 16])
++                            .align_y(Alignment::Center),
++                    );
++                }
++                for r in g.rows.iter().filter(|r| matches!(r.kind, Kind::Button)) {
++                    card = card.push(hairline()).push(self.row_view(r));
++                }
++                content = content.push(
++                    widget::column::with_capacity(2)
++                        .push(widget::container(widget::text::body(g.title).font(cosmic::font::semibold()).class(theme::Text::Custom(soft))).padding([0, 2]))
++                        .push(widget::container(card).class(surface(0.04, 0.06, 12.0)))
++                        .spacing(8),
++                );
++                continue;
++            }
 +            let mut card = widget::column::with_capacity(g.rows.len() * 2);
 +            for (i, r) in g.rows.iter().enumerate() {
 +                if i > 0 {
@@ -11442,7 +12047,7 @@ index 0000000..0d1e07a
 +        widget::row::with_capacity(3)
 +            .push(nav)
 +            .push(widget::container(widget::Space::new().width(Length::Fixed(1.0)).height(Length::Fill)).class(surface(0.06, 0.0, 0.0)))
-+            .push(widget::scrollable(content).width(Length::Fill).height(Length::Fill))
++            .push(widget::scrollable(wlui_common::unfold(content, self.page_reveal.progress())).width(Length::Fill).height(Length::Fill))
 +            .into()
 +    }
 +}
@@ -11498,18 +12103,22 @@ index 0000000..0d1e07a
 +                        .align_y(Alignment::Center),
 +                );
 +            }
-+            col = col.push(widget::container(widget::container(panel).width(Length::Fill).class(inset())).padding([0, 10, 10, 10]));
++            col = col.push(wlui_common::unfold(
++                widget::container(widget::container(panel).width(Length::Fill).class(inset())).padding([0, 10, 10, 10]),
++                self.adv_reveal.progress(),
++            ));
 +        }
 +        if r.id == "uninstall" && self.confirm_uninstall {
-+            col = col.push(
++            col = col.push(wlui_common::unfold(
 +                widget::row::with_capacity(3)
 +                    .push(widget::text::body("Remove Windows-like UI and restore your panel? Log out afterwards.").width(Length::Fill))
-+                    .push(ghost("Cancel", Message::Uninstall(false)))
-+                    .push(danger("Uninstall", Message::Uninstall(true)))
++                    .push(wlui_common::action("Cancel", wlui_common::ghost(false), Some(Message::Uninstall(false))))
++                    .push(wlui_common::action("Uninstall", wlui_common::danger(true), Some(Message::Uninstall(true))))
 +                    .spacing(10)
 +                    .padding([0, 16, 12, 16])
 +                    .align_y(Alignment::Center),
-+            );
++                self.confirm_reveal.progress(),
++            ));
 +        }
 +        if menu {
 +            let mut items = widget::column::with_capacity(3).spacing(2).padding(6).width(Length::Fixed(250.0));
@@ -11591,6 +12200,7 @@ index 0000000..0d1e07a
 +                    Message::Select(None),
 +                    options.iter().map(|(v, l)| (l.to_string(), *v == value, Message::Set(id, v.to_string()))).collect(),
 +                    200.0,
++                    self.select_reveal.progress(),
 +                )
 +            }
 +            Kind::Font => {
@@ -11604,6 +12214,7 @@ index 0000000..0d1e07a
 +                    Message::Select(None),
 +                    self.fonts.iter().enumerate().map(|(i, f)| (f.clone(), f == value, Message::Font(id, i))).collect(),
 +                    220.0,
++                    self.select_reveal.progress(),
 +                )
 +            }
 +            Kind::Slider { min, max, step, unit } => {
@@ -11638,7 +12249,7 @@ index 0000000..0d1e07a
 +            }
 +            Kind::Text => {
 +                let text = self.drafts.get(id).map_or(value, String::as_str);
-+                widget::text_input(store::default(id), text)
++                widget::text_input(if store::default(id) == "original" { "#rrggbb" } else { store::default(id) }, text)
 +                    .on_input(move |s| Message::Draft(id, s))
 +                    .on_submit(move |_| Message::Submit(id))
 +                    .font(cosmic::font::mono())
@@ -11667,7 +12278,7 @@ index 0000000..0d1e07a
 +                };
 +                button::custom(widget::text::body(label).font(cosmic::font::semibold()))
 +                    .padding([8, 16])
-+                    .class(accent_outline())
++                    .class(wlui_common::primary())
 +                    .on_press(Message::Button(id))
 +                    .into()
 +            }
@@ -11685,37 +12296,13 @@ index 0000000..0d1e07a
 +    t.cosmic().background(false).on.into()
 +}
 +
-+fn muted(t: &cosmic::Theme) -> iced::widget::text::Style {
-+    iced::widget::text::Style { color: Some(Color { a: 0.78, ..on(t) }), ..Default::default() }
-+}
-+
-+fn soft(t: &cosmic::Theme) -> iced::widget::text::Style {
-+    iced::widget::text::Style { color: Some(Color { a: 0.82, ..on(t) }), ..Default::default() }
-+}
-+
-+fn faint(t: &cosmic::Theme) -> iced::widget::text::Style {
-+    iced::widget::text::Style { color: Some(Color { a: 0.66, ..on(t) }), ..Default::default() }
-+}
-+
-+fn surface(fill: f32, border: f32, radius: f32) -> theme::Container<'static> {
-+    theme::Container::custom(move |t| widget::container::Style {
-+        background: (fill > 0.0).then(|| Color { a: fill, ..on(t) }.into()),
-+        border: iced::Border { radius: radius.into(), width: if border > 0.0 { 1.0 } else { 0.0 }, color: Color { a: border, ..on(t) } },
-+        ..Default::default()
-+    })
-+}
-+
 +/// The darker panel behind advanced options.
 +fn inset() -> theme::Container<'static> {
 +    theme::Container::custom(|t| widget::container::Style {
 +        background: Some(Color::from_rgba(0.0, 0.0, 0.0, 0.18).into()),
-+        border: iced::Border { radius: 10.0.into(), width: 1.0, color: Color { a: 0.05, ..on(t) } },
++        border: iced::Border { radius: rad(t, 10.0).into(), width: 1.0, color: Color { a: 0.05, ..on(t) } },
 +        ..Default::default()
 +    })
-+}
-+
-+fn hairline<'a>() -> Element<'a, Message> {
-+    widget::container(widget::Space::new().width(Length::Fill).height(Length::Fixed(1.0))).class(surface(0.06, 0.0, 0.0)).into()
 +}
 +
 +fn value_chip<'a>(text: String, small: bool) -> Element<'a, Message> {
@@ -11734,7 +12321,7 @@ index 0000000..0d1e07a
 +        let mut s = button::Style::new();
 +        let a = if current { 0.10 } else if hover { 0.06 } else { 0.0 };
 +        s.background = (a > 0.0).then(|| Color { a, ..on(t) }.into());
-+        s.border_radius = 10.0.into();
++        s.border_radius = rad(t, 10.0).into();
 +        s.text_color = Some(on(t));
 +        s
 +    })
@@ -11744,21 +12331,8 @@ index 0000000..0d1e07a
 +    style_fn(|t, hover| {
 +        let mut s = button::Style::new();
 +        s.background = hover.then(|| Color { a: 0.08, ..on(t) }.into());
-+        s.border_radius = 15.0.into();
++        s.border_radius = rad(t, 15.0).into();
 +        s.icon_color = Some(Color { a: if hover { 1.0 } else { 0.68 }, ..on(t) });
-+        s
-+    })
-+}
-+
-+fn accent_outline() -> theme::Button {
-+    style_fn(|t, hover| {
-+        let accent: Color = t.cosmic().accent_color().into();
-+        let mut s = button::Style::new();
-+        s.background = Some(Color { a: if hover { 0.10 } else { 0.06 }, ..on(t) }.into());
-+        s.border_radius = 17.0.into();
-+        s.border_width = 1.0;
-+        s.border_color = accent;
-+        s.text_color = Some(accent);
 +        s
 +    })
 +}
@@ -11767,39 +12341,12 @@ index 0000000..0d1e07a
 +    style_fn(move |_, hover| {
 +        let mut s = button::Style::new();
 +        s.background = Some(color.into());
++        // Swatches stay round whatever the Corners setting.
 +        s.border_radius = 13.0.into();
 +        s.border_width = 2.0;
 +        s.border_color = if selected { Color::WHITE } else if hover { Color::from_rgba(1.0, 1.0, 1.0, 0.4) } else { Color::TRANSPARENT };
 +        s
 +    })
-+}
-+
-+fn ghost<'a>(label: &'static str, msg: Message) -> Element<'a, Message> {
-+    button::custom(widget::text::caption(label).font(cosmic::font::semibold()))
-+        .padding([8, 14])
-+        .class(style_fn(|t, hover| {
-+            let mut s = button::Style::new();
-+            s.background = hover.then(|| Color { a: 0.07, ..on(t) }.into());
-+            s.border_radius = 15.0.into();
-+            s.text_color = Some(Color { a: 0.82, ..on(t) });
-+            s
-+        }))
-+        .on_press(msg)
-+        .into()
-+}
-+
-+fn danger<'a>(label: &'static str, msg: Message) -> Element<'a, Message> {
-+    button::custom(widget::text::caption(label).font(cosmic::font::semibold()))
-+        .padding([9, 18])
-+        .class(style_fn(|_, hover| {
-+            let mut s = button::Style::new();
-+            s.background = Some(Color { a: if hover { 0.9 } else { 1.0 }, ..HOT }.into());
-+            s.border_radius = 17.0.into();
-+            s.text_color = Some(Color::from_rgb(0.1, 0.05, 0.05));
-+            s
-+        }))
-+        .on_press(msg)
-+        .into()
 +}
 +
 +fn menu_item<'a>(content: Element<'a, Message>, msg: Message) -> Element<'a, Message> {
@@ -11809,7 +12356,7 @@ index 0000000..0d1e07a
 +        .class(style_fn(|t, hover| {
 +            let mut s = button::Style::new();
 +            s.background = hover.then(|| Color { a: 0.09, ..on(t) }.into());
-+            s.border_radius = 8.0.into();
++            s.border_radius = rad(t, 8.0).into();
 +            s.text_color = Some(on(t));
 +            s
 +        }))
@@ -11821,15 +12368,11 @@ index 0000000..0d1e07a
 +    style_fn(move |t, hover| {
 +        let accent: Color = t.cosmic().accent_color().into();
 +        let mut s = button::Style::new();
-+        s.background = if on { Some(Color { a: 0.22, ..accent }.into()) } else { hover.then(|| Color { a: 0.07, ..on_c(t) }.into()) };
-+        s.border_radius = 13.0.into();
-+        s.text_color = Some(if on { on_c(t) } else { Color { a: 0.78, ..on_c(t) } });
++        s.background = if on { Some(Color { a: 0.22, ..accent }.into()) } else { hover.then(|| Color { a: 0.07, ..wlui_common::fg(t) }.into()) };
++        s.border_radius = rad(t, 13.0).into();
++        s.text_color = Some(if on { wlui_common::fg(t) } else { Color { a: 0.78, ..wlui_common::fg(t) } });
 +        s
 +    })
-+}
-+
-+fn on_c(t: &cosmic::Theme) -> Color {
-+    t.cosmic().background(false).on.into()
 +}
 +
 +/// A short accent bar marking the current page.
@@ -11844,10 +12387,10 @@ index 0000000..0d1e07a
 +}
 diff --git a/wlui-settings/src/pages.rs b/wlui-settings/src/pages.rs
 new file mode 100644
-index 0000000..1d8bd55
+index 0000000..53dd012
 --- /dev/null
 +++ b/wlui-settings/src/pages.rs
-@@ -0,0 +1,330 @@
+@@ -0,0 +1,328 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The pages of the settings app, as data: groups of rows, each with its
@@ -12141,9 +12684,7 @@ index 0000000..1d8bd55
 +        groups: &[Group {
 +            title: "Shortcuts",
 +            rows: &[
-+                row("key-search", "Search", "Open the search panel", Kind::Keys(&["Super", "R"])),
-+                row("key-clipboard", "Clipboard history", "Your last 25 copies", Kind::Keys(&["Super", "V"])),
-+                row("key-brightness", "Brightness", "Up or down by 10", Kind::Keys(&["Super", "PgUp/PgDn"])),
++                // The list itself comes from wlui_common::SHORTCUTS.
 +                row("shortcuts", "Change shortcuts", "In COSMIC Settings", Kind::Button),
 +            ],
 +        }],
@@ -12180,10 +12721,10 @@ index 0000000..1d8bd55
 +}
 diff --git a/wlui-settings/src/store.rs b/wlui-settings/src/store.rs
 new file mode 100644
-index 0000000..66d25cc
+index 0000000..b0eb6a0
 --- /dev/null
 +++ b/wlui-settings/src/store.rs
-@@ -0,0 +1,492 @@
+@@ -0,0 +1,521 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Where every setting lives, how to read it and how to change it. Most are
@@ -12211,7 +12752,8 @@ index 0000000..66d25cc
 +        "font-ui" => "Geist",
 +        "font-code" => "JetBrains Mono",
 +        "font-weight" => "Normal",
-+        "accent" | "accent-custom" => "#7dd3c0",
++        // Reset brings back the user's own accent (see write).
++        "accent" | "accent-custom" => "original",
 +        "frosted" => "true",
 +        "blur" => "Medium",
 +        "glass-opacity" => "94",
@@ -12221,7 +12763,8 @@ index 0000000..66d25cc
 +        "tint-strength" => "22",
 +        "taskbar-opacity" => "70",
 +        "start-icon" => "distributor-logo-pop-os",
-+        "autohide" => "false",
++        // install.sh turns auto-hide on.
++        "autohide" => "true",
 +        "autohide-wait" => "1000",
 +        "autohide-edge" => "4",
 +        "search-mode" => "box",
@@ -12288,7 +12831,8 @@ index 0000000..66d25cc
 +        "frosted" => format!("~/.config/cosmic/{theme}/frosted_system_interface"),
 +        "blur" => format!("~/.config/cosmic/{theme}/frosted"),
 +        "corners" => format!("~/.config/cosmic/{theme}/corner_radii"),
-+        "autohide" | "autohide-wait" | "autohide-edge" => format!("~/.config/cosmic/{DOCK}/autohide"),
++        "autohide" => format!("~/.config/cosmic/{DOCK}/autohide"),
++        "autohide-wait" | "autohide-edge" => format!("~/.config/cosmic/{DOCK}/autohide_behavior"),
 +        "show-nowplaying" | "show-sysmon" | "show-network" => format!("~/.config/cosmic/{DOCK}/plugins_wings"),
 +        "match-wallpaper" => "~/.config/windows-like-ui/tint-mode".into(),
 +        "lyrics-source" => "~/.config/windows-like-ui/lyrics-server".into(),
@@ -12302,7 +12846,9 @@ index 0000000..66d25cc
 +    let ui = read_font("interface_font");
 +    let code = read_font("monospace_font");
 +    let builder = builder(is_dark());
++    // COSMIC: `autohide` is Always or Never, the timings are in `autohide_behavior`.
 +    let autohide = fs::read_to_string(cosmic_dir().join(DOCK).join("autohide")).unwrap_or_default();
++    let behavior = fs::read_to_string(cosmic_dir().join(DOCK).join("autohide_behavior")).unwrap_or_default();
 +    let wings = fs::read_to_string(cosmic_dir().join(DOCK).join("plugins_wings")).unwrap_or_default();
 +    for &id in ids {
 +        let v = if let Some(f) = own_file(id) {
@@ -12318,9 +12864,9 @@ index 0000000..66d25cc
 +                "frosted" => Some(builder.frosted_system_interface.to_string()),
 +                "blur" => Some(blur_name(builder.frosted).into()),
 +                "corners" => Some(roundness(&builder.corner_radii).into()),
-+                "autohide" => Some((autohide.trim_start().starts_with("Some")).to_string()),
-+                "autohide-wait" => ron_number(&autohide, "wait_time"),
-+                "autohide-edge" => ron_number(&autohide, "handle_size"),
++                "autohide" => Some((!autohide.trim().is_empty() && autohide.trim() != "Never").to_string()),
++                "autohide-wait" => ron_number(&behavior, "wait_time"),
++                "autohide-edge" => ron_number(&behavior, "handle_size"),
 +                "show-nowplaying" => Some(wings.contains(&format!("{APP}.NowPlaying\"")).to_string()),
 +                "show-sysmon" => Some(wings.contains(&format!("{APP}.SystemMonitor\"")).to_string()),
 +                "show-network" => Some(wings.contains(&format!("{APP}.Network\"")).to_string()),
@@ -12370,6 +12916,13 @@ index 0000000..66d25cc
 +        "font-weight" => write_font("interface_font", &get("font-ui"), value),
 +        "font-code" => write_font("monospace_font", value, "Normal"),
 +        "accent" | "accent-custom" => {
++            remember_accent();
++            if value == "original" {
++                // Reset: the user's own accent from before, or the theme's default.
++                let original = fs::read_to_string(settings_dir().join("accent-original")).unwrap_or_default();
++                let c = parse_hex(original.trim());
++                return edit_theme(|b| b.accent = c);
++            }
 +            let c = parse_hex(value).ok_or("Use a colour like #7dd3c0")?;
 +            edit_theme(|b| b.accent = Some(c))
 +        }
@@ -12397,16 +12950,22 @@ index 0000000..66d25cc
 +            };
 +            edit_theme(|b| b.corner_radii = r.into())
 +        }
-+        "autohide" | "autohide-wait" | "autohide-edge" => {
-+            let on = if id == "autohide" { value == "true" } else { get("autohide") == "true" };
-+            let wait = if id == "autohide-wait" { value.to_string() } else { get("autohide-wait") };
-+            let edge = if id == "autohide-edge" { value.to_string() } else { get("autohide-edge") };
-+            let text = if on {
-+                format!("Some((\n    wait_time: {wait},\n    transition_time: 200,\n    handle_size: {edge},\n))")
-+            } else {
-+                "None".into()
-+            };
-+            fs::write(cosmic_dir().join(DOCK).join("autohide"), text).map_err(|e| e.to_string())
++        "autohide" => {
++            let dir = cosmic_dir().join(DOCK);
++            fs::write(dir.join("autohide"), if value == "true" { "Always" } else { "Never" }).map_err(|e| e.to_string())
++        }
++        "autohide-wait" | "autohide-edge" => {
++            let path = cosmic_dir().join(DOCK).join("autohide_behavior");
++            let old = fs::read_to_string(&path).unwrap_or_default();
++            let keep = |field: &str, default: &str| ron_number(&old, field).unwrap_or_else(|| default.into());
++            let wait = if id == "autohide-wait" { value.to_string() } else { keep("wait_time", "1000") };
++            let edge = if id == "autohide-edge" { value.to_string() } else { keep("handle_size", "4") };
++            let text = format!(
++                "(\n    wait_time: {wait},\n    transition_time: {},\n    handle_size: {edge},\n    unhide_delay: {},\n)",
++                keep("transition_time", "180"),
++                keep("unhide_delay", "0"),
++            );
++            fs::write(path, text).map_err(|e| e.to_string())
 +        }
 +        "lyrics-source" => Ok(()),
 +        _ => match own_file(id) {
@@ -12414,6 +12973,17 @@ index 0000000..66d25cc
 +            None => Err(format!("Unknown setting {id}")),
 +        },
 +    }
++}
++
++/// Keep the accent the user had before Windows-like UI changed it, once,
++/// so Reset to default can bring it back ("none": the theme's own).
++fn remember_accent() {
++    let path = settings_dir().join("accent-original");
++    if path.exists() {
++        return;
++    }
++    let current = builder(is_dark()).accent.map_or("none".to_string(), hex);
++    let _ = save_file("accent-original", &current);
 +}
 +
 +fn save_file(name: &str, value: &str) -> Result<(), String> {
@@ -12698,10 +13268,10 @@ index 0000000..bc6be2e
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-software/src/main.rs b/wlui-software/src/main.rs
 new file mode 100644
-index 0000000..f43a1de
+index 0000000..1f8ad2e
 --- /dev/null
 +++ b/wlui-software/src/main.rs
-@@ -0,0 +1,1581 @@
+@@ -0,0 +1,1577 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Software: every installed app in one list, whichever way it was installed
@@ -12714,7 +13284,7 @@ index 0000000..f43a1de
 +mod sources;
 +
 +use cosmic::{
-+    Element, app,
++    ApplicationExt, Element, app,
 +    app::Core,
 +    iced::{self, Alignment, Color, Length, Size, window},
 +    theme,
@@ -12725,11 +13295,9 @@ index 0000000..f43a1de
 +    collections::{HashMap, HashSet},
 +    time::{Duration, Instant},
 +};
-+use wlui_common::blocking;
++use wlui_common::{DANGER as HOT, WARNING as WARM, blocking, faint, fill, hairline, muted, rad, soft, surface};
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.Software";
-+const HOT: Color = Color::from_rgb(1.0, 0x8a as f32 / 255.0, 0x80 as f32 / 255.0);
-+const WARM: Color = Color::from_rgb(0xf0 as f32 / 255.0, 0xc0 as f32 / 255.0, 0x6a as f32 / 255.0);
 +/// How long Undo stays available before the app is really removed.
 +const UNDO: Duration = Duration::from_secs(6);
 +/// Apps listed on the Storage tab.
@@ -12742,7 +13310,9 @@ index 0000000..f43a1de
 +    let settings = app::Settings::default()
 +        .size(Size::new(1040.0, 700.0))
 +        .transparent(true)
-+        .default_font(cosmic::iced::Font::with_name("Geist"));
++        .default_font(cosmic::iced::Font::with_name("Geist"))
++        // Closing may first finish a removal waiting for Undo (see Closing).
++        .exit_on_close(false);
 +    app::run::<Software>(settings, ())
 +}
 +
@@ -12836,6 +13406,15 @@ index 0000000..f43a1de
 +    auto: bool,
 +    error: Option<String>,
 +    notice: Option<(String, Instant)>,
++    /// The window was closed while a removal waited for Undo.
++    closing: bool,
++    /// Animations: tab change, open menu, uninstall question, password sheet.
++    tab_reveal: wlui_common::Reveal,
++    menu_reveal: wlui_common::Reveal,
++    ask_reveal: wlui_common::Reveal,
++    auth_reveal: wlui_common::Reveal,
++    /// Name of what is being installed, for "Installed …".
++    installing_name: String,
 +    /// Which toolbar menu is open: 0 source, 1 sort.
 +    open_menu: Option<u8>,
 +    /// Get apps: what you searched, what came back, what is installing.
@@ -12859,7 +13438,8 @@ index 0000000..f43a1de
 +    Remove(String),
 +    Undo,
 +    Tick,
-+    Removed(String, Result<(), String>),
++    /// Removed (or not): the app, whether its data went too, the result.
++    Removed(String, bool, Result<(), String>),
 +    Clean,
 +    CleanApt,
 +    Cleaned(Result<(), String>),
@@ -12881,6 +13461,8 @@ index 0000000..f43a1de
 +    AutoState(bool),
 +    AutoDone(Result<(), String>),
 +    Closing,
++    /// Redraw for an animation.
++    Frame,
 +    GetQuery(String),
 +    GetSearch,
 +    Found(Vec<Found>),
@@ -12910,7 +13492,7 @@ index 0000000..f43a1de
 +                let id = app.id.clone();
 +                cosmic::Task::perform(
 +                    blocking(move || sources::remove(&app, data, password.as_deref())),
-+                    move |r| cosmic::Action::App(Message::Removed(id.clone(), r.unwrap_or_else(|| Err("Failed".into())))),
++                    move |r| cosmic::Action::App(Message::Removed(id.clone(), data, r.unwrap_or_else(|| Err("Failed".into())))),
 +                )
 +            }
 +            Admin::Update(items) => {
@@ -12930,12 +13512,17 @@ index 0000000..f43a1de
 +            }
 +            Admin::Install(f) => {
 +                self.installing = Some(f.id.clone());
++                self.installing_name = f.name.clone();
 +                cosmic::Task::perform(blocking(move || sources::install(&f, password.as_deref())), |r| {
 +                    cosmic::Action::App(Message::InstallDone(r.unwrap_or_else(|| Err("Failed".into()))))
 +                })
 +            }
 +            Admin::InstallFile(path) => {
 +                self.installing = Some(path.clone());
++                self.installing_name = std::path::Path::new(&path)
++                    .file_stem()
++                    .map(|n| n.to_string_lossy().split(['_', '-']).next().unwrap_or_default().to_string())
++                    .unwrap_or_default();
 +                cosmic::Task::perform(blocking(move || sources::install_file(&path, password.as_deref())), |r| {
 +                    cosmic::Action::App(Message::InstallDone(r.unwrap_or_else(|| Err("Failed".into()))))
 +                })
@@ -12954,6 +13541,9 @@ index 0000000..f43a1de
 +    fn wrong_password(&mut self, r: &Result<(), String>, action: Admin) -> bool {
 +        if r.as_ref().err().map(String::as_str) == Some(sources::WRONG_PASSWORD) {
 +            self.auth_error = self.auth.is_some().then(|| sources::WRONG_PASSWORD.to_string());
++            if self.auth.is_none() {
++                self.auth_reveal.start();
++            }
 +            self.auth = Some(action);
 +            self.password.clear();
 +            return true;
@@ -13009,7 +13599,7 @@ index 0000000..f43a1de
 +    }
 +
 +    fn init(core: Core, _: ()) -> (Self, app::Task<Message>) {
-+        let app = Software {
++        let mut app = Software {
 +            core,
 +            tab: Tab::Installed,
 +            installed: None,
@@ -13034,6 +13624,12 @@ index 0000000..f43a1de
 +            auto: false,
 +            error: None,
 +            notice: None,
++            closing: false,
++            tab_reveal: wlui_common::Reveal::default(),
++            menu_reveal: wlui_common::Reveal::default(),
++            ask_reveal: wlui_common::Reveal::default(),
++            auth_reveal: wlui_common::Reveal::default(),
++            installing_name: String::new(),
 +            open_menu: None,
 +            get_query: String::new(),
 +            found: None,
@@ -13046,7 +13642,12 @@ index 0000000..f43a1de
 +            app.check(false),
 +            cosmic::Task::perform(blocking(sources::auto_update_enabled), |a| cosmic::Action::App(Message::AutoState(a.unwrap_or(false)))),
 +        ]);
-+        (app, tasks)
++        // The window title (task switcher, Alt+Tab).
++        let title = match app.core.main_window_id() {
++            Some(id) => app.set_window_title("Software".into(), id),
++            None => cosmic::Task::none(),
++        };
++        (app, cosmic::Task::batch([tasks, title]))
 +    }
 +
 +    fn on_close_requested(&self, _id: window::Id) -> Option<Message> {
@@ -13065,12 +13666,17 @@ index 0000000..f43a1de
 +    }
 +
 +    fn header_start(&self) -> Vec<Element<'_, Message>> {
-+        vec![widget::text::body("Software").font(cosmic::font::semibold()).into()]
++        vec![wlui_common::app_header("Software", wlui_common::SOFTWARE_ICON)]
 +    }
 +
 +    fn update(&mut self, message: Message) -> app::Task<Message> {
 +        match message {
++            Message::Frame => {}
 +            Message::Tab(t) => {
++                if self.tab != t {
++                    self.error = None;
++                    self.tab_reveal.start();
++                }
 +                self.tab = t;
 +                if t == Tab::Storage && self.data_sizes.is_empty() && self.installed.is_some() {
 +                    return self.load_data_sizes();
@@ -13084,7 +13690,12 @@ index 0000000..f43a1de
 +                    return self.load_data_sizes();
 +                }
 +            }
-+            Message::OpenMenu(m) => self.open_menu = if self.open_menu == m { None } else { m },
++            Message::OpenMenu(m) => {
++                self.open_menu = if self.open_menu == m { None } else { m };
++                if self.open_menu.is_some() {
++                    self.menu_reveal.start();
++                }
++            }
 +            Message::Filter(i) => {
 +                self.open_menu = None;
 +                self.filter = i.checked_sub(1).and_then(|i| Source::ALL.get(i).copied());
@@ -13097,6 +13708,7 @@ index 0000000..f43a1de
 +            Message::Query(q) => self.query = q,
 +            Message::Ask(id) => {
 +                self.ask = if self.ask.as_ref() == Some(&id) { None } else { Some(id) };
++                self.ask_reveal.start();
 +                self.delete_data = false;
 +            }
 +            Message::DeleteData(d) => self.delete_data = d,
@@ -13119,10 +13731,11 @@ index 0000000..f43a1de
 +                    return self.flush();
 +                }
 +            }
-+            Message::Removed(id, r) => {
++            Message::Removed(id, data, r) => {
 +                let app = self.installed.as_ref().and_then(|i| i.apps.iter().find(|a| a.id == id)).cloned();
++                // A password retry keeps the choice made for this app.
 +                if let Some(app) = app.clone()
-+                    && self.wrong_password(&r, Admin::Remove(app, self.delete_data))
++                    && self.wrong_password(&r, Admin::Remove(app, data))
 +                {
 +                    return cosmic::Task::none();
 +                }
@@ -13132,7 +13745,12 @@ index 0000000..f43a1de
 +                        // Show it again: it's still installed.
 +                        self.removing.retain(|r| r != &id);
 +                        self.error = Some(format!("Couldn't remove it: {e}"));
++                        // Closing waits for the user to see this.
++                        self.closing = false;
 +                    }
++                }
++                if self.closing {
++                    return cosmic::iced::exit();
 +                }
 +                return self.load();
 +            }
@@ -13159,6 +13777,9 @@ index 0000000..f43a1de
 +                }
 +            }
 +            Message::CancelPassword => {
++                if self.closing {
++                    return cosmic::iced::exit();
++                }
 +                if let Some(Admin::Remove(app, _)) = &self.auth {
 +                    self.removing.retain(|r| r != &app.id);
 +                }
@@ -13292,10 +13913,11 @@ index 0000000..f43a1de
 +                {
 +                    return cosmic::Task::none();
 +                }
-+                let what = self.installing.take().unwrap_or_default();
++                self.installing = None;
++                let what = std::mem::take(&mut self.installing_name);
 +                match r {
 +                    Ok(()) => {
-+                        self.notify(format!("Installed {}", what.rsplit('/').next().unwrap_or(&what)));
++                        self.notify(format!("Installed {what}"));
 +                        self.file_path.clear();
 +                    }
 +                    Err(e) => self.error = Some(format!("Couldn't install it: {e}")),
@@ -13303,21 +13925,29 @@ index 0000000..f43a1de
 +                return self.load();
 +            }
 +            Message::Closing => {
-+                // Don't lose a removal that is still waiting for Undo.
-+                if let Some((app, data, _)) = self.pending.take() {
-+                    let _ = sources::remove(&app, data, None);
++                // A removal still waiting for Undo happens now; the window stays
++                // until it's done, and asks for the password if it needs one.
++                if self.pending.is_some() {
++                    self.closing = true;
++                    return self.flush();
 +                }
++                return cosmic::iced::exit();
 +            }
 +        }
 +        cosmic::Task::none()
 +    }
 +
 +    fn subscription(&self) -> cosmic::iced::Subscription<Message> {
-+        if self.pending.is_some() || self.notice.is_some() {
-+            iced::time::every(Duration::from_millis(500)).map(|_| Message::Tick)
-+        } else {
-+            cosmic::iced::Subscription::none()
-+        }
++        let toast_at = self.pending.as_ref().map(|p| p.2).or(self.notice.as_ref().map(|n| n.1));
++        let sliding = toast_at.is_some_and(|at| at.elapsed() < wlui_common::OPEN + Duration::from_millis(20));
++        cosmic::iced::Subscription::batch([
++            if toast_at.is_some() {
++                iced::time::every(Duration::from_millis(500)).map(|_| Message::Tick)
++            } else {
++                cosmic::iced::Subscription::none()
++            },
++            wlui_common::frames(sliding || self.animating()).map(|_| Message::Frame),
++        ])
 +    }
 +
 +    fn view(&self) -> Element<'_, Message> {
@@ -13329,30 +13959,35 @@ index 0000000..f43a1de
 +        };
 +        let mut col = widget::column::with_capacity(4).push(self.tabs());
 +        if let Some(action) = &self.auth {
-+            col = col.push(self.password_sheet(action));
++            col = col.push(wlui_common::unfold(self.password_sheet(action), self.auth_reveal.progress()));
 +        }
-+        col = col.push(body);
++        col = col.push(wlui_common::unfold(body, self.tab_reveal.progress()));
++        // The Undo / notice toast floats over the bottom edge (it doesn't push
++        // the layout), sliding up and fading in.
 +        let toast = match (&self.pending, &self.notice) {
-+            (Some((app, _, _)), _) => Some((format!("{} will be removed", app.name), true)),
-+            (None, Some((text, _))) => Some((text.clone(), false)),
++            (Some((app, _, at)), _) => Some((format!("{} will be removed", app.name), true, *at)),
++            (None, Some((text, at))) => Some((text.clone(), false, *at)),
 +            _ => None,
 +        };
-+        if let Some((text, undo)) = toast {
-+            let mut row = widget::row::with_capacity(2)
-+                .push(widget::text::body(text).font(medium()).width(Length::Fill))
-+                .align_y(Alignment::Center);
-+            if undo {
-+                row = row.push(text_button("Undo", true, Message::Undo));
-+            }
-+            col = col.push(
-+                widget::container(
-+                    widget::container(row).padding([8, 8, 8, 18]).width(Length::Fixed(360.0)).class(wlui_common::glass_popup_style(1.0)),
-+                )
-+                .center_x(Length::Fill)
-+                .padding([0, 0, 16, 0]),
-+            );
++        let Some((text, undo, at)) = toast else { return col.into() };
++        let p = toast_progress(at);
++        let mut row = widget::row::with_capacity(2)
++            .push(widget::text::body(text).font(medium()).width(Length::Fill))
++            .align_y(Alignment::Center);
++        if undo {
++            row = row.push(text_button("Undo", true, Message::Undo));
 +        }
-+        col.into()
++        let card = widget::container(row).padding([8, 8, 8, 18]).width(Length::Fixed(360.0)).class(wlui_common::glass_at(p));
++        cosmic::iced::widget::stack![
++            col,
++            widget::container(card)
++                .width(Length::Fill)
++                .height(Length::Fill)
++                .align_x(Alignment::Center)
++                .align_y(Alignment::End)
++                .padding(iced::Padding { bottom: 18.0 - (1.0 - p) * 24.0, ..Default::default() }),
++        ]
++        .into()
 +    }
 +}
 +
@@ -13367,11 +14002,12 @@ index 0000000..f43a1de
 +            button::custom(
 +                widget::row::with_capacity(2)
 +                    .push(widget::text::body(name).font(cosmic::font::semibold()))
-+                    .push(
++                    // Get apps has no count; the others show "…" while loading.
++                    .push_maybe((t != Tab::Get).then(|| {
 +                        widget::container(widget::text(count.unwrap_or_else(|| "…".into())).size(10).font(cosmic::font::mono()))
 +                            .padding([2, 7])
-+                            .class(badge(highlight)),
-+                    )
++                            .class(badge(highlight))
++                    }))
 +                    .spacing(8)
 +                    .align_y(Alignment::Center),
 +            )
@@ -13382,10 +14018,10 @@ index 0000000..f43a1de
 +        widget::container(
 +            widget::container(
 +                widget::row::with_capacity(4)
-+                    .push(tab(Tab::Get, "Get apps", Some("+".into()), false))
 +                    .push(tab(Tab::Updates, "Updates", n_updates.map(|n| n.to_string()), n_updates.is_some_and(|n| n > 0)))
 +                    .push(tab(Tab::Installed, "Installed", n_apps.map(|n| n.to_string()), false))
 +                    .push(tab(Tab::Storage, "Storage", used, false))
++                    .push(tab(Tab::Get, "Get apps", None, false))
 +                    .spacing(2),
 +            )
 +            .padding(3)
@@ -13419,7 +14055,7 @@ index 0000000..f43a1de
 +                .push(
 +                    button::custom(widget::text::body("Continue").font(cosmic::font::bold()))
 +                        .padding([9, 20])
-+                        .class(accent_fill())
++                        .class(wlui_common::primary())
 +                        .on_press(Message::SubmitPassword),
 +                )
 +                .spacing(10)
@@ -13473,6 +14109,7 @@ index 0000000..f43a1de
 +                Message::OpenMenu(None),
 +                sources.iter().enumerate().map(|(i, l)| (l.clone(), i == selected_source, Message::Filter(i))).collect(),
 +                190.0,
++                self.menu_reveal.progress(),
 +            ))
 +            .push(widget::text::caption("Sort by").class(theme::Text::Custom(faint)))
 +            .push(wlui_common::select(
@@ -13482,6 +14119,7 @@ index 0000000..f43a1de
 +                Message::OpenMenu(None),
 +                SORTS.iter().enumerate().map(|(i, l)| (l.to_string(), i == self.sort, Message::Sort(i))).collect(),
 +                120.0,
++                self.menu_reveal.progress(),
 +            ))
 +            .spacing(10)
 +            .align_y(Alignment::Center);
@@ -13531,7 +14169,7 @@ index 0000000..f43a1de
 +        } else {
 +            button::custom(widget::text::caption("Uninstall").font(cosmic::font::semibold()))
 +                .padding([6, 14])
-+                .class(danger_outline())
++                .class(wlui_common::danger(false))
 +                .on_press(Message::Ask(a.id.clone()))
 +                .into()
 +        };
@@ -13578,22 +14216,13 @@ index 0000000..f43a1de
 +            if sources::needs_admin(a) {
 +                ask = ask.push(widget::text::caption("Needs your password.").class(theme::Text::Custom(faint)));
 +            }
-+            col = col.push(
++            col = col.push(wlui_common::unfold(
 +                widget::container(
 +                    widget::row::with_capacity(3)
 +                        .push(ask)
 +                        .push(text_button("Cancel", false, Message::Ask(a.id.clone())))
 +                        .push(
-+                            button::custom(widget::text::caption("Remove").font(cosmic::font::semibold()))
-+                                .padding([9, 18])
-+                                .class(style_fn(|_, hover| {
-+                                    let mut s = button::Style::new();
-+                                    s.background = Some(Color { a: if hover { 0.9 } else { 1.0 }, ..HOT }.into());
-+                                    s.border_radius = 17.0.into();
-+                                    s.text_color = Some(rgb(0x1a0d0c));
-+                                    s
-+                                }))
-+                                .on_press(Message::Remove(a.id.clone())),
++                            wlui_common::action("Remove", wlui_common::danger(true), Some(Message::Remove(a.id.clone()))),
 +                        )
 +                        .spacing(12)
 +                        .align_y(Alignment::Center),
@@ -13603,7 +14232,8 @@ index 0000000..f43a1de
 +                    background: Some(Color { a: 0.07, ..HOT }.into()),
 +                    ..Default::default()
 +                })),
-+            );
++                self.ask_reveal.progress(),
++            ));
 +        }
 +        col.into()
 +    }
@@ -13620,7 +14250,7 @@ index 0000000..f43a1de
 +                    .on_clear(Message::GetQuery(String::new()))
 +                    .width(Length::Fill),
 +            )
-+            .push(button::custom(widget::text::body(if self.searching { "Searching…" } else { "Search" }).font(cosmic::font::bold())).padding([9, 20]).class(accent_fill()).on_press(Message::GetSearch))
++            .push(button::custom(widget::text::body(if self.searching { "Searching…" } else { "Search" }).font(cosmic::font::bold())).padding([9, 20]).class(wlui_common::primary()).on_press(Message::GetSearch))
 +            .spacing(10)
 +            .align_y(Alignment::Center);
 +
@@ -13942,7 +14572,7 @@ index 0000000..f43a1de
 +            .spacing(14)
 +            .align_y(Alignment::Center);
 +        if let Some((label, msg)) = main {
-+            head = head.push(button::custom(widget::text::body(label).font(cosmic::font::bold())).padding([10, 20]).class(accent_fill()).on_press(msg));
++            head = head.push(button::custom(widget::text::body(label).font(cosmic::font::bold())).padding([10, 20]).class(wlui_common::primary()).on_press(msg));
 +        }
 +        let mut summary = widget::column::with_capacity(5).push(head).spacing(14);
 +        if !counts.is_empty() {
@@ -14086,36 +14716,8 @@ index 0000000..f43a1de
 +    t.cosmic().background(false).on.into()
 +}
 +
-+fn muted(t: &cosmic::Theme) -> iced::widget::text::Style {
-+    iced::widget::text::Style { color: Some(Color { a: 0.78, ..on(t) }), ..Default::default() }
-+}
-+
-+fn soft(t: &cosmic::Theme) -> iced::widget::text::Style {
-+    iced::widget::text::Style { color: Some(Color { a: 0.82, ..on(t) }), ..Default::default() }
-+}
-+
-+fn faint(t: &cosmic::Theme) -> iced::widget::text::Style {
-+    iced::widget::text::Style { color: Some(Color { a: 0.66, ..on(t) }), ..Default::default() }
-+}
-+
 +fn centered<'a>(text: &'static str) -> Element<'a, Message> {
 +    widget::container(widget::text::body(text).class(theme::Text::Custom(muted))).center(Length::Fill).into()
-+}
-+
-+fn surface(fill: f32, border: f32, radius: f32) -> theme::Container<'static> {
-+    theme::Container::custom(move |t| widget::container::Style {
-+        background: (fill > 0.0).then(|| Color { a: fill, ..on(t) }.into()),
-+        border: iced::Border { radius: radius.into(), width: if border > 0.0 { 1.0 } else { 0.0 }, color: Color { a: border, ..on(t) } },
-+        ..Default::default()
-+    })
-+}
-+
-+fn fill(color: Color, radius: f32) -> theme::Container<'static> {
-+    theme::Container::custom(move |_| widget::container::Style {
-+        background: Some(color.into()),
-+        border: iced::Border { radius: radius.into(), ..Default::default() },
-+        ..Default::default()
-+    })
 +}
 +
 +fn track(radius: f32) -> theme::Container<'static> {
@@ -14132,14 +14734,10 @@ index 0000000..f43a1de
 +        widget::container::Style {
 +            background: Some(if accent { c.accent_color().into() } else { Color { a: 0.10, ..on(t) } }.into()),
 +            text_color: Some(if accent { wlui_common::on_accent(t) } else { Color { a: 0.82, ..on(t) } }),
-+            border: iced::Border { radius: 9.0.into(), ..Default::default() },
++            border: iced::Border { radius: rad(t, 9.0).into(), ..Default::default() },
 +            ..Default::default()
 +        }
 +    })
-+}
-+
-+fn hairline<'a>() -> Element<'a, Message> {
-+    widget::container(widget::Space::new().width(Length::Fill).height(Length::Fixed(1.0))).class(surface(0.06, 0.0, 0.0)).into()
 +}
 +
 +fn head<'a>(label: &'static str, width: Length) -> Element<'a, Message> {
@@ -14186,51 +14784,8 @@ index 0000000..f43a1de
 +    style_fn(move |t, hover| {
 +        let mut s = button::Style::new();
 +        s.background = if selected { Some(Color { a: 0.12, ..on(t) }.into()) } else { hover.then(|| Color { a: 0.05, ..on(t) }.into()) };
-+        s.border_radius = 15.0.into();
++        s.border_radius = rad(t, 15.0).into();
 +        s.text_color = Some(Color { a: if selected { 1.0 } else { 0.68 }, ..on(t) });
-+        s
-+    })
-+}
-+
-+fn text_button<'a>(label: &'static str, accent: bool, msg: Message) -> Element<'a, Message> {
-+    button::custom(widget::text::caption(label).font(cosmic::font::semibold()))
-+        .padding([8, 14])
-+        .class(style_fn(move |t, hover| {
-+            let mut s = button::Style::new();
-+            s.background = hover.then(|| Color { a: 0.07, ..on(t) }.into());
-+            s.border_radius = 15.0.into();
-+            s.text_color = Some(if accent { t.cosmic().accent_color().into() } else { Color { a: 0.82, ..on(t) } });
-+            s
-+        }))
-+        .on_press(msg)
-+        .into()
-+}
-+
-+fn outline_button<'a>(label: &'static str, accent: bool, msg: Option<Message>) -> Element<'a, Message> {
-+    button::custom(widget::text::caption(label).font(cosmic::font::semibold()))
-+        .padding([7, 14])
-+        .class(style_fn(move |t, hover| {
-+            let a: Color = t.cosmic().accent_color().into();
-+            let mut s = button::Style::new();
-+            s.background = Some(Color { a: if hover { 0.10 } else { 0.05 }, ..on(t) }.into());
-+            s.border_radius = 15.0.into();
-+            s.border_width = 1.0;
-+            s.border_color = if accent { a } else { Color { a: 0.09, ..on(t) } };
-+            s.text_color = Some(if accent { a } else { Color { a: 0.82, ..on(t) } });
-+            s
-+        }))
-+        .on_press_maybe(msg)
-+        .into()
-+}
-+
-+fn danger_outline() -> theme::Button {
-+    style_fn(|_, hover| {
-+        let mut s = button::Style::new();
-+        s.background = hover.then(|| Color { a: 0.10, ..HOT }.into());
-+        s.border_radius = 15.0.into();
-+        s.border_width = 1.0;
-+        s.border_color = Color { a: 0.35, ..HOT };
-+        s.text_color = Some(rgb(0xff9a9a));
 +        s
 +    })
 +}
@@ -14243,18 +14798,6 @@ index 0000000..f43a1de
 +fn short_version(v: &str) -> String {
 +    let v = v.split_once(':').map_or(v, |(_, r)| r);
 +    v.split(['-', '+', '~']).next().unwrap_or(v).to_string()
-+}
-+
-+fn accent_fill() -> theme::Button {
-+    style_fn(|t, hover| {
-+        let c = t.cosmic();
-+        let accent: Color = c.accent_color().into();
-+        let mut s = button::Style::new();
-+        s.background = Some(Color { a: if hover { 0.9 } else { 1.0 }, ..accent }.into());
-+        s.border_radius = 18.0.into();
-+        s.text_color = Some(wlui_common::on_accent(t));
-+        s
-+    })
 +}
 +
 +fn key(p: &Pending) -> String {
@@ -14282,6 +14825,29 @@ index 0000000..f43a1de
 +        .padding([2, 8])
 +        .class(fill(Color { a: 0.14, ..color }, 10.0))
 +        .into()
++}
++
++/// Text-only action (Cancel, Undo, Check now): the shared ghost button.
++fn text_button<'a>(label: &'static str, accent: bool, msg: Message) -> Element<'a, Message> {
++    wlui_common::action(label, wlui_common::ghost(accent), Some(msg))
++}
++
++/// The main action in a row (Install, Clean up) when `accent`, else a second one.
++fn outline_button<'a>(label: &'static str, accent: bool, msg: Option<Message>) -> Element<'a, Message> {
++    wlui_common::action(label, if accent { wlui_common::primary() } else { wlui_common::secondary() }, msg)
++}
++
++/// How far a toast shown at `at` has slid in (shared open timing, eased out).
++fn toast_progress(at: Instant) -> f32 {
++    let t = (at.elapsed().as_secs_f32() / wlui_common::OPEN.as_secs_f32()).min(1.0);
++    1.0 - (1.0 - t).powi(3)
++}
++
++impl Software {
++    /// Something is moving: keep drawing frames (only then).
++    fn animating(&self) -> bool {
++        self.tab_reveal.running() || self.menu_reveal.running() || self.ask_reveal.running() || self.auth_reveal.running()
++    }
 +}
 diff --git a/wlui-software/src/sources.rs b/wlui-software/src/sources.rs
 new file mode 100644
@@ -15448,10 +16014,10 @@ index 0000000..c1ffa6e
 +}
 diff --git a/wlui-sysmon/src/main.rs b/wlui-sysmon/src/main.rs
 new file mode 100644
-index 0000000..c70eaf2
+index 0000000..5b66845
 --- /dev/null
 +++ b/wlui-sysmon/src/main.rs
-@@ -0,0 +1,897 @@
+@@ -0,0 +1,927 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! System monitor: a pulse icon in the tray that opens a glass panel with live
@@ -15477,9 +16043,10 @@ index 0000000..c70eaf2
 +use stats::{Gpu, Memory, Sensor};
 +use std::{collections::VecDeque, time::Duration};
 +use storage::{Storage, Volume};
-+use wlui_common::{Reveal, blocking, card, glass, open_overlay, place_revealed, unfold};
++use wlui_common::{Reveal, blocking, card, open_overlay, place_revealed, unfold};
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.SystemMonitor";
++static AUTOSIZE_ID: std::sync::LazyLock<widget::Id> = std::sync::LazyLock::new(|| widget::Id::new("autosize-main"));
 +const WIDTH: f32 = 500.0;
 +/// Seconds of history in each graph (Settings → System monitor → History).
 +const HISTORY: usize = 60;
@@ -15594,6 +16161,25 @@ index 0000000..c70eaf2
 +}
 +
 +impl Sysmon {
++    /// Start the close animation; the surface goes when it ends (see `finish_close`).
++    fn begin_close(&mut self) -> app::Task<Message> {
++        if self.popup.is_some() {
++            self.reveal.close();
++        }
++        Task::none()
++    }
++
++    /// Called on every frame: remove the surface once the close animation ends.
++    fn finish_close(&mut self) -> app::Task<Message> {
++        if self.reveal.closing() && self.reveal.closed() {
++            self.reveal.show();
++            if let Some(p) = self.popup.take() {
++                return destroy_layer_surface(p);
++            }
++        }
++        Task::none()
++    }
++
 +    fn sample(&mut self) {
 +        let (all, cores) = self.cpu.sample();
 +        push(&mut self.cpu_hist, all);
@@ -15673,8 +16259,13 @@ index 0000000..c70eaf2
 +    fn update(&mut self, message: Message) -> app::Task<Message> {
 +        match message {
 +            Message::TogglePopup => {
-+                if let Some(p) = self.popup.take() {
-+                    return destroy_layer_surface(p);
++                if self.popup.is_some() {
++                    // Clicked again while closing: open back up.
++                    if self.reveal.closing() {
++                        self.reveal.start();
++                        return Task::none();
++                    }
++                    return self.begin_close();
 +                }
 +                let id = Id::unique();
 +                self.popup = Some(id);
@@ -15684,16 +16275,14 @@ index 0000000..c70eaf2
 +                return Task::batch([open_overlay(id, "wlui-sysmon"), Self::load_storage()]);
 +            }
 +            Message::Close => {
-+                if let Some(p) = self.popup.take() {
-+                    return destroy_layer_surface(p);
-+                }
++                return self.begin_close();
 +            }
 +            Message::PopupClosed(id) => {
 +                if self.popup == Some(id) {
 +                    self.popup = None;
 +                }
 +            }
-+            Message::Noop => {}
++            Message::Noop => return self.finish_close(),
 +            Message::Tab(t) => {
 +                if self.tab != t {
 +                    self.tab = t;
@@ -15740,20 +16329,27 @@ index 0000000..c70eaf2
 +                let _ = std::process::Command::new("flatpak-spawn")
 +                    .args(["--host", "sh", "-c", "exec observatory 2>/dev/null || exec gnome-system-monitor"])
 +                    .spawn();
-+                if let Some(p) = self.popup.take() {
-+                    return destroy_layer_surface(p);
-+                }
++                return self.begin_close();
 +            }
 +        }
 +        Task::none()
 +    }
 +
++    /// The pulse icon at the tray's shared icon size, centred in the panel.
 +    fn view(&self) -> Element<'_, Message> {
-+        self.core
-+            .applet
-+            .icon_button_from_handle(icon::from_svg_bytes(PULSE_SVG).symbolic(true))
-+            .on_press_down(Message::TogglePopup)
-+            .into()
++        let h = wlui_common::pill_height(&self.core.applet);
++        widget::autosize::autosize(
++            button::custom(
++                widget::container(icon(icon::from_svg_bytes(PULSE_SVG).symbolic(true)).size(wlui_common::TRAY_ICON))
++                    .center_x(Length::Fixed(h * 0.8))
++                    .center_y(Length::Fixed(h)),
++            )
++            .padding(0)
++            .class(theme::Button::AppletIcon)
++            .on_press_down(Message::TogglePopup),
++            AUTOSIZE_ID.clone(),
++        )
++        .into()
 +    }
 +
 +    fn view_window(&self, _id: Id) -> Element<'_, Message> {
@@ -15847,12 +16443,12 @@ index 0000000..c70eaf2
 +                .push(header)
 +                .push(glance)
 +                .push(tabs)
-+                .push(unfold(body, self.tab_reveal.progress(), 700.0))
++                .push(unfold(body, self.tab_reveal.progress()))
 +                .spacing(14)
 +                .width(Length::Fixed(WIDTH)),
 +        )
 +        .padding([18, 18, 18, 18])
-+        .class(glass());
++        .class(wlui_common::glass_at(self.reveal.progress()));
 +        place_revealed(&self.core.applet, panel, Alignment::End, Message::Noop, Message::Close, &self.reveal)
 +    }
 +
@@ -15868,7 +16464,7 @@ index 0000000..c70eaf2
 +        Subscription::batch([
 +            iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick),
 +            close,
-+            wlui_common::frames(animating).map(|_| Message::Noop),
++            wlui_common::frames(animating || self.reveal.closing()).map(|_| Message::Noop),
 +        ])
 +    }
 +}
@@ -16065,7 +16661,7 @@ index 0000000..c70eaf2
 +        .on_press(Message::Fold(i));
 +        let mut col = widget::column::with_capacity(2).push(head);
 +        if open {
-+            col = col.push(unfold(widget::container(body).padding([0, 14, 14, 14]), self.unfold[i].progress(), 260.0));
++            col = col.push(unfold(widget::container(body).padding([0, 14, 14, 14]), self.unfold[i].progress()));
 +        }
 +        widget::container(col).width(Length::Fill).class(card()).into()
 +    }
