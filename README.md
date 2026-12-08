@@ -18,13 +18,13 @@ All applets come in one Flatpak.
 - **Taskbar** that shows window previews on hover, or the app name when it has no windows
 - **Keyboard layout** shown in two lines, like `EN` / `US`
 - Panels slide up as they open, and the Now playing chip's bars bounce while music plays
-- Clean tray like Windows: apps running in the background sit behind one ^ button that opens them in a glass grid (click opens the app, right-click its menu), plus battery (laptops only) and notifications
+- Clean tray like Windows: apps running in the background sit behind one ^ button that opens them in a glass grid (click opens the app, right-click its menu), plus battery (laptops only)
 - **Windows-like UI Settings** (in your app list, or the Taskbar and Start settings button in Start): fonts, accent colour, frosted glass and corners; taskbar colour, auto-hide and which tray icons show; what Start and search show; lyrics and song recognition; the system monitor; updates and uninstall. Rows with › have more options, and right-click resets a setting or copies where it's stored
 - **Software** (in your app list): Get apps searches Flathub, the Snap Store and Ubuntu at once and installs with one click, or installs a downloaded .deb, .flatpak or AppImage; every installed app in one list, whether it came from Flatpak, apt, Snap, an AppImage or was unpacked into your home folder, with its size and Uninstall (with Undo). A Storage tab shows what takes the most space and where, and cleans up unused Flatpak runtimes and downloaded packages. Updates are grouped (gaming, drivers, desktop, apps, development, system, firmware); with Safe updates on, new major versions, games and drivers wait until you tick them, and Keep version holds an app where it is. When it needs your password it asks in its own window
 - **Wi-Fi and Bluetooth** in one tray pill (both icons): switch each on or off, connect to networks (password right in the list), see the current connection's speed, ping and address; connected devices with battery, High quality or Calls + mic for headphones, and connect, disconnect or forget
 - **System monitor**: the pulse icon in the tray opens CPU, GPU, memory and disk at a glance, with tabs for Performance (CPU per thread, GPU for NVIDIA and AMD, and memory, each folding open to a live graph), Storage (every drive, mount and unmount the ones that aren't) and Sensors (temperatures by processor, graphics, drives and mainboard, and fans)
-- **Clock flyout** like Windows 11: click the clock (time over the day, like `Tue 8 Dec`) for a calendar, Wi-Fi / Bluetooth / sound / Game mode switches (Game mode: performance power profile and Do not disturb) (right-click one for its settings) and volume and brightness sliders. A thin strip right of it shows the desktop
-- **Brightness**: a sun button with a slider that sets the real monitor backlight over DDC/CI (needs `ddcutil`), and `Super+PageUp` / `Super+PageDown` to change it by 10
+- **Clock flyout**: click the clock for a calendar and your notifications. A thin strip right of it shows the desktop
+- **Brightness**: a slider in quick settings that sets the real monitor backlight over DDC/CI (needs `ddcutil`), and `Super+PageUp` / `Super+PageDown` to change it by 10
 - **Clipboard history** on `Super+V`: your last 25 copies (text and screenshots), pin the ones you want to keep
 - **Search** finds apps, settings pages and folders, grouped so you can tell them apart; `Super+R` opens it on the monitor you're working on. It also does sums, unit conversions (`5 ft to cm`, `70 f in c`), emoji (`:` or `Super+.`), lists the shortcuts (`?` or `Super+/`) and runs commands (`> …`)
 - **Lock screen** (COSMIC 1.10 to 1.12) with just your picture, name and password on a card, over your wallpaper with drifting sparks (matches [driftpaper](https://github.com/Casper-RS/driftpaper) if you use it)
@@ -87,7 +87,7 @@ It asks for your password once (sudo), then opens a dialog to remove the keyring
 
 Keep your own fonts with `NO_FONTS=1 ./scripts/install.sh`. The taskbar takes its colour from your wallpaper (or accent colour) by default; change it any time with `wlui-tint`, e.g. `wlui-tint accent` or `wlui-tint opacity 85`.
 
-Pick the search style with `--search box|shortcut`, for example `./scripts/install.sh --search shortcut`. Your choice is remembered for the next run, and everything adapts to the screen size, so it works on laptops too. Restart the panel (`pkill -x cosmic-panel`) or log out and in after changing it.
+Pick the search style with `--search box|shortcut`, for example `./scripts/install.sh --search shortcut`. Your choice is remembered for the next run, and everything adapts to the screen size, so it works on laptops too. Restart the panel (`pkill -f '^cosmic-notifications$'`, which brings the panel and notifications back together) or log out and in after changing it.
 
 Brightness needs `sudo apt install ddcutil` plus access to the I2C devices: `echo 'KERNEL=="i2c-[0-9]*", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/60-i2c-uaccess.rules`.
 
