@@ -17,7 +17,8 @@ All applets come in one Flatpak.
 - **Search panel** on `Super+R`: a compact, high-contrast panel centered above the taskbar, with app results and your recent apps. Show a search box on the taskbar too, or leave it out (`--search box|shortcut`)
 - **Taskbar** that shows window previews on hover, or the app name when it has no windows
 - **Keyboard layout** shown in two lines, like `EN` / `US`
-- Clean tray: Status Hub collects app tray icons, plus a system monitor, battery (laptops only) and notifications
+- Clean tray: Status Hub collects app tray icons, plus battery (laptops only) and notifications
+- **System monitor**: the pulse icon in the tray opens live graphs for CPU (per thread), GPU (NVIDIA and AMD) and memory, every drive with mount and unmount for the ones that aren't, and all temperature sensors and fans
 - **Clock flyout** like Windows 11: click the clock for a calendar, Wi-Fi / Bluetooth / sound switches (right-click one for its settings) and volume and brightness sliders. A thin strip right of it shows the desktop
 - **Brightness**: a sun button with a slider that sets the real monitor backlight over DDC/CI (needs `ddcutil`), and `Super+PageUp` / `Super+PageDown` to change it by 10
 - **Clipboard history** on `Super+V`: your last 25 copies (text and screenshots), pin the ones you want to keep
@@ -116,7 +117,6 @@ This restores your previous panel and shortcuts.
 - Lyrics from [LRCLIB](https://lrclib.net), song recognition by [SongRec](https://github.com/marin-m/SongRec)
 - Fonts: [Geist](https://github.com/vercel/geist-font) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL Open Font License
 - [Status Hub](https://github.com/marcelogomes90/cosmic-ext-applet-status-hub) by marcelogomes90
-- [System Monitor](https://github.com/D-Brox/cosmic-ext-applet-system-monitor) by D-Brox
 - [COSMIC Greeter](https://github.com/pop-os/cosmic-greeter) by System76 (lock screen)
 
 Licensed under GPL-3.0.
