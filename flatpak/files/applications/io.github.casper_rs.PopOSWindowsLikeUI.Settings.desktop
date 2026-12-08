@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Terminal=false
+Categories=Settings;DesktopSettings;
+Name=Windows-like UI Settings
+Comment=Fonts, colours, taskbar, Start, search, music and system monitor
+Keywords=taskbar;start;glass;accent;font;lyrics;windows;
+Exec=wlui-settings
+Icon=preferences-desktop-symbolic
+StartupWMClass=io.github.casper_rs.PopOSWindowsLikeUI.Settings
