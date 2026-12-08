@@ -22,6 +22,9 @@ share them, and put shared look and helpers in `wlui-common`.
 | Wi-Fi and Bluetooth in one tray button: networks with password, current connection details, devices with battery, audio profile, connect, disconnect, forget | `wlui-network` (nmcli, bluetoothctl, pactl) |
 | Settings app: Appearance, Taskbar, Start and search, Now playing, System monitor, Wallpaper, Shortcuts, About; › advanced options inline, right-click Reset / Copy config key | `wlui-settings` |
 | Software: installed apps from Flatpak, apt, Snap, AppImage and home-folder installs with size, Uninstall and Undo; unused runtimes; updates (apt via pkexec, Flatpak, Snap, fwupd) and nightly Flatpak updates | `wlui-software` |
+| Search: unit conversions (`5 ft to cm`), `:` emoji grid (Super+.), `?` shortcuts list (Super+/); drop-down terminal on Super+` with kitty 0.42+ | `cosmic-panel-button`, install.sh |
+| Software: own password sheet (sudo, no separate prompt), Storage tab, categorised updates with Safe updates and Keep version | `wlui-software` |
+| Lock screen for COSMIC 1.10, 1.11 and 1.12 | `lockscreen/`, CI matrix |
 | Working on the patch as normal code | `scripts/dev.sh` |
 
 ## Decisions
@@ -44,23 +47,20 @@ share them, and put shared look and helpers in `wlui-common`.
 ## Next, in order
 
 1. **Lock screen restyle** with the same glass (clipboard and Start are done).
-2. **Search, more modes**: units (`5 ft to cm`) with a small table of units,
-   `@` for open windows (COSMIC's toplevel list the taskbar already has),
-   `:` for emoji.
-3. **Emoji picker** on `Super+.`: an overlay like clipboard history, reading the
-   Unicode emoji list that ships with the runtime's fonts package.
-4. **Jump lists**: recent items in the taskbar's right-click menu. Read them from
+2. **Search: `@` for open windows**, from COSMIC's toplevel list (the search applet
+   already tracks it to know the focused monitor) plus toplevel management to
+   switch to one.
+3. **Jump lists**: recent items in the taskbar's right-click menu. Read them from
    what apps already store: `recently-used.xbel` (files), PyCharm's
    `recentProjects.xml`, hosts in `~/.ssh/config` for kitty.
-5. **Progress and badges** on taskbar icons from the `com.canonical.Unity.LauncherEntry`
+4. **Progress and badges** on taskbar icons from the `com.canonical.Unity.LauncherEntry`
    D-Bus signal that Steam, Discord and file managers already send.
-6. **Shortcuts overlay**: `Super+/` opens it (holding a key needs the compositor).
-7. **Drop-down terminal**: kitty's own `kitten quick-access-terminal` on ``Super+` ``,
-    no new code.
-8. **First-run setup**: the Settings app's first launch, with the four steps from
-    the design (layout, look, taskbar, extras incl. driftpaper).
-9. **Game mode**: a flyout tile that turns on `gamemoded`, Do not disturb and
-    MangoHud.
+5. **First-run setup**: the Settings app's first launch, with the four steps from
+   the design (layout, look, taskbar, extras incl. driftpaper).
+6. **Game mode**: a flyout tile for the performance power profile and Do not disturb.
+7. **Start menu open animation** (it is an xdg popup, sized by COSMIC).
+8. **Password prompts elsewhere**: mounting internal drives in the system monitor
+   still uses COSMIC's own prompt (Software asks in its own window now).
 
 ## Not planned here
 

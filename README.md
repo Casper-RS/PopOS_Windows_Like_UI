@@ -20,16 +20,16 @@ All applets come in one Flatpak.
 - Panels slide up as they open, and the Now playing chip's bars bounce while music plays
 - Clean tray: Status Hub collects app tray icons, plus battery (laptops only) and notifications
 - **Windows-like UI Settings** (in your app list, or the Taskbar and Start settings button in Start): fonts, accent colour, frosted glass and corners; taskbar colour, auto-hide and which tray icons show; what Start and search show; lyrics and song recognition; the system monitor; updates and uninstall. Rows with › have more options, and right-click resets a setting or copies where it's stored
-- **Software** (in your app list): every installed app in one list, whether it came from Flatpak, apt, Snap, an AppImage or was unpacked into your home folder, with its size and Uninstall (with Undo). Shows what space each source uses, cleans up unused Flatpak runtimes, and installs all system, Flatpak, Snap and firmware updates with one button, or Flatpaks every night
+- **Software** (in your app list): every installed app in one list, whether it came from Flatpak, apt, Snap, an AppImage or was unpacked into your home folder, with its size and Uninstall (with Undo). A Storage tab shows what takes the most space and where, and cleans up unused Flatpak runtimes and downloaded packages. Updates are grouped (gaming, drivers, desktop, apps, development, system, firmware); with Safe updates on, new major versions, games and drivers wait until you tick them, and Keep version holds an app where it is. When it needs your password it asks in its own window
 - **Wi-Fi and Bluetooth** in one tray button: switch each on or off, connect to networks (password right in the list), see the current connection's speed, ping and address; connected devices with battery, High quality or Calls + mic for headphones, and connect, disconnect or forget
 - **System monitor**: the pulse icon in the tray opens CPU, GPU, memory and disk at a glance, with tabs for Performance (CPU per thread, GPU for NVIDIA and AMD, and memory, each folding open to a live graph), Storage (every drive, mount and unmount the ones that aren't) and Sensors (temperatures by processor, graphics, drives and mainboard, and fans)
 - **Clock flyout** like Windows 11: click the clock for a calendar, Wi-Fi / Bluetooth / sound switches (right-click one for its settings) and volume and brightness sliders. A thin strip right of it shows the desktop
 - **Brightness**: a sun button with a slider that sets the real monitor backlight over DDC/CI (needs `ddcutil`), and `Super+PageUp` / `Super+PageDown` to change it by 10
 - **Clipboard history** on `Super+V`: your last 25 copies (text and screenshots), pin the ones you want to keep
-- **Search** finds apps, settings pages and folders, grouped so you can tell them apart; `Super+R` opens it on the monitor you're working on
-- **Lock screen** with just your picture, name and password on a card, over your wallpaper with drifting sparks (matches [driftpaper](https://github.com/Casper-RS/driftpaper) if you use it)
+- **Search** finds apps, settings pages and folders, grouped so you can tell them apart; `Super+R` opens it on the monitor you're working on. It also does sums, unit conversions (`5 ft to cm`, `70 f in c`), emoji (`:` or `Super+.`), lists the shortcuts (`?` or `Super+/`) and runs commands (`> …`)
+- **Lock screen** (COSMIC 1.10 to 1.12) with just your picture, name and password on a card, over your wallpaper with drifting sparks (matches [driftpaper](https://github.com/Casper-RS/driftpaper) if you use it)
 - **Fits any screen:** the search panel and clipboard history scale with the monitor, and window previews and the lock screen card stay within the screen
-- Shortcuts: `Super+R` search, `Super+V` clipboard history, `Super+I` Settings, `Super+L` lock, `Super+Shift+L` log out
+- Shortcuts: `Super+R` search, `Super+.` emoji, `Super+/` shortcuts, `Super+V` clipboard history, `Super+I` Settings, `Super+L` lock, `Super+Shift+L` log out, and ``Super+` `` for a drop-down terminal if you have kitty 0.42 or newer
 
 ## Screenshots
 
