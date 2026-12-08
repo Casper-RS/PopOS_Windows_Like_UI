@@ -51,6 +51,10 @@ case $mode in
         curl -fL -o "$tmp/$APP.flatpak" \
             "https://github.com/$REPO/releases/latest/download/$APP.flatpak"
         flatpak install --user -y --noninteractive "$tmp/$APP.flatpak"
+        # Settings → About shows it and offers newer releases.
+        mkdir -p "$SETTINGS"
+        curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null \
+            | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1 > "$SETTINGS/installed-version" || true
         ;;
     bundle)
         flatpak install --user -y --noninteractive "$bundle"

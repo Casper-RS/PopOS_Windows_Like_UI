@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Terminal=false
+Categories=System;PackageManager;
+Name=Software
+Comment=Every installed app in one place, and all updates
+Keywords=uninstall;remove;update;apps;flatpak;apt;snap;appimage;
+Exec=wlui-software
+Icon=system-software-install-symbolic
+StartupWMClass=io.github.casper_rs.PopOSWindowsLikeUI.Software

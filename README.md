@@ -13,11 +13,13 @@ All applets come in one Flatpak.
 - **Search sums and commands**: type `12 * 8 + 4` and Enter copies the answer; type `> flatpak update` to run it in a terminal
 
 - **One bottom taskbar** that hides until you hover the screen edge (right-click an app icon to switch auto-hide off), so windows use the whole screen
-- **Start menu** in Windows 11 style: type to search your apps, your pinned apps in a grid with your most used apps below, an All apps list from A to Z (click a letter to jump), and you, Settings, Lock/Log out and Power at the bottom. The Start button shows the Pop!_OS logo; `echo grid > ~/.config/windows-like-ui/start-icon` switches it to an app-grid icon (or put any icon name from your theme there)
+- **Start menu** in Windows 11 style: type to search your apps, your pinned apps in a grid with your most used apps below, an All apps list from A to Z (click a letter to jump), and you, Settings, Lock/Log out and Power at the bottom. The Start button shows the Pop!_OS logo, an app grid, or any icon from your theme (Windows-like UI Settings → Taskbar)
 - **Search panel** on `Super+R`: a compact, high-contrast panel centered above the taskbar, with app results and your recent apps. Show a search box on the taskbar too, or leave it out (`--search box|shortcut`)
 - **Taskbar** that shows window previews on hover, or the app name when it has no windows
 - **Keyboard layout** shown in two lines, like `EN` / `US`
 - Clean tray: Status Hub collects app tray icons, plus battery (laptops only) and notifications
+- **Windows-like UI Settings** (in your app list): fonts, accent colour, frosted glass and corners; taskbar colour, auto-hide and which tray icons show; what Start and search show; lyrics and song recognition; the system monitor; updates and uninstall. Rows with › have more options, and right-click resets a setting or copies where it's stored
+- **Software** (in your app list): every installed app in one list, whether it came from Flatpak, apt, Snap, an AppImage or was unpacked into your home folder, with its size and Uninstall (with Undo). Shows what space each source uses, cleans up unused Flatpak runtimes, and installs all system, Flatpak, Snap and firmware updates with one button, or Flatpaks every night
 - **Wi-Fi and Bluetooth** in one tray button: switch each on or off, connect to networks (password right in the list), see the current connection's speed, ping and address; connected devices with battery, High quality or Calls + mic for headphones, and connect, disconnect or forget
 - **System monitor**: the pulse icon in the tray opens live graphs for CPU (per thread), GPU (NVIDIA and AMD) and memory, every drive with mount and unmount for the ones that aren't, and all temperature sensors and fans
 - **Clock flyout** like Windows 11: click the clock for a calendar, Wi-Fi / Bluetooth / sound switches (right-click one for its settings) and volume and brightness sliders. A thin strip right of it shows the desktop

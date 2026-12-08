@@ -22,6 +22,8 @@ finish-args:
   - --system-talk-name=net.hadess.SwitcherooControl
   # Panel, theme, keyboard layout and pinned-app configuration
   - --filesystem=xdg-config/cosmic
+  # Windows-like UI's own settings (written by the settings app)
+  - --filesystem=xdg-config/windows-like-ui:create
   # Folder results in the taskbar search
   - --filesystem=home:ro
   # Installed apps and their icons
@@ -95,9 +97,11 @@ modules:
           export CARGO_HOME=/run/ccache/cargo-home CARGO_TARGET_DIR=/run/ccache/cargo-target
         fi
         RUSTFLAGS="-L $PWD/stub" cargo build --release --locked -p cosmic-app-list -p cosmic-applet-input-sources \
-          -p cosmic-applet-power -p cosmic-panel-button -p wlui-clipboard -p wlui-dimmer -p wlui-flyout -p wlui-nowplaying -p wlui-sysmon -p wlui-network
+          -p cosmic-applet-power -p cosmic-panel-button -p wlui-clipboard -p wlui-dimmer -p wlui-flyout -p wlui-nowplaying -p wlui-sysmon -p wlui-network \
+          -p wlui-settings -p wlui-software
         out=${CARGO_TARGET_DIR:-target}/release
-        for bin in cosmic-app-list cosmic-applet-input-sources cosmic-applet-power cosmic-panel-button wlui-clipboard wlui-dimmer wlui-flyout wlui-nowplaying wlui-sysmon wlui-network; do
+        for bin in cosmic-app-list cosmic-applet-input-sources cosmic-applet-power cosmic-panel-button wlui-clipboard wlui-dimmer wlui-flyout wlui-nowplaying wlui-sysmon wlui-network \
+                 wlui-settings wlui-software; do
           install -Dm755 "$out/$bin" "/app/libexec/wlui/$bin"
         done
 
@@ -106,8 +110,12 @@ modules:
     sources:
       - type: dir
         path: files
+      # Run by Settings → About → Uninstall.
+      - type: file
+        path: ../scripts/uninstall.sh
     build-commands:
       - install -Dm755 -t /app/bin bin/*
+      - install -Dm644 uninstall.sh /app/share/windows-like-ui/uninstall.sh
       # Programs the applets start on the host.
       - install -Dm755 host-shims/host-run /app/libexec/wlui-host/host-run
       - for c in cosmic-osd cosmic-settings cosmic-app-library cosmic-workspaces cosmic-launcher cosmic-term xdg-open; do
