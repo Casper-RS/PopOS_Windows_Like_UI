@@ -6,5 +6,5 @@ Name=Software
 Comment=Every installed app in one place, and all updates
 Keywords=uninstall;remove;update;apps;flatpak;apt;snap;appimage;
 Exec=wlui-software
-Icon=system-software-install-symbolic
+Icon=io.github.casper_rs.PopOSWindowsLikeUI.Software
 StartupWMClass=io.github.casper_rs.PopOSWindowsLikeUI.Software
