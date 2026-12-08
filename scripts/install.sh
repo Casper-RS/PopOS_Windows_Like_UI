@@ -136,7 +136,7 @@ $search_start
     "$APP.Taskbar",
 ], [
     "$APP.NowPlaying",
-    "$APP.StatusHub",
+    "$APP.Tray",
     "$APP.Keyboard",
     "$APP.SystemMonitor",
     "$APP.Network",

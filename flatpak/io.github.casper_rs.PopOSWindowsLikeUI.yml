@@ -55,26 +55,7 @@ build-options:
 modules:
   # Modules that rarely change come first: flatpak-builder rebuilds a module and
   # everything after it, so a change to the applet patch then only rebuilds the
-  # applets instead of the status hub and system monitor too.
-  - name: status-hub
-    buildsystem: simple
-    build-options:
-      env:
-        CARGO_HOME: /run/build/status-hub/cargo
-    sources:
-      - type: git
-        url: https://github.com/marcelogomes90/cosmic-ext-applet-status-hub.git
-        commit: 2a0cb426179a7729b407b0f47e7f012ccb14274e
-    build-commands:
-      - |
-        if [ -w /run/ccache ]; then
-          export CARGO_HOME=/run/ccache/cargo-home CARGO_TARGET_DIR=/run/ccache/cargo-target-status-hub
-        fi
-        cargo build --release --locked
-        install -Dm755 ${CARGO_TARGET_DIR:-target}/release/cosmic-ext-applet-status-hub /app/libexec/wlui/cosmic-ext-applet-status-hub
-      - install -Dm644 resources/io.github.marcelogomes90.cosmic-ext-applet-status-hub-symbolic.svg
-        /app/share/icons/hicolor/scalable/apps/io.github.marcelogomes90.cosmic-ext-applet-status-hub-symbolic.svg
-
+  # applets instead of everything before them.
   - name: cosmic-applets
     buildsystem: simple
     build-options:
@@ -98,10 +79,10 @@ modules:
         fi
         RUSTFLAGS="-L $PWD/stub" cargo build --release --locked -p cosmic-app-list -p cosmic-applet-input-sources \
           -p cosmic-applet-power -p cosmic-panel-button -p wlui-clipboard -p wlui-dimmer -p wlui-flyout -p wlui-nowplaying -p wlui-sysmon -p wlui-network \
-          -p wlui-settings -p wlui-software
+          -p wlui-settings -p wlui-software -p cosmic-applet-status-area
         out=${CARGO_TARGET_DIR:-target}/release
         for bin in cosmic-app-list cosmic-applet-input-sources cosmic-applet-power cosmic-panel-button wlui-clipboard wlui-dimmer wlui-flyout wlui-nowplaying wlui-sysmon wlui-network \
-                 wlui-settings wlui-software; do
+                 wlui-settings wlui-software cosmic-applet-status-area; do
           install -Dm755 "$out/$bin" "/app/libexec/wlui/$bin"
         done
 

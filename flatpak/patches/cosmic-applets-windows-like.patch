@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 08f54d3..cbc944f 100644
+index 08f54d3..293cd40 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -489,6 +489,29 @@ version = "1.5.1"
@@ -72,7 +72,15 @@ index 08f54d3..cbc944f 100644
   "zbus",
  ]
  
-@@ -1413,6 +1448,8 @@ dependencies = [
+@@ -1201,6 +1236,7 @@ dependencies = [
+  "tracing",
+  "tracing-log",
+  "tracing-subscriber",
++ "wlui-common",
+  "zbus",
+ ]
+ 
+@@ -1413,6 +1449,8 @@ dependencies = [
   "tracing",
   "tracing-log",
   "tracing-subscriber",
@@ -81,7 +89,7 @@ index 08f54d3..cbc944f 100644
  ]
  
  [[package]]
-@@ -2074,6 +2111,12 @@ version = "0.8.1"
+@@ -2074,6 +2112,12 @@ version = "0.8.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "edf234dd1594d6dd434a8fb8cada51ddbbc593e40e4a01556a0b31c62da2775b"
  
@@ -94,7 +102,7 @@ index 08f54d3..cbc944f 100644
  [[package]]
  name = "dyn-clone"
  version = "1.0.20"
-@@ -2424,6 +2467,12 @@ dependencies = [
+@@ -2424,6 +2468,12 @@ dependencies = [
   "nom",
  ]
  
@@ -107,7 +115,7 @@ index 08f54d3..cbc944f 100644
  [[package]]
  name = "fsevent-sys"
  version = "4.1.0"
-@@ -2806,6 +2855,22 @@ version = "0.2.1"
+@@ -2806,6 +2856,22 @@ version = "0.2.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
  
@@ -130,7 +138,7 @@ index 08f54d3..cbc944f 100644
  [[package]]
  name = "hybrid-array"
  version = "0.4.15"
-@@ -4597,6 +4662,29 @@ dependencies = [
+@@ -4597,6 +4663,29 @@ dependencies = [
   "syn 2.0.119",
  ]
  
@@ -160,7 +168,7 @@ index 08f54d3..cbc944f 100644
  [[package]]
  name = "objc"
  version = "0.2.7"
-@@ -5493,6 +5581,20 @@ dependencies = [
+@@ -5493,6 +5582,20 @@ dependencies = [
   "bytemuck",
  ]
  
@@ -181,7 +189,7 @@ index 08f54d3..cbc944f 100644
  [[package]]
  name = "ron"
  version = "0.11.0"
-@@ -5608,6 +5710,42 @@ dependencies = [
+@@ -5608,6 +5711,42 @@ dependencies = [
   "windows-sys 0.61.2",
  ]
  
@@ -224,7 +232,7 @@ index 08f54d3..cbc944f 100644
  [[package]]
  name = "rustversion"
  version = "1.0.23"
-@@ -6093,6 +6231,12 @@ dependencies = [
+@@ -6093,6 +6232,12 @@ dependencies = [
   "syn 2.0.119",
  ]
  
@@ -237,7 +245,7 @@ index 08f54d3..cbc944f 100644
  [[package]]
  name = "svg_fmt"
  version = "0.4.5"
-@@ -6698,6 +6842,12 @@ version = "0.2.2"
+@@ -6698,6 +6843,12 @@ version = "0.2.2"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254"
  
@@ -250,7 +258,7 @@ index 08f54d3..cbc944f 100644
  [[package]]
  name = "upower_dbus"
  version = "0.3.2"
-@@ -6708,6 +6858,35 @@ dependencies = [
+@@ -6708,6 +6859,35 @@ dependencies = [
   "zbus",
  ]
  
@@ -286,7 +294,7 @@ index 08f54d3..cbc944f 100644
  [[package]]
  name = "url"
  version = "2.5.8"
-@@ -6760,6 +6939,12 @@ version = "1.0.5"
+@@ -6760,6 +6940,12 @@ version = "1.0.5"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "c8232dd3cdaed5356e0f716d285e4b40b932ac434100fe9b7e0e8e935b9e6246"
  
@@ -299,7 +307,7 @@ index 08f54d3..cbc944f 100644
  [[package]]
  name = "utf8_iter"
  version = "1.0.4"
-@@ -7056,6 +7241,15 @@ dependencies = [
+@@ -7056,6 +7242,15 @@ dependencies = [
   "wasm-bindgen",
  ]
  
@@ -315,7 +323,7 @@ index 08f54d3..cbc944f 100644
  [[package]]
  name = "weezl"
  version = "0.1.12"
-@@ -7918,6 +8112,124 @@ version = "0.57.1"
+@@ -7918,6 +8113,124 @@ version = "0.57.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
  
@@ -2690,6 +2698,128 @@ index 0000000..df244e4
 +    let face = PathBuf::from(std::env::var_os("HOME")?).join(".face");
 +    face.is_file().then_some(face)
 +}
+diff --git a/cosmic-applet-status-area/Cargo.toml b/cosmic-applet-status-area/Cargo.toml
+index 61951d2..9410051 100644
+--- a/cosmic-applet-status-area/Cargo.toml
++++ b/cosmic-applet-status-area/Cargo.toml
+@@ -14,3 +14,4 @@ tracing.workspace = true
+ tracing-log.workspace = true
+ tracing-subscriber.workspace = true
+ zbus.workspace = true
++wlui-common = { path = "../wlui-common" }
+diff --git a/cosmic-applet-status-area/src/components/app.rs b/cosmic-applet-status-area/src/components/app.rs
+index 18551a0..e036748 100644
+--- a/cosmic-applet-status-area/src/components/app.rs
++++ b/cosmic-applet-status-area/src/components/app.rs
+@@ -78,56 +78,46 @@ impl App {
+         )
+     }
+ 
++    /// Like Windows: on a horizontal taskbar every tray icon sits behind the
++    /// ^ button, so the taskbar stays clean.
+     fn overflow_index(&self) -> Option<usize> {
+-        let max_major_axis_len = self.core.applet.suggested_bounds.as_ref().map(|c| {
+-            // if we have a configure for width and height, we're in a overflow popup
+-            match self.core.applet.anchor {
+-                PanelAnchor::Top | PanelAnchor::Bottom => c.width as u32,
+-                PanelAnchor::Left | PanelAnchor::Right => c.height as u32,
+-            }
+-        })?;
+-
+-        let button_total_size = self.core.applet.suggested_size(true).0
+-            + self.core.applet.suggested_padding(true).1 * 2;
+-
+-        let menu_count = self.menus.len();
+-
+-        let btn_count = max_major_axis_len / button_total_size as u32;
+-        if btn_count >= menu_count as u32 {
+-            None
+-        } else {
+-            Some(
+-                (btn_count.saturating_sub(1) as usize)
+-                    .min(menu_count)
+-                    .max(1),
+-            )
++        if self.menus.is_empty() {
++            return None;
++        }
++        match self.core.applet.anchor {
++            PanelAnchor::Top | PanelAnchor::Bottom => Some(0),
++            PanelAnchor::Left | PanelAnchor::Right => None,
+         }
+     }
+ 
++    /// The tray icons in a glass grid, five to a row. Click opens the app,
++    /// right-click its menu.
+     fn view_overflow_popup(&self) -> cosmic::Element<'_, Msg> {
+-        // Render the overflow popup with the menus that are not shown in the main view
++        use wlui_common::GlassPopup;
+         let overflow_index = self.overflow_index().unwrap_or(0);
+-        let children = self.menus.iter().skip(overflow_index).map(|(id, menu)| {
+-            mouse_area(
+-                menu_icon_button(&self.core.applet, menu).on_press_down(Msg::TogglePopup(*id)),
+-            )
+-            .on_enter(Msg::Hovered(Some(*id)))
+-            .on_exit(Msg::Hovered(None))
+-            .into()
+-        });
+-
++        let items: Vec<_> = self.menus.iter().skip(overflow_index).collect();
++        let mut grid = iced::widget::column(Vec::new()).spacing(4);
++        for chunk in items.chunks(5) {
++            let mut row = iced::widget::row(Vec::new()).spacing(4);
++            for (id, menu) in chunk {
++                let id = **id;
++                row = row.push(
++                    mouse_area(menu_icon_button(&self.core.applet, menu).on_press(Msg::Activate(id)))
++                        .on_right_press(Msg::TogglePopup(id))
++                        .on_enter(Msg::Hovered(Some(id)))
++                        .on_exit(Msg::Hovered(None)),
++                );
++            }
++            grid = grid.push(row);
++        }
++        let title = cosmic::widget::text::caption("Running in the background").font(cosmic::font::semibold());
++        let hint = cosmic::widget::text::caption("Click to open · right-click for options").class(cosmic::theme::Text::Custom(|t| {
++            let c: iced::Color = t.cosmic().background(false).on.into();
++            iced::widget::text::Style { color: Some(iced::Color { a: 0.7, ..c }), ..Default::default() }
++        }));
+         self.core
+             .applet
+-            .popup_container(container(
+-                if matches!(
+-                    self.core.applet.anchor,
+-                    PanelAnchor::Left | PanelAnchor::Right
+-                ) {
+-                    Element::from(iced::widget::column(children))
+-                } else {
+-                    Element::from(iced::widget::row(children))
+-                },
+-            ))
++            .glass_popup(container(iced::widget::column![title, grid, hint].spacing(10)).padding(14))
+             .into()
+     }
+ }
+@@ -590,14 +580,11 @@ impl cosmic::Application for App {
+         let pad = corners.radius_m[0];
+         match self.open_menu {
+             Some(id) => match self.menus.get(&id) {
+-                Some(menu) => self
+-                    .core
+-                    .applet
+-                    .popup_container(
+-                        container(menu.popup_view().map(move |msg| Msg::StatusMenu((id, msg))))
+-                            .padding([pad, 0.]),
+-                    )
+-                    .into(),
++                Some(menu) => wlui_common::GlassPopup::glass_popup(
++                    &self.core.applet,
++                    container(menu.popup_view().map(move |msg| Msg::StatusMenu((id, msg)))).padding([pad, 0.]),
++                )
++                .into(),
+                 None => unreachable!(),
+             },
+             None => iced::widget::text("").into(),
 diff --git a/cosmic-panel-button/Cargo.toml b/cosmic-panel-button/Cargo.toml
 index 9e8e266..b71d87d 100644
 --- a/cosmic-panel-button/Cargo.toml
@@ -4269,7 +4399,7 @@ index 0000000..1b806d8
 +    ("➿️", "double curly loop"),
 +];
 diff --git a/cosmic-panel-button/src/lib.rs b/cosmic-panel-button/src/lib.rs
-index 68c55af..fc548f9 100644
+index 68c55af..d711499 100644
 --- a/cosmic-panel-button/src/lib.rs
 +++ b/cosmic-panel-button/src/lib.rs
 @@ -15,10 +15,20 @@ use cosmic::{
@@ -4412,7 +4542,7 @@ index 68c55af..fc548f9 100644
              }
              Msg::ConfigUpdated(conf) => {
                  self.config = conf
-@@ -143,11 +227,294 @@ impl cosmic::Application for Button {
+@@ -143,11 +227,310 @@ impl cosmic::Application for Button {
              Msg::Surface(a) => {
                  return cosmic::task::message(cosmic::Action::Surface(a));
              }
@@ -4583,7 +4713,7 @@ index 68c55af..fc548f9 100644
 +            let query = if placeholder && typing {
 +                String::new()
 +            } else if placeholder {
-+                "Search...".to_string()
++                "Search".to_string()
 +            } else {
 +                let chars: Vec<char> = self.search.query.chars().collect();
 +                match chars.len().checked_sub(22) {
@@ -4612,7 +4742,7 @@ index 68c55af..fc548f9 100644
 +                        // Dimmed like an input placeholder. The invisible longer
 +                        // text keeps the box at a comfortable width.
 +                        (!compact).then(|| cosmic::iced::widget::stack![
-+                            cosmic::widget::text::body("Search anything...").size(px(14.0)).class(
++                            cosmic::widget::text::body("Search apps").size(px(14.0)).class(
 +                                cosmic::theme::Text::Custom(|_| {
 +                                    cosmic::iced::widget::text::Style {
 +                                        color: Some(iced::Color::TRANSPARENT),
@@ -4669,6 +4799,22 @@ index 68c55af..fc548f9 100644
 +                            .spacing(if typing && !placeholder { 1.0 } else { 0.0 })
 +                            .align_y(iced::Alignment::Center),
 +                        ]),
++                        // The shortcut, as a small keycap at the end, like Windows' search box.
++                        (!compact && placeholder && !typing).then(|| {
++                            cosmic::widget::container(
++                                cosmic::widget::text("Super R").size(px(11.0)).font(cosmic::font::mono()),
++                            )
++                            .padding([px(2.0), px(7.0)])
++                            .class(cosmic::theme::Container::custom(|theme| {
++                                let on: iced::Color = theme.cosmic().background(theme.transparent).component.on.into();
++                                cosmic::iced::widget::container::Style {
++                                    text_color: Some(iced::Color { a: 0.78, ..on }),
++                                    background: Some(iced::Color { a: 0.08, ..on }.into()),
++                                    border: iced::Border { radius: 6.0.into(), width: 1.0, color: iced::Color { a: 0.16, ..on } },
++                                    ..Default::default()
++                                }
++                            }))
++                        }),
 +                    )
 +                    .spacing(px(8.0))
 +                    .align_y(iced::Alignment::Center),
@@ -4678,7 +4824,7 @@ index 68c55af..fc548f9 100644
 +            .padding(if compact {
 +                [0.0, px(14.0), 0.0, px(14.0)]
 +            } else {
-+                [0.0, px(22.0), 0.0, px(14.0)]
++                [0.0, px(10.0), 0.0, px(14.0)]
 +            })
 +            .width(Length::Shrink)
 +            .height(Length::Fixed((outer_h - px(12.0)).max(20.0)))
@@ -4707,7 +4853,7 @@ index 68c55af..fc548f9 100644
          // currently, panel being anchored to the left or right is a hard
          // override for icon, later if text is updated to wrap, we may
          // use Override::Text to override this behavior
-@@ -201,15 +568,162 @@ impl cosmic::Application for Button {
+@@ -201,15 +584,162 @@ impl cosmic::Application for Button {
      }
  
      fn subscription(&self) -> iced::Subscription<Self::Message> {
@@ -4871,7 +5017,7 @@ index 68c55af..fc548f9 100644
  pub fn run() -> iced::Result {
      let id = env::args()
          .nth(1)
-@@ -242,3 +756,39 @@ pub fn run() -> iced::Result {
+@@ -242,3 +772,39 @@ pub fn run() -> iced::Result {
      });
      cosmic::applet::run::<Button>(desktop)
  }
@@ -7125,10 +7271,10 @@ index 0000000..a4f4704
 +libcosmic.workspace = true
 diff --git a/wlui-common/src/lib.rs b/wlui-common/src/lib.rs
 new file mode 100644
-index 0000000..481bc71
+index 0000000..247dbf0
 --- /dev/null
 +++ b/wlui-common/src/lib.rs
-@@ -0,0 +1,321 @@
+@@ -0,0 +1,329 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The pieces every Windows-like UI applet shares: the glass panel look, the
@@ -7166,7 +7312,7 @@ index 0000000..481bc71
 +    match *cache {
 +        Some((at, v)) if at.elapsed() < Duration::from_secs(2) => v,
 +        _ => {
-+            let v = setting_or("glass-opacity", 90u8).clamp(30, 100) as f32 / 100.0;
++            let v = setting_or("glass-opacity", 94u8).clamp(70, 100) as f32 / 100.0;
 +            *cache = Some((Instant::now(), v));
 +            v
 +        }
@@ -7201,13 +7347,21 @@ index 0000000..481bc71
 +    let cosmic = theme.cosmic();
 +    let bg = cosmic.background(false);
 +    let on: iced::Color = bg.on.into();
-+    let base: iced::Color = bg.base.into();
++    // A touch darker (or lighter, in light mode) than the theme background, so
++    // text stays readable over busy wallpapers while the glass still shows through.
++    let mut base: iced::Color = bg.base.into();
++    let dark = base.r + base.g + base.b < 1.5;
++    let k = if dark { 0.82 } else { 1.0 };
++    base = iced::Color { r: base.r * k, g: base.g * k, b: base.b * k, a: 1.0 };
++    if !dark {
++        base = iced::Color { r: base.r * 0.9 + 0.1, g: base.g * 0.9 + 0.1, b: base.b * 0.9 + 0.1, a: 1.0 };
++    }
 +    let r = cosmic.corner_radii.radius_m[0] + 2.0;
 +    widget::container::Style {
 +        text_color: Some(iced::Color { a: on.a * alpha, ..on }),
 +        icon_color: Some(iced::Color { a: on.a * alpha, ..on }),
 +        background: Some(iced::Color { a: glass_alpha() * alpha, ..base }.into()),
-+        border: iced::Border { radius: r.into(), width: 1.0, color: iced::Color { a: 0.1 * alpha, ..on } },
++        border: iced::Border { radius: r.into(), width: 1.0, color: iced::Color { a: 0.14 * alpha, ..on } },
 +        shadow: if shadow {
 +            iced::Shadow {
 +                color: iced::Color::from_rgba(0.0, 0.0, 0.0, 0.45 * alpha),
@@ -7281,8 +7435,8 @@ index 0000000..481bc71
 +        let on: iced::Color = theme.cosmic().background(false).on.into();
 +        let r = theme.cosmic().corner_radii.radius_s[0] + 4.0;
 +        widget::container::Style {
-+            background: Some(iced::Color { a: 0.05, ..on }.into()),
-+            border: iced::Border { radius: r.into(), width: 1.0, color: iced::Color { a: 0.07, ..on } },
++            background: Some(iced::Color { a: 0.07, ..on }.into()),
++            border: iced::Border { radius: r.into(), width: 1.0, color: iced::Color { a: 0.10, ..on } },
 +            ..Default::default()
 +        }
 +    })
@@ -7684,10 +7838,10 @@ index 0000000..d893a18
 +tracing-subscriber.workspace = true
 diff --git a/wlui-flyout/src/main.rs b/wlui-flyout/src/main.rs
 new file mode 100644
-index 0000000..4cc83ae
+index 0000000..99c4f53
 --- /dev/null
 +++ b/wlui-flyout/src/main.rs
-@@ -0,0 +1,497 @@
+@@ -0,0 +1,524 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows 11 style clock button. Clicking it opens one flyout with Wi-Fi and
@@ -7746,6 +7900,8 @@ index 0000000..4cc83ae
 +    bluetooth: bool,
 +    volume: u8,
 +    muted: bool,
++    /// Game mode: performance power profile and Do not disturb.
++    game: bool,
 +}
 +
 +fn read_status() -> Status {
@@ -7761,7 +7917,9 @@ index 0000000..4cc83ae
 +            ((level * 100.0).round().clamp(0.0, 100.0) as u8, s.contains("MUTED"))
 +        })
 +        .unwrap_or((0, false));
-+    Status { wifi, bluetooth, volume, muted }
++    let game = host(&["sh", "-c", "system76-power profile 2>/dev/null || powerprofilesctl get 2>/dev/null"])
++        .is_some_and(|s| s.to_lowercase().contains("performance"));
++    Status { wifi, bluetooth, volume, muted, game }
 +}
 +
 +/// The host script keeps the brightness in the real home, not the Flatpak state dir.
@@ -7801,6 +7959,7 @@ index 0000000..4cc83ae
 +    Tick,
 +    Status(Option<Status>),
 +    ToggleWifi,
++    ToggleGame,
 +    ToggleBluetooth,
 +    ToggleMute,
 +    SetVolume(u8),
@@ -7909,6 +8068,18 @@ index 0000000..4cc83ae
 +                    host(&["nmcli", "radio", "wifi", if on { "on" } else { "off" }]);
 +                });
 +            }
++            Message::ToggleGame => {
++                self.status.game = !self.status.game;
++                let on = self.status.game;
++                // Notifications stay quiet while you play.
++                let dnd = home().join(".config/cosmic/com.system76.CosmicNotifications/v1");
++                let _ = fs::create_dir_all(&dnd);
++                let _ = fs::write(dnd.join("do_not_disturb"), if on { "true" } else { "false" });
++                std::thread::spawn(move || {
++                    let profile = if on { "performance" } else { "balanced" };
++                    host(&["sh", "-c", &format!("system76-power profile {profile} 2>/dev/null || powerprofilesctl set {profile}")]);
++                });
++            }
 +            Message::ToggleBluetooth => {
 +                self.status.bluetooth = !self.status.bluetooth;
 +                let on = self.status.bluetooth;
@@ -7976,8 +8147,17 @@ index 0000000..4cc83ae
 +            widget::text(self.now.strftime("%H:%M  %d-%m-%Y").to_string()).size(16.0).font(cosmic::font::bold()).into()
 +        } else {
 +            widget::column::with_capacity(2)
-+                .push(widget::text(self.now.strftime("%H:%M").to_string()).size(17.0).font(cosmic::font::bold()))
-+                .push(widget::text(self.now.strftime("%d-%m-%Y").to_string()).size(13.0).font(cosmic::font::bold()))
++                // Like the design: the time, and the day under it ("Tue 8 Dec").
++                .push(widget::text(self.now.strftime("%H:%M").to_string()).size(15.0).font(cosmic::font::semibold()))
++                .push(
++                    widget::text(self.now.strftime("%a %-d %b").to_string())
++                        .size(12.0)
++                        .class(cosmic::theme::Text::Custom(|t| {
++                            let c: cosmic::iced::Color = t.cosmic().background(false).on.into();
++                            cosmic::iced::widget::text::Style { color: Some(cosmic::iced::Color { a: 0.8, ..c }), ..Default::default() }
++                        })),
++                )
++                .spacing(1)
 +                .align_x(Alignment::End)
 +                .into()
 +        };
@@ -8026,6 +8206,7 @@ index 0000000..4cc83ae
 +                Message::ToggleMute,
 +                "sound",
 +            ))
++            .push(tile("input-gaming-symbolic", "Game mode", self.status.game, Message::ToggleGame, "power"))
 +            .spacing(space_xs);
 +
 +        let slider_row = |icon: &'static str, value: u8, on_change: fn(u8) -> Message, on_release: Message| {
@@ -8207,10 +8388,10 @@ index 0000000..e9b9eaa
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-network/src/main.rs b/wlui-network/src/main.rs
 new file mode 100644
-index 0000000..846559f
+index 0000000..bff00be
 --- /dev/null
 +++ b/wlui-network/src/main.rs
-@@ -0,0 +1,860 @@
+@@ -0,0 +1,897 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Wi-Fi and Bluetooth in one tray button. Two tiles switch each radio on and
@@ -8237,6 +8418,7 @@ index 0000000..846559f
 +use wlui_common::{blocking, glass, open_overlay};
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.Network";
++static AUTOSIZE_ID: std::sync::LazyLock<widget::Id> = std::sync::LazyLock::new(|| widget::Id::new("autosize-main"));
 +const WARM: Color = Color::from_rgb(0xf0 as f32 / 255.0, 0xc0 as f32 / 255.0, 0x6a as f32 / 255.0);
 +const HOT: Color = Color::from_rgb(1.0, 0x8a as f32 / 255.0, 0x80 as f32 / 255.0);
 +
@@ -8499,8 +8681,44 @@ index 0000000..846559f
 +        Task::none()
 +    }
 +
++    /// A small pill with the network and Bluetooth icons, like the design.
 +    fn view(&self) -> Element<'_, Message> {
-+        self.core.applet.icon_button(self.tray_icon()).on_press_down(Message::TogglePopup).into()
++        let mut icons = widget::row::with_capacity(2)
++            .push(icon::from_name(self.tray_icon()).size(16).symbolic(true))
++            .spacing(8)
++            .align_y(Alignment::Center);
++        if let Some(b) = &self.state.bluetooth {
++            let bt = if !b.powered {
++                "bluetooth-disabled-symbolic"
++            } else if b.devices.iter().any(|d| d.connected) {
++                "bluetooth-active-symbolic"
++            } else {
++                "bluetooth-symbolic"
++            };
++            icons = icons.push(icon::from_name(bt).size(16).symbolic(true));
++        }
++        let open = self.popup.is_some();
++        widget::autosize::autosize(
++            widget::container(
++                button::custom(icons)
++                    .padding([7, 11])
++                    .class(button_style(move |t, hover| {
++                        let on: Color = t.cosmic().background(false).on.into();
++                        let mut s = button::Style::new();
++                        s.background = Some(Color { a: if open { 0.14 } else if hover { 0.10 } else { 0.05 }, ..on }.into());
++                        s.border_radius = 18.0.into();
++                        s.border_width = 1.0;
++                        s.border_color = Color { a: 0.10, ..on };
++                        s.icon_color = Some(on);
++                        s
++                    }))
++                    .on_press_down(Message::TogglePopup),
++            )
++            .padding([0, 4])
++            .center_y(Length::Fill),
++            AUTOSIZE_ID.clone(),
++        )
++        .into()
 +    }
 +
 +    fn view_window(&self, _id: Id) -> Element<'_, Message> {
@@ -8765,7 +8983,7 @@ index 0000000..846559f
 +
 +fn muted(theme: &cosmic::Theme) -> iced::widget::text::Style {
 +    let c: Color = theme.cosmic().background(false).on.into();
-+    iced::widget::text::Style { color: Some(Color { a: 0.65, ..c }), ..Default::default() }
++    iced::widget::text::Style { color: Some(Color { a: 0.78, ..c }), ..Default::default() }
 +}
 +
 +fn mono_caption<'a>(s: String) -> Element<'a, Message> {
@@ -8821,7 +9039,7 @@ index 0000000..846559f
 +        s.border_width = 1.0;
 +        s.border_color = Color { a: if selected { 0.16 } else { 0.06 }, ..on };
 +        s.text_color = Some(on);
-+        s.icon_color = Some(Color { a: 0.65, ..on });
++        s.icon_color = Some(Color { a: 0.78, ..on });
 +        s
 +    };
 +    theme::Button::Custom {
@@ -8845,9 +9063,9 @@ index 0000000..846559f
 +            let accent_c: Color = c.accent_color().into();
 +            let (bg, fg) = match (filled, accent) {
 +                (true, true) => (accent_c, c.on_accent_color().into()),
-+                (true, false) => (Color { a: 0.08, ..on }, Color { a: 0.65, ..on }),
++                (true, false) => (Color { a: 0.08, ..on }, Color { a: 0.78, ..on }),
 +                (false, true) => (Color { a: 0.08, ..on }, accent_c),
-+                (false, false) => (Color { a: 0.05, ..on }, Color { a: 0.65, ..on }),
++                (false, false) => (Color { a: 0.05, ..on }, Color { a: 0.78, ..on }),
 +            };
 +            widget::container::Style {
 +                background: Some(bg.into()),
@@ -8908,7 +9126,7 @@ index 0000000..846559f
 +        s.background = hover.then(|| Color { a: 0.07, ..on }.into());
 +        s.border_radius = 12.0.into();
 +        s.text_color = Some(on);
-+        s.icon_color = Some(Color { a: 0.55, ..on });
++        s.icon_color = Some(Color { a: 0.66, ..on });
 +        s
 +    };
 +    theme::Button::Custom {
@@ -9067,7 +9285,7 @@ index 0000000..846559f
 +        let mut s = button::Style::new();
 +        s.background = if on { Some(Color { a: 0.14, ..fg }.into()) } else { hover.then(|| Color { a: 0.06, ..fg }.into()) };
 +        s.border_radius = 12.0.into();
-+        s.text_color = Some(if on { fg } else { Color { a: 0.65, ..fg } });
++        s.text_color = Some(if on { fg } else { Color { a: 0.78, ..fg } });
 +        s
 +    })
 +}
@@ -9602,10 +9820,10 @@ index 0000000..ea1891e
 +}
 diff --git a/wlui-nowplaying/src/main.rs b/wlui-nowplaying/src/main.rs
 new file mode 100644
-index 0000000..1185282
+index 0000000..87a6dd9
 --- /dev/null
 +++ b/wlui-nowplaying/src/main.rs
-@@ -0,0 +1,841 @@
+@@ -0,0 +1,842 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Now playing: a song chip on the taskbar that opens a glass music card with
@@ -9943,16 +10161,17 @@ index 0000000..1185282
 +        };
 +        // A pill with the cover, title over artist, and bouncing accent bars while it plays.
 +        let text = widget::column::with_capacity(2)
-+            .push(widget::text(short(&t.title, 24)).size(12).font(cosmic::font::semibold()))
-+            .push(widget::text(short(&t.artist, 24)).size(11).class(theme::Text::Custom(muted)));
++            .push(widget::text(short(&t.title, 28)).size(13).font(cosmic::font::semibold()))
++            .push(widget::text(short(&t.artist, 30)).size(12).class(theme::Text::Custom(muted)))
++            .spacing(1);
 +        let pill = widget::row::with_capacity(3)
-+            .push(self.cover(28.0, 7.0))
++            .push(self.cover(34.0, 8.0))
 +            .push(text)
-+            .push(bars(t.playing, 14.0))
-+            .spacing(10)
++            .push(bars(t.playing, 16.0))
++            .spacing(11)
 +            .align_y(Alignment::Center);
 +        autosize::autosize(
-+            button::custom(widget::container(pill).padding([3, 12, 3, 3]).class(chip(self.popup.is_some())))
++            button::custom(widget::container(pill).padding([3, 14, 3, 3]).class(chip(self.popup.is_some())))
 +                .padding([2, 4])
 +                .on_press_down(Message::TogglePopup)
 +                .class(theme::Button::AppletIcon),
@@ -10241,7 +10460,7 @@ index 0000000..1185282
 +/// Secondary text: the normal text colour, a little faded.
 +fn muted(theme: &cosmic::Theme) -> iced::widget::text::Style {
 +    let mut c: iced::Color = theme.cosmic().background(false).on.into();
-+    c.a = 0.7;
++    c.a = 0.8;
 +    iced::widget::text::Style { color: Some(c), ..Default::default() }
 +}
 +
@@ -10644,10 +10863,10 @@ index 0000000..eda971b
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-settings/src/main.rs b/wlui-settings/src/main.rs
 new file mode 100644
-index 0000000..2732459
+index 0000000..79f1933
 --- /dev/null
 +++ b/wlui-settings/src/main.rs
-@@ -0,0 +1,714 @@
+@@ -0,0 +1,786 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-like UI settings: one window with a page per part of the UI.
@@ -10669,12 +10888,29 @@ index 0000000..2732459
 +use wlui_common::blocking;
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.Settings";
++/// Icons beside the page names, in the order of `PAGES`.
++const NAV_ICONS: [&str; 8] = [
++    "preferences-desktop-appearance-symbolic",
++    "user-desktop-symbolic",
++    "system-search-symbolic",
++    "audio-x-generic-symbolic",
++    "utilities-system-monitor-symbolic",
++    "preferences-desktop-wallpaper-symbolic",
++    "input-keyboard-symbolic",
++    "help-about-symbolic",
++];
++
++/// Width of the control column, so toggles, sliders and menus line up.
++const CONTROL_W: f32 = 260.0;
 +const HOT: Color = Color::from_rgb(1.0, 0x8a as f32 / 255.0, 0x80 as f32 / 255.0);
 +const GRID_SVG: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="black"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5" opacity=".55"/></svg>"#;
 +
 +fn main() -> iced::Result {
 +    tracing_subscriber::fmt::init();
-+    let settings = app::Settings::default().size(Size::new(980.0, 680.0)).transparent(true);
++    let settings = app::Settings::default()
++        .size(Size::new(980.0, 680.0))
++        .transparent(true)
++        .default_font(cosmic::iced::Font::with_name("Geist"));
 +    app::run::<SettingsApp>(settings, ())
 +}
 +
@@ -10780,9 +11016,9 @@ index 0000000..2732459
 +        // See-through window; COSMIC's frosted glass blurs what's behind it.
 +        let c = theme::active().cosmic().clone();
 +        let base: Color = c.background(false).base.into();
-+        let alpha = wlui_common::setting_or("glass-opacity", 90u8).clamp(30, 100) as f32 / 100.0;
++        let alpha = wlui_common::setting_or("glass-opacity", 94u8).clamp(70, 100) as f32 / 100.0;
 +        Some(iced::theme::Style {
-+            background_color: Color { a: alpha.max(0.75), ..base },
++            background_color: Color { a: alpha.max(0.9), ..base },
 +            text_color: c.background(false).on.into(),
 +            icon_color: c.background(false).on.into(),
 +        })
@@ -10930,8 +11166,9 @@ index 0000000..2732459
 +            let current = i == self.page;
 +            nav = nav.push(
 +                button::custom(
-+                    widget::row::with_capacity(2)
-+                        .push(dot(current))
++                    widget::row::with_capacity(3)
++                        .push(accent_bar(current))
++                        .push(icon::from_name(NAV_ICONS[i]).size(16).symbolic(true))
 +                        .push(
 +                            widget::text::body(p.nav)
 +                                .font(if current { cosmic::font::semibold() } else { medium() })
@@ -10964,18 +11201,40 @@ index 0000000..2732459
 +        );
 +        let page = &PAGES[self.page];
 +        let mut content = widget::column::with_capacity(page.groups.len() + 2).spacing(22).padding([24, 32, 32, 32]);
++        // The page's header card: its icon on an accent tile, title and what it covers.
 +        content = content.push(
-+            widget::column::with_capacity(3)
-+                .push(widget::text(page.title).size(22).font(cosmic::font::bold()))
-+                .push(widget::text::body(page.sub).class(theme::Text::Custom(muted)))
-+                .push(
-+                    widget::container(
-+                        widget::text::caption("Settings with › have advanced options. Right-click any setting to reset it or copy its config key.")
-+                            .class(theme::Text::Custom(faint)),
++            widget::container(
++                widget::row::with_capacity(2)
++                    .push(
++                        widget::container(icon::from_name(NAV_ICONS[self.page]).size(22).symbolic(true))
++                            .center_x(Length::Fixed(48.0))
++                            .center_y(Length::Fixed(48.0))
++                            .class(theme::Container::custom(|t| {
++                                let accent: Color = t.cosmic().accent_color().into();
++                                widget::container::Style {
++                                    background: Some(Color { a: 0.16, ..accent }.into()),
++                                    icon_color: Some(accent),
++                                    border: iced::Border { radius: 14.0.into(), ..Default::default() },
++                                    ..Default::default()
++                                }
++                            })),
 +                    )
-+                    .padding([6, 0, 0, 0]),
-+                )
-+                .spacing(4),
++                    .push(
++                        widget::column::with_capacity(3)
++                            .push(widget::text(page.title).size(22).font(cosmic::font::bold()))
++                            .push(widget::text::body(page.sub).class(theme::Text::Custom(muted)))
++                            .push(
++                                widget::text::caption("› opens more options · right-click a setting to reset it or copy its config key")
++                                    .class(theme::Text::Custom(faint)),
++                            )
++                            .spacing(4),
++                    )
++                    .spacing(18)
++                    .align_y(Alignment::Center),
++            )
++            .padding([18, 20])
++            .width(Length::Fill)
++            .class(surface(0.05, 0.08, 16.0)),
 +        );
 +        if let Some(e) = &self.error {
 +            content = content.push(widget::text::body(e.clone()).class(theme::Text::Color(HOT)));
@@ -11016,18 +11275,20 @@ index 0000000..2732459
 +                    .spacing(3)
 +                    .width(Length::Fill),
 +            )
-+            .push(self.control(r, false))
++            .push(widget::container(self.control(r, false)).width(Length::Fixed(CONTROL_W)).align_x(Alignment::End))
 +            .spacing(16)
 +            .align_y(Alignment::Center);
-+        if !r.adv.is_empty() {
-+            line = line.push(
-+                button::custom(icon::from_name(if open { "go-down-symbolic" } else { "go-next-symbolic" }).size(14).symbolic(true))
-+                    .padding(8)
-+                    .class(round_ghost())
-+                    .on_press(Message::Adv(r.id)),
-+            );
-+        }
-+        let line = widget::container(line).padding([10, 16]).width(Length::Fill).class(if menu {
++        // The › slot is always there, so every control lines up.
++        line = line.push(if r.adv.is_empty() {
++            Element::from(widget::Space::new().width(Length::Fixed(30.0)))
++        } else {
++            button::custom(icon::from_name(if open { "go-down-symbolic" } else { "go-next-symbolic" }).size(14).symbolic(true))
++                .padding(8)
++                .class(round_ghost())
++                .on_press(Message::Adv(r.id))
++                .into()
++        });
++        let line = widget::container(line).padding([12, 16]).width(Length::Fill).class(if menu {
 +            surface(0.05, 0.0, 12.0)
 +        } else {
 +            surface(0.0, 0.0, 12.0)
@@ -11126,8 +11387,22 @@ index 0000000..2732459
 +                if options.len() == 1 {
 +                    return value_chip(labels[0].to_string(), small);
 +                }
++                // Up to three short choices: a segmented switch; more: a dropdown.
++                if options.len() <= 3 && labels.iter().map(|l| l.len()).sum::<usize>() <= 26 {
++                    let mut seg = widget::row::with_capacity(options.len()).spacing(2);
++                    for (v, label) in options.iter() {
++                        let on = *v == value;
++                        seg = seg.push(
++                            button::custom(widget::text::caption(*label).font(if on { cosmic::font::semibold() } else { medium() }))
++                                .padding([6, 12])
++                                .class(segment_button(on))
++                                .on_press(Message::Set(id, v.to_string())),
++                        );
++                    }
++                    return widget::container(seg).padding(3).class(surface(0.06, 0.10, 16.0)).into();
++                }
 +                widget::container(widget::dropdown(labels, selected, move |i| Message::Set(id, options[i].0.to_string())))
-+                    .width(Length::Shrink)
++                    .width(Length::Fixed(200.0))
 +                    .into()
 +            }
 +            Kind::Font => {
@@ -11217,7 +11492,7 @@ index 0000000..2732459
 +}
 +
 +fn muted(t: &cosmic::Theme) -> iced::widget::text::Style {
-+    iced::widget::text::Style { color: Some(Color { a: 0.68, ..on(t) }), ..Default::default() }
++    iced::widget::text::Style { color: Some(Color { a: 0.78, ..on(t) }), ..Default::default() }
 +}
 +
 +fn soft(t: &cosmic::Theme) -> iced::widget::text::Style {
@@ -11225,7 +11500,7 @@ index 0000000..2732459
 +}
 +
 +fn faint(t: &cosmic::Theme) -> iced::widget::text::Style {
-+    iced::widget::text::Style { color: Some(Color { a: 0.55, ..on(t) }), ..Default::default() }
++    iced::widget::text::Style { color: Some(Color { a: 0.66, ..on(t) }), ..Default::default() }
 +}
 +
 +fn surface(fill: f32, border: f32, radius: f32) -> theme::Container<'static> {
@@ -11247,16 +11522,6 @@ index 0000000..2732459
 +
 +fn hairline<'a>() -> Element<'a, Message> {
 +    widget::container(widget::Space::new().width(Length::Fill).height(Length::Fixed(1.0))).class(surface(0.06, 0.0, 0.0)).into()
-+}
-+
-+fn dot<'a>(current: bool) -> Element<'a, Message> {
-+    widget::container(widget::Space::new().width(Length::Fixed(6.0)).height(Length::Fixed(6.0)))
-+        .class(theme::Container::custom(move |t| widget::container::Style {
-+            background: Some(if current { t.cosmic().accent_color().into() } else { Color { a: 0.18, ..on(t) } }.into()),
-+            border: iced::Border { radius: 3.0.into(), ..Default::default() },
-+            ..Default::default()
-+        }))
-+        .into()
 +}
 +
 +fn value_chip<'a>(text: String, small: bool) -> Element<'a, Message> {
@@ -11362,9 +11627,35 @@ index 0000000..2732459
 +        .on_press(msg)
 +        .into()
 +}
++
++fn segment_button(on: bool) -> theme::Button {
++    style_fn(move |t, hover| {
++        let accent: Color = t.cosmic().accent_color().into();
++        let mut s = button::Style::new();
++        s.background = if on { Some(Color { a: 0.22, ..accent }.into()) } else { hover.then(|| Color { a: 0.07, ..on_c(t) }.into()) };
++        s.border_radius = 13.0.into();
++        s.text_color = Some(if on { on_c(t) } else { Color { a: 0.78, ..on_c(t) } });
++        s
++    })
++}
++
++fn on_c(t: &cosmic::Theme) -> Color {
++    t.cosmic().background(false).on.into()
++}
++
++/// A short accent bar marking the current page.
++fn accent_bar<'a>(on: bool) -> Element<'a, Message> {
++    widget::container(widget::Space::new().width(Length::Fixed(3.0)).height(Length::Fixed(16.0)))
++        .class(theme::Container::custom(move |t| widget::container::Style {
++            background: on.then(|| Color::from(t.cosmic().accent_color()).into()),
++            border: iced::Border { radius: 2.0.into(), ..Default::default() },
++            ..Default::default()
++        }))
++        .into()
++}
 diff --git a/wlui-settings/src/pages.rs b/wlui-settings/src/pages.rs
 new file mode 100644
-index 0000000..833b098
+index 0000000..1d8bd55
 --- /dev/null
 +++ b/wlui-settings/src/pages.rs
 @@ -0,0 +1,330 @@
@@ -11455,9 +11746,9 @@ index 0000000..833b098
 +                    )]),
 +                    row(
 +                        "glass-opacity",
-+                        "Glass transparency",
-+                        "How solid the Windows-like UI panels are",
-+                        Kind::Slider { min: 30, max: 100, step: 5, unit: "%" },
++                        "Glass opacity",
++                        "How solid the Windows-like UI panels are (higher reads easier)",
++                        Kind::Slider { min: 70, max: 100, step: 2, unit: "%" },
 +                    ),
 +                    row(
 +                        "corners",
@@ -11700,7 +11991,7 @@ index 0000000..833b098
 +}
 diff --git a/wlui-settings/src/store.rs b/wlui-settings/src/store.rs
 new file mode 100644
-index 0000000..61a3ce8
+index 0000000..66d25cc
 --- /dev/null
 +++ b/wlui-settings/src/store.rs
 @@ -0,0 +1,492 @@
@@ -11734,7 +12025,7 @@ index 0000000..61a3ce8
 +        "accent" | "accent-custom" => "#7dd3c0",
 +        "frosted" => "true",
 +        "blur" => "Medium",
-+        "glass-opacity" => "90",
++        "glass-opacity" => "94",
 +        "corners" => "Round",
 +        "tint-mode" => "wallpaper",
 +        "tint-color" => "#e8a283",
@@ -12068,7 +12359,7 @@ index 0000000..61a3ce8
 +}
 +
 +/// Order of the tray applets, as install.sh writes them.
-+const TRAY_ORDER: &[&str] = &["NowPlaying", "StatusHub", "Keyboard", "SystemMonitor", "Network"];
++const TRAY_ORDER: &[&str] = &["NowPlaying", "Tray", "Keyboard", "SystemMonitor", "Network"];
 +
 +fn show_applet(name: &str, on: bool) -> Result<(), String> {
 +    let id = format!("{APP}.{name}");
@@ -12218,10 +12509,10 @@ index 0000000..bc6be2e
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-software/src/main.rs b/wlui-software/src/main.rs
 new file mode 100644
-index 0000000..22aaabc
+index 0000000..cb6d023
 --- /dev/null
 +++ b/wlui-software/src/main.rs
-@@ -0,0 +1,1367 @@
+@@ -0,0 +1,1563 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Software: every installed app in one list, whichever way it was installed
@@ -12240,7 +12531,7 @@ index 0000000..22aaabc
 +    theme,
 +    widget::{self, button, icon},
 +};
-+use sources::{App, Category, Installed, Pending, Source, Updates, format_size};
++use sources::{App, Category, Found, Installed, Pending, Source, Updates, format_size};
 +use std::{
 +    collections::{HashMap, HashSet},
 +    time::{Duration, Instant},
@@ -12259,7 +12550,10 @@ index 0000000..22aaabc
 +
 +fn main() -> iced::Result {
 +    tracing_subscriber::fmt::init();
-+    let settings = app::Settings::default().size(Size::new(1040.0, 700.0)).transparent(true);
++    let settings = app::Settings::default()
++        .size(Size::new(1040.0, 700.0))
++        .transparent(true)
++        .default_font(cosmic::iced::Font::with_name("Geist"));
 +    app::run::<Software>(settings, ())
 +}
 +
@@ -12280,6 +12574,7 @@ index 0000000..22aaabc
 +
 +#[derive(Debug, Clone, Copy, PartialEq)]
 +enum Tab {
++    Get,
 +    Updates,
 +    Installed,
 +    Storage,
@@ -12301,6 +12596,8 @@ index 0000000..22aaabc
 +    Keep(Pending, bool),
 +    CleanRuntimes,
 +    CleanApt,
++    Install(Found),
++    InstallFile(String),
 +}
 +
 +impl Admin {
@@ -12311,6 +12608,8 @@ index 0000000..22aaabc
 +            Admin::Keep(p, _) => format!("Changing how {} updates needs your password.", p.name),
 +            Admin::CleanRuntimes => "Removing system runtimes needs your password.".into(),
 +            Admin::CleanApt => "Deleting downloaded packages needs your password.".into(),
++            Admin::Install(f) => format!("Installing {} needs your password.", f.name),
++            Admin::InstallFile(_) => "Installing this package needs your password.".into(),
 +        }
 +    }
 +}
@@ -12348,6 +12647,12 @@ index 0000000..22aaabc
 +    auto: bool,
 +    error: Option<String>,
 +    notice: Option<(String, Instant)>,
++    /// Get apps: what you searched, what came back, what is installing.
++    get_query: String,
++    found: Option<Vec<Found>>,
++    searching: bool,
++    installing: Option<String>,
++    file_path: String,
 +}
 +
 +#[derive(Debug, Clone)]
@@ -12384,6 +12689,13 @@ index 0000000..22aaabc
 +    AutoState(bool),
 +    AutoDone(Result<(), String>),
 +    Closing,
++    GetQuery(String),
++    GetSearch,
++    Found(Vec<Found>),
++    Install(usize),
++    FilePath(String),
++    InstallFile,
++    InstallDone(Result<(), String>),
 +}
 +
 +impl Software {
@@ -12422,6 +12734,18 @@ index 0000000..22aaabc
 +                self.busy = Some("runtimes");
 +                cosmic::Task::perform(blocking(move || sources::clean_runtimes(&unused, password.as_deref())), |r| {
 +                    cosmic::Action::App(Message::Cleaned(r.unwrap_or_else(|| Err("Failed".into()))))
++                })
++            }
++            Admin::Install(f) => {
++                self.installing = Some(f.id.clone());
++                cosmic::Task::perform(blocking(move || sources::install(&f, password.as_deref())), |r| {
++                    cosmic::Action::App(Message::InstallDone(r.unwrap_or_else(|| Err("Failed".into()))))
++                })
++            }
++            Admin::InstallFile(path) => {
++                self.installing = Some(path.clone());
++                cosmic::Task::perform(blocking(move || sources::install_file(&path, password.as_deref())), |r| {
++                    cosmic::Action::App(Message::InstallDone(r.unwrap_or_else(|| Err("Failed".into()))))
 +                })
 +            }
 +            Admin::CleanApt => {
@@ -12518,6 +12842,11 @@ index 0000000..22aaabc
 +            auto: false,
 +            error: None,
 +            notice: None,
++            get_query: String::new(),
++            found: None,
++            searching: false,
++            installing: None,
++            file_path: String::new(),
 +        };
 +        let tasks = cosmic::Task::batch([
 +            app.load(),
@@ -12534,9 +12863,9 @@ index 0000000..22aaabc
 +    fn style(&self) -> Option<iced::theme::Style> {
 +        let c = theme::active().cosmic().clone();
 +        let base: Color = c.background(false).base.into();
-+        let alpha = wlui_common::setting_or("glass-opacity", 90u8).clamp(30, 100) as f32 / 100.0;
++        let alpha = wlui_common::setting_or("glass-opacity", 94u8).clamp(70, 100) as f32 / 100.0;
 +        Some(iced::theme::Style {
-+            background_color: Color { a: alpha.max(0.75), ..base },
++            background_color: Color { a: alpha.max(0.9), ..base },
 +            text_color: c.background(false).on.into(),
 +            icon_color: c.background(false).on.into(),
 +        })
@@ -12723,6 +13052,58 @@ index 0000000..22aaabc
 +                    self.error = Some(e);
 +                }
 +            }
++            Message::GetQuery(q) => self.get_query = q,
++            Message::GetSearch => {
++                let q = self.get_query.clone();
++                if q.trim().is_empty() {
++                    return cosmic::Task::none();
++                }
++                self.searching = true;
++                return cosmic::Task::perform(blocking(move || sources::search(&q)), |r| {
++                    cosmic::Action::App(Message::Found(r.unwrap_or_default()))
++                });
++            }
++            Message::Found(f) => {
++                self.searching = false;
++                self.found = Some(f);
++            }
++            Message::Install(i) => {
++                if let Some(f) = self.found.as_ref().and_then(|f| f.get(i)).cloned() {
++                    self.error = None;
++                    return self.run_admin(Admin::Install(f), None);
++                }
++            }
++            Message::FilePath(p) => self.file_path = p,
++            Message::InstallFile => {
++                let path = self.file_path.trim().to_string();
++                if !path.is_empty() {
++                    self.error = None;
++                    return self.run_admin(Admin::InstallFile(path), None);
++                }
++            }
++            Message::InstallDone(r) => {
++                let action = match (&self.installing, &self.found) {
++                    (Some(id), Some(found)) if found.iter().any(|f| &f.id == id) => {
++                        found.iter().find(|f| &f.id == id).cloned().map(Admin::Install)
++                    }
++                    (Some(path), _) => Some(Admin::InstallFile(path.clone())),
++                    _ => None,
++                };
++                if let Some(a) = action
++                    && self.wrong_password(&r, a)
++                {
++                    return cosmic::Task::none();
++                }
++                let what = self.installing.take().unwrap_or_default();
++                match r {
++                    Ok(()) => {
++                        self.notify(format!("Installed {}", what.rsplit('/').next().unwrap_or(&what)));
++                        self.file_path.clear();
++                    }
++                    Err(e) => self.error = Some(format!("Couldn't install it: {e}")),
++                }
++                return self.load();
++            }
 +            Message::Closing => {
 +                // Don't lose a removal that is still waiting for Undo.
 +                if let Some((app, data, _)) = self.pending.take() {
@@ -12746,6 +13127,7 @@ index 0000000..22aaabc
 +            Tab::Installed => self.installed_view(),
 +            Tab::Updates => self.updates_view(),
 +            Tab::Storage => self.storage_view(),
++            Tab::Get => self.get_view(),
 +        };
 +        let mut col = widget::column::with_capacity(4).push(self.tabs());
 +        if let Some(action) = &self.auth {
@@ -12801,7 +13183,8 @@ index 0000000..22aaabc
 +        };
 +        widget::container(
 +            widget::container(
-+                widget::row::with_capacity(3)
++                widget::row::with_capacity(4)
++                    .push(tab(Tab::Get, "Get apps", Some("+".into()), false))
 +                    .push(tab(Tab::Updates, "Updates", n_updates.map(|n| n.to_string()), n_updates.is_some_and(|n| n > 0)))
 +                    .push(tab(Tab::Installed, "Installed", n_apps.map(|n| n.to_string()), false))
 +                    .push(tab(Tab::Storage, "Storage", used, false))
@@ -13011,6 +13394,110 @@ index 0000000..22aaabc
 +            );
 +        }
 +        col.into()
++    }
++
++    /// Find apps in Flathub, the Snap Store and Ubuntu's archive, or install a
++    /// downloaded file.
++    fn get_view(&self) -> Element<'_, Message> {
++        let installed: Vec<&str> = self.installed.iter().flat_map(|i| &i.apps).map(|a| a.id.as_str()).collect();
++        let search = widget::row::with_capacity(2)
++            .push(
++                widget::search_input("Search Flathub, the Snap Store and Ubuntu", self.get_query.as_str())
++                    .on_input(Message::GetQuery)
++                    .on_submit(|_| Message::GetSearch)
++                    .on_clear(Message::GetQuery(String::new()))
++                    .width(Length::Fill),
++            )
++            .push(button::custom(widget::text::body(if self.searching { "Searching…" } else { "Search" }).font(cosmic::font::bold())).padding([9, 20]).class(accent_fill()).on_press(Message::GetSearch))
++            .spacing(10)
++            .align_y(Alignment::Center);
++
++        let file = widget::container(
++            widget::column::with_capacity(2)
++                .push(widget::text::body("Install from a file").font(cosmic::font::semibold()))
++                .push(widget::text::caption("A .deb, .flatpak, .flatpakref or .AppImage you downloaded. AppImages move to ~/Applications and get a launcher.").class(theme::Text::Custom(muted)))
++                .push(
++                    widget::row::with_capacity(2)
++                        .push(widget::text_input("~/Downloads/app.deb", self.file_path.as_str()).on_input(Message::FilePath).on_submit(|_| Message::InstallFile).font(cosmic::font::mono()).width(Length::Fill))
++                        .push(outline_button(if self.installing.as_deref() == Some(self.file_path.trim()) && !self.file_path.is_empty() { "Installing…" } else { "Install" }, true, Some(Message::InstallFile)))
++                        .spacing(10)
++                        .align_y(Alignment::Center),
++                )
++                .spacing(8),
++        )
++        .padding([14, 16])
++        .class(surface(0.04, 0.07, 14.0));
++
++        let mut col = widget::column::with_capacity(6).spacing(16).padding([16, 24, 22, 24]).push(search);
++        if let Some(e) = &self.error {
++            col = col.push(widget::text::body(e.clone()).class(theme::Text::Color(HOT)));
++        }
++        match &self.found {
++            None => {
++                col = col.push(
++                    widget::container(
++                        widget::column::with_capacity(2)
++                            .push(widget::text::body("One search, every store").font(cosmic::font::semibold()))
++                            .push(widget::text::caption("Flathub apps install for you only and need no password; Snap and Ubuntu packages ask for it here.").class(theme::Text::Custom(muted)))
++                            .spacing(4),
++                    )
++                    .padding([14, 16])
++                    .width(Length::Fill)
++                    .class(surface(0.03, 0.07, 14.0)),
++                );
++            }
++            Some(list) if list.is_empty() => col = col.push(widget::text::body("Nothing found").class(theme::Text::Custom(muted))),
++            Some(list) => {
++                let mut card = widget::column::with_capacity(list.len() * 2);
++                for (i, f) in list.iter().enumerate() {
++                    if i > 0 {
++                        card = card.push(hairline());
++                    }
++                    let have = installed.contains(&f.id.as_str());
++                    let busy = self.installing.as_deref() == Some(f.id.as_str());
++                    let action: Element<'_, Message> = if have {
++                        widget::text(String::from("Installed")).size(12).font(cosmic::font::semibold()).class(theme::Text::Custom(faint)).into()
++                    } else {
++                        outline_button(if busy { "Installing…" } else { "Install" }, true, (!busy && self.installing.is_none()).then_some(Message::Install(i)))
++                    };
++                    let color = source_color(Some(f.source));
++                    let label = match f.source {
++                        Source::Flatpak => "Flathub",
++                        Source::Snap => "Snap",
++                        _ => "apt",
++                    };
++                    card = card.push(
++                        widget::row::with_capacity(5)
++                            .push(app_icon(&f.icon, &f.name, 34.0))
++                            .push(
++                                widget::column::with_capacity(2)
++                                    .push(
++                                        widget::row::with_capacity(2)
++                                            .push(widget::text::body(f.name.clone()).font(cosmic::font::semibold()))
++                                            .push(
++                                                widget::container(widget::text(label).size(10).font(cosmic::font::semibold()).class(theme::Text::Color(color)))
++                                                    .padding([2, 8])
++                                                    .class(fill(Color { a: 0.14, ..color }, 10.0)),
++                                            )
++                                            .spacing(10)
++                                            .align_y(Alignment::Center),
++                                    )
++                                    .push(widget::text::caption(f.summary.clone()).class(theme::Text::Custom(muted)))
++                                    .spacing(3)
++                                    .width(Length::Fill),
++                            )
++                            .push(widget::text(f.version.clone()).size(11).font(cosmic::font::mono()).width(Length::Fixed(110.0)).class(theme::Text::Custom(faint)))
++                            .push(widget::container(action).width(Length::Fixed(110.0)).align_x(Alignment::End))
++                            .spacing(14)
++                            .padding([10, 16])
++                            .align_y(Alignment::Center),
++                    );
++                }
++                col = col.push(widget::container(card).class(surface(0.03, 0.07, 14.0)));
++            }
++        }
++        col = col.push(file);
++        widget::scrollable(widget::container(col).padding([0, 8, 0, 0])).height(Length::Fill).into()
 +    }
 +
 +    /// What takes the most space, where it is, and what can be cleaned up.
@@ -13273,7 +13760,7 @@ index 0000000..22aaabc
 +        }
 +
 +        let state = |p: &Pending, on: bool| -> (String, Color) {
-+            let fg = Color { a: 0.68, ..on_color() };
++            let fg = Color { a: 0.78, ..on_color() };
 +            match &self.state {
 +                UpdateState::Running if on => ("Updating…".into(), fg),
 +                UpdateState::Done(Ok(())) if on && p.restart => ("Restart to finish".into(), WARM),
@@ -13388,7 +13875,7 @@ index 0000000..22aaabc
 +}
 +
 +fn muted(t: &cosmic::Theme) -> iced::widget::text::Style {
-+    iced::widget::text::Style { color: Some(Color { a: 0.68, ..on(t) }), ..Default::default() }
++    iced::widget::text::Style { color: Some(Color { a: 0.78, ..on(t) }), ..Default::default() }
 +}
 +
 +fn soft(t: &cosmic::Theme) -> iced::widget::text::Style {
@@ -13396,7 +13883,7 @@ index 0000000..22aaabc
 +}
 +
 +fn faint(t: &cosmic::Theme) -> iced::widget::text::Style {
-+    iced::widget::text::Style { color: Some(Color { a: 0.55, ..on(t) }), ..Default::default() }
++    iced::widget::text::Style { color: Some(Color { a: 0.66, ..on(t) }), ..Default::default() }
 +}
 +
 +fn centered<'a>(text: &'static str) -> Element<'a, Message> {
@@ -13591,10 +14078,10 @@ index 0000000..22aaabc
 +}
 diff --git a/wlui-software/src/sources.rs b/wlui-software/src/sources.rs
 new file mode 100644
-index 0000000..fe03234
+index 0000000..59a16a7
 --- /dev/null
 +++ b/wlui-software/src/sources.rs
-@@ -0,0 +1,929 @@
+@@ -0,0 +1,1052 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Installed apps and available updates from every place software comes
@@ -14524,6 +15011,129 @@ index 0000000..fe03234
 +        assert_eq!(category(Kind::Flatpak, "com.discordapp.Discord"), Category::Apps);
 +    }
 +}
++
++// ------------------------------------------------------------------ getting apps
++
++/// An app found in Flathub, the Ubuntu archive or the Snap Store.
++#[derive(Debug, Clone, PartialEq)]
++pub struct Found {
++    pub source: Source,
++    pub id: String,
++    pub name: String,
++    pub summary: String,
++    pub version: String,
++    /// Flatpak remote to install from.
++    pub remote: String,
++    /// Icon path, looked up once.
++    pub icon: String,
++}
++
++/// Search every source at once, Flathub first (sandboxed, no password).
++pub fn search(q: &str) -> Vec<Found> {
++    let q = q.trim();
++    if q.is_empty() {
++        return Vec::new();
++    }
++    let mut out = Vec::new();
++    let flat = host(&["flatpak", "search", "--columns=name,description,application,version,remotes", q]).unwrap_or_default();
++    for l in flat.lines().take(25) {
++        let f: Vec<&str> = l.split('\t').collect();
++        let [name, desc, id, version, remotes, ..] = f.as_slice() else { continue };
++        if id.is_empty() || id.contains("No matches") {
++            continue;
++        }
++        out.push(Found {
++            source: Source::Flatpak,
++            id: id.to_string(),
++            name: name.to_string(),
++            summary: desc.to_string(),
++            version: version.to_string(),
++            remote: remotes.split(',').next().unwrap_or("flathub").to_string(),
++            icon: String::new(),
++        });
++    }
++    if let Some(snaps) = host(&["snap", "find", q]) {
++        for l in snaps.lines().skip(1).take(10) {
++            let f: Vec<&str> = l.split_whitespace().collect();
++            let [name, version, _publisher, _notes, summary @ ..] = f.as_slice() else { continue };
++            out.push(Found {
++                source: Source::Snap,
++                id: name.to_string(),
++                name: name.to_string(),
++                summary: summary.join(" "),
++                version: version.to_string(),
++                remote: String::new(),
++                icon: String::new(),
++            });
++        }
++    }
++    // Only packages that ship an app launcher are worth showing from apt;
++    // checking that needs the package contents, so keep to name matches.
++    let apt = host(&["apt-cache", "search", "--names-only", q]).unwrap_or_default();
++    for l in apt.lines().take(12) {
++        let Some((pkg, desc)) = l.split_once(" - ") else { continue };
++        if pkg.ends_with("-dev") || pkg.ends_with("-dbg") || pkg.starts_with("lib") || pkg.ends_with("-doc") {
++            continue;
++        }
++        out.push(Found {
++            source: Source::Apt,
++            id: pkg.to_string(),
++            name: pkg.to_string(),
++            summary: desc.to_string(),
++            version: String::new(),
++            remote: String::new(),
++            icon: String::new(),
++        });
++    }
++    for f in &mut out {
++        f.icon = icon_path(&f.id);
++    }
++    out
++}
++
++/// Install a search result. Flatpaks go to your user installation.
++pub fn install(f: &Found, password: Option<&str>) -> Result<(), String> {
++    match f.source {
++        Source::Flatpak => run(&["flatpak", "install", "--user", "-y", "--noninteractive", &f.remote, &f.id]),
++        Source::Snap => admin(&["snap", "install", &f.id], password),
++        Source::Apt => admin(&["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", &f.id], password),
++        Source::AppImage | Source::Local => Err("Use Install from file".into()),
++    }
++}
++
++/// Install a downloaded file: a .deb, a .flatpak or .flatpakref, or an
++/// AppImage (moved to ~/Applications with a launcher in your app list).
++pub fn install_file(path: &str, password: Option<&str>) -> Result<(), String> {
++    let path = path.trim().trim_matches(['"', '\'']).replacen('~', &home().to_string_lossy(), 1);
++    let path = path.strip_prefix("file://").unwrap_or(&path).to_string();
++    let lower = path.to_lowercase();
++    if lower.ends_with(".deb") {
++        return admin(&["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", &path], password);
++    }
++    if lower.ends_with(".flatpak") || lower.ends_with(".flatpakref") {
++        return run(&["flatpak", "install", "--user", "-y", "--noninteractive", &path]);
++    }
++    if lower.ends_with(".appimage") {
++        let name = Path::new(&path).file_name().map(|n| n.to_string_lossy().to_string()).ok_or("Not a file")?;
++        let pretty = name[..name.len() - ".appimage".len()].split(['-', '_']).next().unwrap_or(&name).to_string();
++        let script = format!(
++            r#"set -e; d="$HOME/Applications"; mkdir -p "$d" "$HOME/.local/share/applications"
++src="$1"; dest="$d/$(basename "$src")"
++[ "$src" = "$dest" ] || mv "$src" "$dest"
++chmod +x "$dest"
++cat > "$HOME/.local/share/applications/appimage-{pretty}.desktop" <<EOF2
++[Desktop Entry]
++Type=Application
++Name={pretty}
++Exec="$dest"
++Icon=application-x-executable
++Categories=Utility;
++EOF2"#
++        );
++        return run(&["sh", "-c", &script, "sh", &path]);
++    }
++    Err("Pick a .deb, .flatpak, .flatpakref or .AppImage file".into())
++}
 diff --git a/wlui-sysmon/Cargo.toml b/wlui-sysmon/Cargo.toml
 new file mode 100644
 index 0000000..4e190ee
@@ -14631,7 +15241,7 @@ index 0000000..c1ffa6e
 +}
 diff --git a/wlui-sysmon/src/main.rs b/wlui-sysmon/src/main.rs
 new file mode 100644
-index 0000000..e8f6b4c
+index 0000000..53b7ff4
 --- /dev/null
 +++ b/wlui-sysmon/src/main.rs
 @@ -0,0 +1,890 @@
@@ -15415,7 +16025,7 @@ index 0000000..e8f6b4c
 +
 +fn muted(theme: &cosmic::Theme) -> iced::widget::text::Style {
 +    let c: Color = theme.cosmic().background(false).on.into();
-+    iced::widget::text::Style { color: Some(Color { a: 0.65, ..c }), ..Default::default() }
++    iced::widget::text::Style { color: Some(Color { a: 0.78, ..c }), ..Default::default() }
 +}
 +
 +fn fill(color: Color, radius: f32) -> theme::Container<'static> {
