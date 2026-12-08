@@ -61,6 +61,12 @@ modules:
     build-options:
       env:
         CARGO_HOME: /run/build/cosmic-applets/cargo
+        # 13 binaries each link all of libcosmic: link-time optimisation made
+        # every link take minutes. Without it (and with parallel codegen) the
+        # applets build several times faster and are just as quick to use.
+        CARGO_PROFILE_RELEASE_LTO: "false"
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+        CARGO_PROFILE_RELEASE_INCREMENTAL: "false"
     sources:
       - type: git
         url: https://github.com/pop-os/cosmic-applets.git
