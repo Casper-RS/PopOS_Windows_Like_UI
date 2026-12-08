@@ -1675,7 +1675,7 @@ index b07cc15..2ed9189 100644
  i18n-embed.workspace = true
  libcosmic.workspace = true
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
-index c75d3e0..d39e5b1 100644
+index c75d3e0..0cb0281 100644
 --- a/cosmic-applet-power/src/lib.rs
 +++ b/cosmic-applet-power/src/lib.rs
 @@ -1,10 +1,11 @@
@@ -1740,7 +1740,7 @@ index c75d3e0..d39e5b1 100644
      token_tx: Option<calloop::channel::Sender<TokenRequest>>,
      subsurface_id: window::Id,
  }
-@@ -74,6 +101,24 @@ impl PowerAction {
+@@ -74,15 +101,46 @@ impl PowerAction {
      }
  }
  
@@ -1765,7 +1765,11 @@ index c75d3e0..d39e5b1 100644
  #[derive(Debug, Clone)]
  enum Message {
      Action(PowerAction),
-@@ -83,6 +128,17 @@ enum Message {
+     TogglePopup,
+     OpenSettings,
++    /// Windows-like UI's own settings app.
++    OpenUiSettings,
+     Zbus(Result<(), zbus::Error>),
      Closed(window::Id),
      Token(TokenUpdate),
      Surface(surface::Action<Message>),
@@ -1783,7 +1787,7 @@ index c75d3e0..d39e5b1 100644
  }
  
  impl cosmic::Application for Power {
-@@ -107,6 +163,19 @@ impl cosmic::Application for Power {
+@@ -107,6 +165,19 @@ impl cosmic::Application for Power {
                  subsurface_id: window::Id::unique(),
                  token_tx: None,
                  popup: Option::default(),
@@ -1803,7 +1807,7 @@ index c75d3e0..d39e5b1 100644
              },
              Task::none(),
          )
-@@ -120,27 +189,40 @@ impl cosmic::Application for Power {
+@@ -120,29 +191,46 @@ impl cosmic::Application for Power {
          match message {
              Message::TogglePopup => {
                  if let Some(p) = self.popup.take() {
@@ -1848,8 +1852,14 @@ index c75d3e0..d39e5b1 100644
 +                    return Task::batch([open, cosmic::widget::text_input::focus(SEARCH_ID.clone())]);
                  }
              }
++            Message::OpenUiSettings => {
++                let _ = std::process::Command::new("wlui-settings").spawn();
++                return self.update(Message::TogglePopup);
++            }
              Message::OpenSettings => {
-@@ -183,8 +265,94 @@ impl cosmic::Application for Power {
+                 let exec = "cosmic-settings".to_string();
+                 if let Some(tx) = self.token_tx.as_ref() {
+@@ -183,8 +271,94 @@ impl cosmic::Application for Power {
              Message::Closed(id) => {
                  if self.popup == Some(id) {
                      self.popup = None;
@@ -1857,8 +1867,8 @@ index c75d3e0..d39e5b1 100644
 +                }
 +                if self.power_submenu == Some(id) {
 +                    self.power_submenu = None;
-                 }
-             }
++                }
++            }
 +            Message::OpenSubmenu(kind) => {
 +                // Switching from the other submenu closes that one first.
 +                let close = if self.power_submenu.is_some() {
@@ -1913,8 +1923,8 @@ index c75d3e0..d39e5b1 100644
 +            Message::LaunchFirst => {
 +                if let Some(&i) = self.filtered().first() {
 +                    return self.update(Message::Launch(i));
-+                }
-+            }
+                 }
+             }
 +            Message::TogglePin(i) => {
 +                if let Some(app) = self.apps.get(i) {
 +                    start::toggle_pin(&app.id);
@@ -1944,7 +1954,7 @@ index c75d3e0..d39e5b1 100644
              Message::Token(u) => match u {
                  TokenUpdate::Init(tx) => {
                      self.token_tx = Some(tx);
-@@ -209,6 +377,26 @@ impl cosmic::Application for Power {
+@@ -209,6 +383,26 @@ impl cosmic::Application for Power {
      }
  
      fn view(&self) -> Element<'_, Message> {
@@ -1971,7 +1981,7 @@ index c75d3e0..d39e5b1 100644
          self.core
              .applet
              .icon_button(&self.icon_name)
-@@ -217,69 +405,39 @@ impl cosmic::Application for Power {
+@@ -217,69 +411,39 @@ impl cosmic::Application for Power {
      }
  
      fn view_window(&self, id: window::Id) -> Element<'_, Message> {
@@ -2069,7 +2079,7 @@ index c75d3e0..d39e5b1 100644
          } else {
              //panic!("no view for window {}", id.0)
              widget::text("").into()
-@@ -287,7 +445,10 @@ impl cosmic::Application for Power {
+@@ -287,7 +451,10 @@ impl cosmic::Application for Power {
      }
  
      fn subscription(&self) -> Subscription<Message> {
@@ -2081,7 +2091,7 @@ index c75d3e0..d39e5b1 100644
      }
  
      fn style(&self) -> Option<iced::theme::Style> {
-@@ -295,6 +456,293 @@ impl cosmic::Application for Power {
+@@ -295,6 +462,294 @@ impl cosmic::Application for Power {
      }
  }
  
@@ -2198,6 +2208,7 @@ index c75d3e0..d39e5b1 100644
 +            avatar,
 +            text::body(start::user_name()).font(cosmic::font::semibold()),
 +            space::horizontal().width(Length::Fill),
++            footer_button("preferences-desktop-symbolic", "Taskbar and Start settings", Message::OpenUiSettings),
 +            footer_button("preferences-system-symbolic", "Settings", Message::OpenSettings),
 +            tracked(1, footer_button("system-lock-screen-symbolic", "Lock or log out", Message::OpenSubmenu(SubMenu::Lock)).into()),
 +            tracked(0, footer_button("system-shutdown-symbolic", "Power", Message::OpenSubmenu(SubMenu::Power)).into()),
@@ -2375,7 +2386,7 @@ index c75d3e0..d39e5b1 100644
  fn power_buttons(name: &str, on_press: Message) -> button::Button<'_, Message> {
      button::custom(
          widget::container(text_icon(name, 40))
-@@ -381,3 +829,83 @@ async fn log_out() -> zbus::Result<()> {
+@@ -381,3 +836,83 @@ async fn log_out() -> zbus::Result<()> {
      }
      Ok(())
  }
@@ -5377,10 +5388,10 @@ index 0000000..a4f4704
 +libcosmic.workspace = true
 diff --git a/wlui-common/src/lib.rs b/wlui-common/src/lib.rs
 new file mode 100644
-index 0000000..8e1a66c
+index 0000000..18f2a50
 --- /dev/null
 +++ b/wlui-common/src/lib.rs
-@@ -0,0 +1,242 @@
+@@ -0,0 +1,314 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The pieces every Windows-like UI applet shares: the glass panel look, the
@@ -5567,8 +5578,20 @@ index 0000000..8e1a66c
 +    inside: M,
 +    outside: M,
 +) -> Element<'a, M> {
++    place_offset(applet, panel, align_x, inside, outside, 0.0)
++}
++
++/// [`place`], `shift` pixels closer to the taskbar.
++fn place_offset<'a, M: Clone + 'a>(
++    applet: &applet::Context,
++    panel: impl Into<Element<'a, M>>,
++    align_x: Alignment,
++    inside: M,
++    outside: M,
++    shift: f32,
++) -> Element<'a, M> {
 +    let top = applet.anchor == PanelAnchor::Top;
-+    let edge = panel_thickness(applet) + 8.0;
++    let edge = (panel_thickness(applet) + 8.0 - shift).max(0.0);
 +    let padding = if top {
 +        iced::Padding { top: edge, left: 8.0, right: 8.0, bottom: 0.0 }
 +    } else {
@@ -5584,6 +5607,66 @@ index 0000000..8e1a66c
 +    )
 +    .on_press(outside)
 +    .into()
++}
++
++/// A short open animation: `progress` runs from 0 to 1 in 220 ms, easing out.
++/// Call `start` when a panel opens and redraw on [`frames`] while `running`.
++#[derive(Debug, Default, Clone, Copy)]
++pub struct Reveal {
++    start: Option<Instant>,
++}
++
++const REVEAL: Duration = Duration::from_millis(220);
++
++impl Reveal {
++    pub fn start(&mut self) {
++        self.start = Some(Instant::now());
++    }
++
++    pub fn progress(&self) -> f32 {
++        match self.start {
++            None => 1.0,
++            Some(s) => {
++                let t = (s.elapsed().as_secs_f32() / REVEAL.as_secs_f32()).min(1.0);
++                1.0 - (1.0 - t).powi(3)
++            }
++        }
++    }
++
++    pub fn running(&self) -> bool {
++        self.start.is_some_and(|s| s.elapsed() < REVEAL + Duration::from_millis(20))
++    }
++}
++
++/// A redraw on every frame while `on` (for animations).
++pub fn frames(on: bool) -> iced::Subscription<(iced::window::Id, Instant)> {
++    if on { iced::window::frames() } else { iced::Subscription::none() }
++}
++
++/// Seconds since the process started, for looping animations.
++pub fn clock() -> f32 {
++    static START: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
++    START.elapsed().as_secs_f32()
++}
++
++/// Like [`place`], with the panel rising into place as `reveal` runs.
++pub fn place_revealed<'a, M: Clone + 'a>(
++    applet: &applet::Context,
++    panel: impl Into<Element<'a, M>>,
++    align_x: Alignment,
++    inside: M,
++    outside: M,
++    reveal: &Reveal,
++) -> Element<'a, M> {
++    place_offset(applet, panel, align_x, inside, outside, (1.0 - reveal.progress()) * 18.0)
++}
++
++/// Content that grows open: its height is limited to `progress` of `full`.
++pub fn unfold<'a, M: 'a>(content: impl Into<Element<'a, M>>, progress: f32, full: f32) -> Element<'a, M> {
++    if progress >= 1.0 {
++        return content.into();
++    }
++    widget::container(content).max_height(full * progress).clip(true).into()
 +}
 +
 +/// Height of the taskbar an applet is on, so a panel can sit right above it
@@ -5857,10 +5940,10 @@ index 0000000..d893a18
 +tracing-subscriber.workspace = true
 diff --git a/wlui-flyout/src/main.rs b/wlui-flyout/src/main.rs
 new file mode 100644
-index 0000000..54cfbf1
+index 0000000..4cc83ae
 --- /dev/null
 +++ b/wlui-flyout/src/main.rs
-@@ -0,0 +1,493 @@
+@@ -0,0 +1,497 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows 11 style clock button. Clicking it opens one flyout with Wi-Fi and
@@ -5952,6 +6035,7 @@ index 0000000..54cfbf1
 +struct Flyout {
 +    core: Core,
 +    popup: Option<Id>,
++    reveal: wlui_common::Reveal,
 +    now: Zoned,
 +    status: Status,
 +    brightness: u8,
@@ -6011,6 +6095,7 @@ index 0000000..54cfbf1
 +        let flyout = Flyout {
 +            core,
 +            popup: None,
++            reveal: wlui_common::Reveal::default(),
 +            now,
 +            status: Status::default(),
 +            brightness: load_brightness(),
@@ -6038,6 +6123,7 @@ index 0000000..54cfbf1
 +                }
 +                let id = Id::unique();
 +                self.popup = Some(id);
++                self.reveal.start();
 +                self.menu = None;
 +                self.month = self.now.date().first_of_month();
 +                self.brightness = load_brightness();
@@ -6241,7 +6327,7 @@ index 0000000..54cfbf1
 +        // Glass panel in the corner by the clock, just above the taskbar; a click
 +        // anywhere else on the overlay closes it.
 +        let panel = widget::container(content).class(wlui_common::glass());
-+        wlui_common::place(&self.core.applet, panel, Alignment::End, Message::Noop, Message::Close)
++        wlui_common::place_revealed(&self.core.applet, panel, Alignment::End, Message::Noop, Message::Close, &self.reveal)
 +    }
 +
 +    fn subscription(&self) -> Subscription<Message> {
@@ -6258,6 +6344,7 @@ index 0000000..54cfbf1
 +        Subscription::batch([
 +            iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick),
 +            close,
++            wlui_common::frames(self.reveal.running()).map(|_| Message::Noop),
 +        ])
 +    }
 +}
@@ -6376,10 +6463,10 @@ index 0000000..e9b9eaa
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-network/src/main.rs b/wlui-network/src/main.rs
 new file mode 100644
-index 0000000..a028f7c
+index 0000000..846559f
 --- /dev/null
 +++ b/wlui-network/src/main.rs
-@@ -0,0 +1,847 @@
+@@ -0,0 +1,860 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Wi-Fi and Bluetooth in one tray button. Two tiles switch each radio on and
@@ -6403,7 +6490,7 @@ index 0000000..a028f7c
 +};
 +use net::{Device, Network, State};
 +use std::time::Duration;
-+use wlui_common::{blocking, glass, open_overlay, place};
++use wlui_common::{blocking, glass, open_overlay};
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.Network";
 +const WARM: Color = Color::from_rgb(0xf0 as f32 / 255.0, 0xc0 as f32 / 255.0, 0x6a as f32 / 255.0);
@@ -6423,6 +6510,9 @@ index 0000000..a028f7c
 +struct Panel {
 +    core: Core,
 +    popup: Option<Id>,
++    reveal: wlui_common::Reveal,
++    /// The list below the tiles slides in when you switch tabs.
++    tab_reveal: wlui_common::Reveal,
 +    tab: Tab,
 +    state: State,
 +    loading: bool,
@@ -6519,6 +6609,8 @@ index 0000000..a028f7c
 +        let mut panel = Panel {
 +            core,
 +            popup: None,
++            reveal: wlui_common::Reveal::default(),
++            tab_reveal: wlui_common::Reveal::default(),
 +            tab: Tab::Wifi,
 +            state: State::default(),
 +            loading: false,
@@ -6550,6 +6642,7 @@ index 0000000..a028f7c
 +                }
 +                let id = Id::unique();
 +                self.popup = Some(id);
++                self.reveal.start();
 +                (self.open, self.error, self.current_open) = (None, None, false);
 +                self.password.clear();
 +                // Look for networks now; the list updates on the next refresh.
@@ -6579,6 +6672,9 @@ index 0000000..a028f7c
 +                }
 +            }
 +            Message::Tab(t) => {
++                if self.tab != t {
++                    self.tab_reveal.start();
++                }
 +                self.tab = t;
 +                self.open = None;
 +            }
@@ -6694,13 +6790,13 @@ index 0000000..a028f7c
 +            .push(ghost(settings.0, false, Message::Settings(settings.1)))
 +            .align_y(Alignment::Center);
 +
-+        let mut content = widget::column::with_capacity(5).push(tiles).push(body);
++        let mut content = widget::column::with_capacity(5).push(tiles).push(wlui_common::unfold(body, self.tab_reveal.progress(), 520.0));
 +        if let Some(e) = &self.error {
 +            content = content.push(widget::text::caption(e.clone()).class(theme::Text::Color(HOT)));
 +        }
 +        let content = content.push(footer).spacing(16).width(Length::Fixed(404.0));
 +        let panel = widget::container(content).padding(18).class(glass());
-+        place(&self.core.applet, panel, Alignment::End, Message::Noop, Message::Close)
++        wlui_common::place_revealed(&self.core.applet, panel, Alignment::End, Message::Noop, Message::Close, &self.reveal)
 +    }
 +
 +    fn subscription(&self) -> Subscription<Message> {
@@ -6711,7 +6807,11 @@ index 0000000..a028f7c
 +                _ => None,
 +            }
 +        });
-+        Subscription::batch([iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick), close])
++        Subscription::batch([
++            iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick),
++            close,
++            wlui_common::frames(self.reveal.running() || self.tab_reveal.running()).map(|_| Message::Noop),
++        ])
 +    }
 +}
 +
@@ -7758,10 +7858,10 @@ index 0000000..ea1891e
 +}
 diff --git a/wlui-nowplaying/src/main.rs b/wlui-nowplaying/src/main.rs
 new file mode 100644
-index 0000000..ae7bceb
+index 0000000..1185282
 --- /dev/null
 +++ b/wlui-nowplaying/src/main.rs
-@@ -0,0 +1,598 @@
+@@ -0,0 +1,841 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Now playing: a song chip on the taskbar that opens a glass music card with
@@ -7786,8 +7886,12 @@ index 0000000..ae7bceb
 +};
 +use lyrics::Line;
 +use mpris::Track;
-+use std::{path::PathBuf, sync::LazyLock, time::Duration};
-+use wlui_common::{blocking, card, glass, host, open_overlay, place};
++use std::{
++    path::PathBuf,
++    sync::LazyLock,
++    time::{Duration, Instant},
++};
++use wlui_common::{Reveal, blocking, card, glass, host, open_overlay, place_revealed, unfold};
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.NowPlaying";
 +const WIDTH: f32 = 400.0;
@@ -7832,6 +7936,12 @@ index 0000000..ae7bceb
 +    /// Song the lyrics belong to.
 +    lyrics_key: String,
 +    identify: Identify,
++    /// Open animations of the card and of the lyrics panel.
++    reveal: Reveal,
++    lyrics_reveal: Reveal,
++    /// Shuffle or repeat was just changed here: keep showing that until the
++    /// player reports it (some report the old value for a moment).
++    toggled: Option<Instant>,
 +}
 +
 +#[derive(Debug, Clone)]
@@ -7853,11 +7963,17 @@ index 0000000..ae7bceb
 +    LyricsLoaded(String, Option<Vec<Line>>),
 +    ToggleIdentify,
 +    Identified(Option<String>),
++    /// Redraw for an animation.
++    Frame,
++    Raise,
 +}
 +
 +impl NowPlaying {
 +    fn load_lyrics(&mut self) -> app::Task<Message> {
 +        let Some(t) = self.track.clone() else { return Task::none() };
++        if self.lyrics == Lyrics::Hidden {
++            self.lyrics_reveal.start();
++        }
 +        self.lyrics = Lyrics::Loading;
 +        self.lyrics_key = t.key();
 +        Task::perform(
@@ -7898,6 +8014,9 @@ index 0000000..ae7bceb
 +            lyrics: Lyrics::Hidden,
 +            lyrics_key: String::new(),
 +            identify: Identify::Hidden,
++            reveal: Reveal::default(),
++            lyrics_reveal: Reveal::default(),
++            toggled: None,
 +        };
 +        (app, Task::done(cosmic::Action::App(Message::Tick)))
 +    }
@@ -7918,6 +8037,7 @@ index 0000000..ae7bceb
 +                }
 +                let id = Id::unique();
 +                self.popup = Some(id);
++                self.reveal.start();
 +                // Windows-like UI settings → Now playing → Open lyrics automatically.
 +                if self.lyrics == Lyrics::Hidden && self.track.is_some() && wlui_common::flag("lyrics-auto", false) {
 +                    return Task::batch([open_overlay(id, "wlui-nowplaying"), self.load_lyrics()]);
@@ -7934,11 +8054,27 @@ index 0000000..ae7bceb
 +                    self.popup = None;
 +                }
 +            }
-+            Message::Noop => {}
++            Message::Noop | Message::Frame => {}
++            Message::Raise => {
++                if let Some(t) = &self.track {
++                    let bus = t.bus.clone();
++                    let close = self.popup.take().map(destroy_layer_surface);
++                    return Task::batch([
++                        Task::perform(mpris::raise(bus), |()| cosmic::Action::App(Message::Noop)),
++                        close.unwrap_or_else(Task::none),
++                    ]);
++                }
++            }
 +            Message::Tick => {
 +                return Task::perform(mpris::current(), |t| cosmic::Action::App(Message::Polled(t)));
 +            }
-+            Message::Polled(track) => {
++            Message::Polled(mut track) => {
++                if let (Some(new), Some(old), Some(at)) = (&mut track, &self.track, self.toggled)
++                    && at.elapsed() < Duration::from_millis(2500)
++                {
++                    new.shuffle = old.shuffle;
++                    new.repeat = old.repeat.clone();
++                }
 +                let new_song = track.as_ref().map(Track::key) != self.track.as_ref().map(Track::key);
 +                let new_art = track.as_ref().map(|t| &t.art_url) != self.track.as_ref().map(|t| &t.art_url);
 +                self.track = track;
@@ -7979,6 +8115,7 @@ index 0000000..ae7bceb
 +            Message::Shuffle => {
 +                if let Some(t) = &mut self.track {
 +                    t.shuffle = !t.shuffle;
++                    self.toggled = Some(Instant::now());
 +                    return Task::perform(mpris::set_shuffle(t.bus.clone(), t.shuffle), |()| {
 +                        cosmic::Action::App(Message::Noop)
 +                    });
@@ -7993,6 +8130,7 @@ index 0000000..ae7bceb
 +                        _ => "None",
 +                    };
 +                    t.repeat = next.to_owned();
++                    self.toggled = Some(Instant::now());
 +                    return Task::perform(mpris::set_repeat(t.bus.clone(), next), |()| {
 +                        cosmic::Action::App(Message::Noop)
 +                    });
@@ -8059,20 +8197,18 @@ index 0000000..ae7bceb
 +        let Some(t) = &self.track else {
 +            return autosize::autosize(widget::Space::new().width(1).height(1), AUTOSIZE_MAIN_ID.clone()).into();
 +        };
-+        // A pill with the cover, title over artist, and accent bars while it plays.
++        // A pill with the cover, title over artist, and bouncing accent bars while it plays.
 +        let text = widget::column::with_capacity(2)
 +            .push(widget::text(short(&t.title, 24)).size(12).font(cosmic::font::semibold()))
 +            .push(widget::text(short(&t.artist, 24)).size(11).class(theme::Text::Custom(muted)));
-+        let mut pill = widget::row::with_capacity(3)
++        let pill = widget::row::with_capacity(3)
 +            .push(self.cover(28.0, 7.0))
 +            .push(text)
++            .push(bars(t.playing, 14.0))
 +            .spacing(10)
 +            .align_y(Alignment::Center);
-+        if t.playing {
-+            pill = pill.push(bars());
-+        }
 +        autosize::autosize(
-+            button::custom(widget::container(pill).padding([3, 12, 3, 3]).class(chip()))
++            button::custom(widget::container(pill).padding([3, 12, 3, 3]).class(chip(self.popup.is_some())))
 +                .padding([2, 4])
 +                .on_press_down(Message::TogglePopup)
 +                .class(theme::Button::AppletIcon),
@@ -8082,16 +8218,19 @@ index 0000000..ae7bceb
 +    }
 +
 +    fn view_window(&self, _id: Id) -> Element<'_, Message> {
-+        let spacing = theme::active().cosmic().spacing;
-+        let mut stack = widget::column::with_capacity(3).spacing(spacing.space_xs).width(Length::Fixed(WIDTH));
++        let mut stack = widget::column::with_capacity(3).spacing(10).width(Length::Fixed(WIDTH));
 +        if self.identify != Identify::Hidden {
-+            stack = stack.push(widget::container(self.identify_panel()).padding(spacing.space_s).width(Length::Fill).class(glass()));
++            stack = stack.push(widget::container(self.identify_panel()).padding([14, 14, 14, 16]).width(Length::Fill).class(glass()));
 +        }
 +        if self.lyrics != Lyrics::Hidden {
-+            stack = stack.push(widget::container(self.lyrics_panel()).padding(spacing.space_s).width(Length::Fill).class(glass()));
++            stack = stack.push(unfold(
++                widget::container(self.lyrics_panel()).padding([16, 12]).width(Length::Fill).class(glass()),
++                self.lyrics_reveal.progress(),
++                420.0,
++            ));
 +        }
-+        stack = stack.push(widget::container(self.player_card()).padding(spacing.space_m).width(Length::Fill).class(glass()));
-+        place(&self.core.applet, stack, Alignment::End, Message::Noop, Message::Close)
++        stack = stack.push(widget::container(self.player_card()).padding(20).width(Length::Fill).class(glass()));
++        place_revealed(&self.core.applet, stack, Alignment::End, Message::Noop, Message::Close, &self.reveal)
 +    }
 +
 +    fn subscription(&self) -> Subscription<Message> {
@@ -8104,7 +8243,19 @@ index 0000000..ae7bceb
 +        });
 +        // Every second while the card is open (seek bar, lyrics), less often otherwise.
 +        let every = if self.popup.is_some() { 1 } else { 3 };
-+        Subscription::batch([iced::time::every(Duration::from_secs(every)).map(|_| Message::Tick), close])
++        let playing = self.track.as_ref().is_some_and(|t| t.playing);
++        let listening = self.identify == Identify::Listening;
++        Subscription::batch([
++            iced::time::every(Duration::from_secs(every)).map(|_| Message::Tick),
++            close,
++            // The bars on the chip (and while listening) bounce at ~15 fps.
++            if playing || listening {
++                iced::time::every(Duration::from_millis(66)).map(|_| Message::Frame)
++            } else {
++                Subscription::none()
++            },
++            wlui_common::frames(self.reveal.running() || self.lyrics_reveal.running()).map(|_| Message::Frame),
++        ])
 +    }
 +}
 +
@@ -8127,44 +8278,42 @@ index 0000000..ae7bceb
 +    }
 +
 +    fn player_card(&self) -> Element<'_, Message> {
-+        let spacing = theme::active().cosmic().spacing;
 +        let Some(t) = &self.track else {
 +            return widget::text::body("Nothing is playing").into();
 +        };
-+        // Icon-only buttons: a round highlight on hover, accent while switched on.
-+        let toggle = |svg: &'static [u8], on: bool, msg: Message, tip: &'static str| {
-+            widget::tooltip(
-+                button::icon(icon::from_svg_bytes(svg).symbolic(true)).selected(on).on_press(msg),
-+                widget::text::caption(tip),
++        let header = widget::row::with_capacity(4)
++            .push(widget::text("Now playing").size(13).font(cosmic::font::semibold()).class(theme::Text::Custom(soft)))
++            .push(widget::container(widget::text(t.player.clone()).size(10).font(cosmic::font::semibold())).padding([3, 7]).class(player_chip(&t.player)))
++            .push(widget::space::horizontal())
++            .push(widget::tooltip(
++                button::custom(icon::from_name("window-new-symbolic").size(15).symbolic(true))
++                    .padding(7)
++                    .class(control(false, 8.0))
++                    .on_press(Message::Raise),
++                widget::text::caption(format!("Open {}", t.player)),
 +                widget::tooltip::Position::Top,
-+            )
-+        };
-+        let named = |name: &'static str, on: bool, msg: Message| {
-+            button::icon(icon::from_name(name).symbolic(true)).selected(on).on_press(msg)
-+        };
-+
-+        let header = widget::row::with_capacity(3)
-+            .push(widget::text::body("Now playing").font(cosmic::font::semibold()))
-+            .push(widget::container(widget::text::caption(t.player.clone())).padding([2, 8]).class(accent_chip()))
-+            .spacing(spacing.space_xs)
++            ))
++            .spacing(8)
 +            .align_y(Alignment::Center);
 +
++        let mut info = widget::column::with_capacity(3)
++            .push(widget::text(t.title.clone()).size(19).font(cosmic::font::bold()))
++            .push(widget::text(t.artist.clone()).size(13).class(theme::Text::Custom(soft)))
++            .spacing(4)
++            .width(Length::Fill);
++        if !t.album.is_empty() && t.album != t.title {
++            info = info.push(widget::text(t.album.clone()).size(11).class(theme::Text::Custom(muted)));
++        }
 +        let song = widget::row::with_capacity(3)
 +            .push(self.cover(96.0, 12.0))
-+            .push(
-+                widget::column::with_capacity(3)
-+                    .push(widget::text(t.title.clone()).size(19).font(cosmic::font::bold()))
-+                    .push(widget::text::body(t.artist.clone()))
-+                    .push(widget::text::caption(t.album.clone()).class(theme::Text::Custom(muted)))
-+                    .spacing(4)
-+                    .width(Length::Fill),
-+            )
++            .push(info)
 +            .push(
 +                widget::row::with_capacity(2)
-+                    .push(toggle(MIC_SVG, self.lyrics != Lyrics::Hidden, Message::ToggleLyrics, "Lyrics"))
-+                    .push(toggle(IDENTIFY_SVG, self.identify != Identify::Hidden, Message::ToggleIdentify, "What song is this?")),
++                    .push(round_toggle(MIC_SVG, self.lyrics != Lyrics::Hidden, Message::ToggleLyrics, "Lyrics"))
++                    .push(round_toggle(IDENTIFY_SVG, self.identify != Identify::Hidden, Message::ToggleIdentify, "What song is this?"))
++                    .spacing(2),
 +            )
-+            .spacing(spacing.space_s)
++            .spacing(16)
 +            .align_y(Alignment::Center);
 +
 +        let length = t.length.max(1);
@@ -8172,33 +8321,47 @@ index 0000000..ae7bceb
 +            .push(
 +                widget::slider(0..=length, self.position().min(length), Message::SeekDrag)
 +                    .on_release(Message::SeekRelease)
-+                    .width(Length::Fill),
++                    .width(Length::Fill)
++                    .class(seek_style()),
 +            )
 +            .push(
 +                widget::row::with_capacity(3)
-+                    .push(widget::text::caption(clock(self.position())).font(cosmic::font::mono()))
++                    .push(widget::text(clock(self.position())).size(11).font(cosmic::font::mono()).class(theme::Text::Custom(muted)))
 +                    .push(widget::space::horizontal())
-+                    .push(widget::text::caption(clock(t.length)).font(cosmic::font::mono())),
++                    .push(widget::text(clock(t.length)).size(11).font(cosmic::font::mono()).class(theme::Text::Custom(muted))),
 +            )
-+            .spacing(2);
++            .spacing(4);
 +
-+        let play_icon = if t.playing { "media-playback-pause-symbolic" } else { "media-playback-start-symbolic" };
 +        let play = button::custom(
-+            widget::container(icon::from_name(play_icon).size(22).symbolic(true))
-+                .center_x(Length::Fixed(56.0))
-+                .center_y(Length::Fixed(56.0)),
++            widget::container(
++                icon::from_name(if t.playing { "media-playback-pause-symbolic" } else { "media-playback-start-symbolic" })
++                    .size(22)
++                    .symbolic(true),
++            )
++            .center_x(Length::Fixed(56.0))
++            .center_y(Length::Fixed(56.0)),
 +        )
 +        .padding(0)
 +        .class(round_accent())
 +        .on_press(Message::Command("PlayPause"));
++        let small = |name: &'static str, on: bool, msg: Message, size: f32| {
++            button::custom(
++                widget::container(icon::from_name(name).size(if size > 40.0 { 20 } else { 17 }).symbolic(true))
++                    .center_x(Length::Fixed(size))
++                    .center_y(Length::Fixed(size)),
++            )
++            .padding(0)
++            .class(control(on, 10.0))
++            .on_press(msg)
++        };
 +        let repeat_icon = if t.repeat == "Track" { "media-playlist-repeat-song-symbolic" } else { "media-playlist-repeat-symbolic" };
 +        let controls = widget::row::with_capacity(5)
-+            .push(named("media-playlist-shuffle-symbolic", t.shuffle, Message::Shuffle))
-+            .push(named("media-skip-backward-symbolic", false, Message::Command("Previous")))
++            .push(with_dot(small("media-playlist-shuffle-symbolic", t.shuffle, Message::Shuffle, 40.0), t.shuffle))
++            .push(small("media-skip-backward-symbolic", false, Message::Command("Previous"), 44.0))
 +            .push(play)
-+            .push(named("media-skip-forward-symbolic", false, Message::Command("Next")))
-+            .push(named(repeat_icon, t.repeat != "None", Message::Repeat))
-+            .spacing(spacing.space_s)
++            .push(small("media-skip-forward-symbolic", false, Message::Command("Next"), 44.0))
++            .push(with_dot(small(repeat_icon, t.repeat != "None", Message::Repeat, 40.0), t.repeat != "None"))
++            .spacing(10)
 +            .align_y(Alignment::Center);
 +
 +        widget::column::with_capacity(4)
@@ -8206,66 +8369,112 @@ index 0000000..ae7bceb
 +            .push(song)
 +            .push(seek)
 +            .push(widget::container(controls).center_x(Length::Fill))
-+            .spacing(spacing.space_s)
++            .spacing(16)
 +            .into()
 +    }
 +
 +    fn lyrics_panel(&self) -> Element<'_, Message> {
-+        let spacing = theme::active().cosmic().spacing;
-+        let title = widget::row::with_capacity(3)
-+            .push(widget::text::heading("Lyrics"))
-+            .push(widget::text::caption("synced · LRCLIB"))
-+            .spacing(spacing.space_xs)
++        let title = widget::row::with_capacity(4)
++            .push(widget::text("Lyrics").size(13).font(cosmic::font::semibold()).class(theme::Text::Custom(soft)))
++            .push(widget::text("synced · LRCLIB").size(10).font(cosmic::font::mono()).class(theme::Text::Custom(muted)))
++            .push(widget::space::horizontal())
++            .push(
++                button::custom(icon::from_name("window-close-symbolic").size(14).symbolic(true))
++                    .padding(7)
++                    .class(control(false, 7.0))
++                    .on_press(Message::ToggleLyrics),
++            )
++            .spacing(8)
++            .padding([0, 2, 6, 10])
 +            .align_y(Alignment::Center);
++        let note = |s: &'static str| -> Element<'_, Message> {
++            widget::container(widget::text::body(s).class(theme::Text::Custom(muted))).padding([6, 10]).into()
++        };
 +        let body: Element<'_, Message> = match &self.lyrics {
 +            Lyrics::Hidden => widget::Space::new().into(),
-+            Lyrics::Loading => widget::text::body("Looking up lyrics…").into(),
-+            Lyrics::Missing => widget::text::body("No synced lyrics for this song.").into(),
++            Lyrics::Loading => note("Looking up lyrics…"),
++            Lyrics::Missing => note("No synced lyrics for this song."),
 +            Lyrics::Lines(lines) => {
 +                // Settings → Now playing → Timing offset (ms; positive shows lines earlier).
 +                let now = self.position() as f32 + 0.3 + wlui_common::setting_or("lyrics-offset", 0i32) as f32 / 1000.0;
 +                let cur = lyrics::current(lines, now);
 +                let start = cur.unwrap_or(0).saturating_sub(LYRIC_LINES / 2).min(lines.len().saturating_sub(LYRIC_LINES));
-+                let mut col = widget::column::with_capacity(LYRIC_LINES);
++                let mut col = widget::column::with_capacity(LYRIC_LINES).spacing(2);
 +                for (i, line) in lines.iter().enumerate().skip(start).take(LYRIC_LINES) {
 +                    let text = if line.text.is_empty() { "♪".to_owned() } else { line.text.clone() };
-+                    let label: Element<'_, Message> = if Some(i) == cur {
-+                        widget::text::title4(text).class(theme::Text::Accent).into()
-+                    } else {
-+                        widget::text::body(text).into()
-+                    };
++                    let now = Some(i) == cur;
++                    let past = cur.is_some_and(|c| i < c);
++                    let label = widget::text(text)
++                        .size(if now { 15 } else { 13 })
++                        .font(if now { cosmic::font::bold() } else { medium() })
++                        .class(if now {
++                            theme::Text::Custom(bright)
++                        } else if past {
++                            theme::Text::Custom(muted)
++                        } else {
++                            theme::Text::Custom(soft)
++                        });
 +                    col = col.push(
-+                        button::custom(label)
-+                            .padding([4, spacing.space_xs])
-+                            .width(Length::Fill)
-+                            .class(theme::Button::MenuItem)
-+                            .on_press(Message::SeekTo(line.at as u32)),
++                        button::custom(
++                            widget::row::with_capacity(2)
++                                .push(marker(now))
++                                .push(label)
++                                .spacing(10)
++                                .align_y(Alignment::Center),
++                        )
++                        .padding([6, 10])
++                        .width(Length::Fill)
++                        .class(control(false, 8.0))
++                        .on_press(Message::SeekTo(line.at as u32)),
 +                    );
 +                }
 +                col.into()
 +            }
 +        };
-+        widget::column::with_capacity(2).push(title).push(body).spacing(spacing.space_xs).into()
++        widget::column::with_capacity(2).push(title).push(body).spacing(4).into()
 +    }
 +
 +    fn identify_panel(&self) -> Element<'_, Message> {
-+        let spacing = theme::active().cosmic().spacing;
++        let listening = self.identify == Identify::Listening;
 +        let (title, sub) = match &self.identify {
 +            Identify::Listening => ("Listening…", "Matching what's playing, this takes a few seconds".to_owned()),
 +            Identify::Done(found) => ("Identify song", found.clone()),
 +            Identify::Hidden => ("", String::new()),
 +        };
-+        widget::row::with_capacity(3)
-+            .push(icon(icon::from_svg_bytes(IDENTIFY_SVG).symbolic(true)).size(20))
++        let tile = widget::container(bars(listening, 18.0))
++            .center_x(Length::Fixed(36.0))
++            .center_y(Length::Fixed(36.0))
++            .class(theme::Container::custom(|t| {
++                let on: iced::Color = t.cosmic().background(false).on.into();
++                widget::container::Style {
++                    background: Some(iced::Color { a: 0.07, ..on }.into()),
++                    border: iced::Border { radius: 10.0.into(), ..Default::default() },
++                    ..Default::default()
++                }
++            }));
++        let mut again = button::custom(widget::text(if listening { "Listening…" } else { "Listen again" }).size(12).font(cosmic::font::bold()))
++            .padding([9, 14])
++            .class(outline_accent());
++        if !listening {
++            again = again.on_press(Message::ToggleIdentify);
++        }
++        widget::row::with_capacity(4)
++            .push(tile)
 +            .push(
 +                widget::column::with_capacity(2)
-+                    .push(widget::text::heading(title))
-+                    .push(widget::text::caption(sub))
++                    .push(widget::text(title).size(12).font(cosmic::font::semibold()))
++                    .push(widget::text(sub).size(11).class(theme::Text::Custom(muted)))
 +                    .spacing(2)
 +                    .width(Length::Fill),
 +            )
-+            .push(button::icon(icon::from_name("window-close-symbolic")).extra_small().on_press(Message::ToggleIdentify))
-+            .spacing(spacing.space_s)
++            .push(
++                button::custom(icon::from_name("window-close-symbolic").size(14).symbolic(true))
++                    .padding(8)
++                    .class(control(false, 15.0))
++                    .on_press(Message::ToggleIdentify),
++            )
++            .push(again)
++            .spacing(12)
 +            .align_y(Alignment::Center)
 +            .into()
 +    }
@@ -8292,50 +8501,183 @@ index 0000000..ae7bceb
 +    iced::widget::text::Style { color: Some(c), ..Default::default() }
 +}
 +
-+/// The song pill on the taskbar: a faint fill and hairline border.
-+fn chip() -> theme::Container<'static> {
-+    theme::Container::custom(|theme| {
++/// The song pill on the taskbar: a faint fill and hairline border, a bit
++/// brighter while its card is open.
++fn chip(open: bool) -> theme::Container<'static> {
++    theme::Container::custom(move |theme| {
 +        let on: iced::Color = theme.cosmic().background(false).on.into();
 +        widget::container::Style {
-+            background: Some(iced::Color { a: 0.06, ..on }.into()),
-+            border: iced::Border { radius: 10.0.into(), width: 1.0, color: iced::Color { a: 0.09, ..on } },
++            background: Some(iced::Color { a: if open { 0.12 } else { 0.06 }, ..on }.into()),
++            border: iced::Border { radius: 10.0.into(), width: 1.0, color: iced::Color { a: if open { 0.16 } else { 0.09 }, ..on } },
 +            ..Default::default()
 +        }
 +    })
 +}
 +
-+/// Small label tinted with the accent colour (the player's name).
-+fn accent_chip() -> theme::Container<'static> {
-+    theme::Container::custom(|theme| {
-+        let accent: iced::Color = theme.cosmic().accent_color().into();
++fn medium() -> iced::Font {
++    iced::Font { weight: iced::font::Weight::Medium, ..cosmic::font::default() }
++}
++
++fn soft(theme: &cosmic::Theme) -> iced::widget::text::Style {
++    let c: iced::Color = theme.cosmic().background(false).on.into();
++    iced::widget::text::Style { color: Some(iced::Color { a: 0.85, ..c }), ..Default::default() }
++}
++
++fn bright(theme: &cosmic::Theme) -> iced::widget::text::Style {
++    let c: iced::Color = theme.cosmic().background(false).on.into();
++    iced::widget::text::Style { color: Some(c), ..Default::default() }
++}
++
++/// The player's name; Spotify in its own green, others in the accent colour.
++fn player_chip(player: &str) -> theme::Container<'static> {
++    let spotify = player.to_lowercase().contains("spotify");
++    theme::Container::custom(move |theme| {
++        let c: iced::Color = if spotify { iced::Color::from_rgb8(0x6e, 0xe5, 0x9a) } else { theme.cosmic().accent_color().into() };
 +        widget::container::Style {
-+            text_color: Some(accent),
-+            background: Some(iced::Color { a: 0.14, ..accent }.into()),
++            text_color: Some(c),
++            background: Some(iced::Color { a: 0.12, ..c }.into()),
 +            border: iced::Border { radius: 6.0.into(), ..Default::default() },
 +            ..Default::default()
 +        }
 +    })
 +}
 +
-+/// Four short accent bars, the "playing" sign on the chip.
-+fn bars<'a>() -> Element<'a, Message> {
-+    let bar = |h: f32| {
-+        widget::container(widget::Space::new().width(Length::Fixed(3.0)).height(Length::Fixed(h))).class(
++/// Four accent bars. While `moving` they bounce like the design's equalizer:
++/// each between 35 % and full height, 0.9 s per beat, a little after the last.
++fn bars<'a>(moving: bool, max: f32) -> Element<'a, Message> {
++    let t = wlui_common::clock();
++    let mut row = widget::row::with_capacity(4).spacing(2).height(Length::Fixed(max)).align_y(Alignment::End);
++    for (i, base) in [0.55f32, 1.0, 0.72, 0.4].into_iter().enumerate() {
++        let scale = if moving {
++            let phase = (t / 0.9 - i as f32 * 0.15 / 0.9) * std::f32::consts::TAU;
++            0.35 + 0.65 * (0.5 - 0.5 * phase.cos())
++        } else {
++            0.45
++        };
++        row = row.push(widget::container(widget::Space::new().width(Length::Fixed(3.0)).height(Length::Fixed((max * base * scale).max(2.0)))).class(
 +            theme::Container::custom(|theme| widget::container::Style {
 +                background: Some(iced::Color::from(theme.cosmic().accent_color()).into()),
 +                border: iced::Border { radius: 1.0.into(), ..Default::default() },
 +                ..Default::default()
 +            }),
-+        )
-+    };
-+    widget::row::with_capacity(4)
-+        .push(bar(8.0))
-+        .push(bar(14.0))
-+        .push(bar(5.0))
-+        .push(bar(11.0))
-+        .spacing(2)
-+        .align_y(Alignment::End)
++        ));
++    }
++    row.into()
++}
++
++/// The current lyric's accent mark (empty for the others, to keep them aligned).
++fn marker<'a>(on: bool) -> Element<'a, Message> {
++    widget::container(widget::Space::new().width(Length::Fixed(4.0)).height(Length::Fixed(16.0)))
++        .class(theme::Container::custom(move |theme| widget::container::Style {
++            background: on.then(|| iced::Color::from(theme.cosmic().accent_color()).into()),
++            border: iced::Border { radius: 2.0.into(), ..Default::default() },
++            ..Default::default()
++        }))
 +        .into()
++}
++
++fn style_fn(f: impl Fn(&cosmic::Theme, bool) -> button::Style + Copy + 'static) -> theme::Button {
++    theme::Button::Custom {
++        active: Box::new(move |_, t| f(t, false)),
++        disabled: Box::new(move |t| f(t, false)),
++        hovered: Box::new(move |_, t| f(t, true)),
++        pressed: Box::new(move |_, t| f(t, true)),
++    }
++}
++
++/// A control without a fill: muted icon, faint fill on hover. Switched on
++/// (shuffle, repeat), the icon turns accent on a faint accent fill.
++fn control(on: bool, radius: f32) -> theme::Button {
++    style_fn(move |t, hover| {
++        let c = t.cosmic();
++        let fg: iced::Color = c.background(false).on.into();
++        let accent: iced::Color = c.accent_color().into();
++        let mut s = button::Style::new();
++        s.background = if on {
++            Some(iced::Color { a: if hover { 0.22 } else { 0.14 }, ..accent }.into())
++        } else {
++            hover.then(|| iced::Color { a: 0.08, ..fg }.into())
++        };
++        s.border_radius = radius.into();
++        s.icon_color = Some(if on { accent } else { iced::Color { a: if hover { 1.0 } else { 0.8 }, ..fg } });
++        s.text_color = s.icon_color;
++        s
++    })
++}
++
++/// A small accent dot under a control that is switched on.
++fn with_dot<'a>(b: impl Into<Element<'a, Message>>, on: bool) -> Element<'a, Message> {
++    widget::column::with_capacity(2)
++        .push(b)
++        .push(
++            widget::container(widget::Space::new().width(Length::Fixed(4.0)).height(Length::Fixed(4.0))).class(theme::Container::custom(move |t| {
++                widget::container::Style {
++                    background: on.then(|| iced::Color::from(t.cosmic().accent_color()).into()),
++                    border: iced::Border { radius: 2.0.into(), ..Default::default() },
++                    ..Default::default()
++                }
++            })),
++        )
++        .spacing(2)
++        .align_x(Alignment::Center)
++        .into()
++}
++
++/// The 40 px round mic and identify buttons: accent icon while their panel is open.
++fn round_toggle<'a>(svg: &'static [u8], on: bool, msg: Message, tip: &'static str) -> Element<'a, Message> {
++    widget::tooltip(
++        button::custom(
++            widget::container(icon(icon::from_svg_bytes(svg).symbolic(true)).size(20))
++                .center_x(Length::Fixed(40.0))
++                .center_y(Length::Fixed(40.0)),
++        )
++        .padding(0)
++        .class(control(on, 20.0))
++        .on_press(msg),
++        widget::text::caption(tip),
++        widget::tooltip::Position::Top,
++    )
++    .into()
++}
++
++fn outline_accent() -> theme::Button {
++    style_fn(|t, hover| {
++        let accent: iced::Color = t.cosmic().accent_color().into();
++        let mut s = button::Style::new();
++        s.background = hover.then(|| iced::Color { a: 0.12, ..accent }.into());
++        s.border_radius = 9.0.into();
++        s.border_width = 1.0;
++        s.border_color = accent;
++        s.text_color = Some(accent);
++        s
++    })
++}
++
++/// Thin seek bar: accent progress, faint rest, a white knob with a dark ring.
++fn seek_style() -> theme::iced::Slider {
++    fn style(t: &cosmic::Theme, radius: f32) -> iced::widget::slider::Style {
++        let c = t.cosmic();
++        let fg: iced::Color = c.background(false).on.into();
++        iced::widget::slider::Style {
++            rail: iced::widget::slider::Rail {
++                backgrounds: (iced::Color::from(c.accent_color()).into(), iced::Color { a: 0.12, ..fg }.into()),
++                width: 4.0,
++                border: iced::Border { radius: 2.0.into(), ..Default::default() },
++            },
++            handle: iced::widget::slider::Handle {
++                shape: iced::widget::slider::HandleShape::Circle { radius },
++                background: iced::Color::WHITE.into(),
++                border_width: 3.0,
++                border_color: iced::Color::from_rgba(0.0, 0.0, 0.0, 0.25),
++            },
++            breakpoint: iced::widget::slider::Breakpoint { color: iced::Color::TRANSPARENT },
++        }
++    }
++    theme::iced::Slider::Custom {
++        active: std::rc::Rc::new(|t| style(t, 6.0)),
++        hovered: std::rc::Rc::new(|t| style(t, 7.0)),
++        dragging: std::rc::Rc::new(|t| style(t, 7.0)),
++    }
 +}
 +
 +/// A round accent button (play / pause).
@@ -8351,6 +8693,7 @@ index 0000000..ae7bceb
 +        s.border_radius = 28.0.into();
 +        s.icon_color = Some(c.on_accent_color().into());
 +        s.text_color = s.icon_color;
++        s.shadow_offset = iced::Vector::new(0.0, 4.0);
 +        s
 +    }
 +    theme::Button::Custom {
@@ -8362,10 +8705,10 @@ index 0000000..ae7bceb
 +}
 diff --git a/wlui-nowplaying/src/mpris.rs b/wlui-nowplaying/src/mpris.rs
 new file mode 100644
-index 0000000..426ceb8
+index 0000000..7ba048d
 --- /dev/null
 +++ b/wlui-nowplaying/src/mpris.rs
-@@ -0,0 +1,160 @@
+@@ -0,0 +1,168 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! What's playing, read from MPRIS over the session bus. Spotify, browsers and
@@ -8500,6 +8843,14 @@ index 0000000..426ceb8
 +    Proxy::new(conn().await?, bus.to_owned(), PATH, PLAYER).await.ok()
 +}
 +
++/// Bring the player's window to the front.
++pub async fn raise(bus: String) {
++    let Some(c) = conn().await else { return };
++    if let Ok(p) = Proxy::new(c, bus, PATH, "org.mpris.MediaPlayer2").await {
++        let _: zbus::Result<()> = p.call("Raise", &()).await;
++    }
++}
++
 +/// PlayPause, Next or Previous.
 +pub async fn command(bus: String, method: &'static str) {
 +    if let Some(p) = player(&bus).await {
@@ -8549,10 +8900,10 @@ index 0000000..eda971b
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-settings/src/main.rs b/wlui-settings/src/main.rs
 new file mode 100644
-index 0000000..446078e
+index 0000000..df5050a
 --- /dev/null
 +++ b/wlui-settings/src/main.rs
-@@ -0,0 +1,696 @@
+@@ -0,0 +1,714 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-like UI settings: one window with a page per part of the UI.
@@ -8628,6 +8979,7 @@ index 0000000..446078e
 +    Latest(Result<String, String>),
 +    Installed(Result<String, String>),
 +    Uninstall(bool),
++    OpenCosmicSettings,
 +}
 +
 +impl SettingsApp {
@@ -8815,6 +9167,9 @@ index 0000000..446078e
 +                    Err(e) => Update::Failed(e),
 +                }
 +            }
++            Message::OpenCosmicSettings => {
++                let _ = std::process::Command::new("cosmic-settings").spawn();
++            }
 +            Message::Uninstall(go) => {
 +                self.confirm_uninstall = false;
 +                if go {
@@ -8826,7 +9181,7 @@ index 0000000..446078e
 +    }
 +
 +    fn view(&self) -> Element<'_, Message> {
-+        let mut nav = widget::column::with_capacity(PAGES.len()).spacing(2).padding([14, 10]).width(Length::Fixed(240.0));
++        let mut nav = widget::column::with_capacity(PAGES.len() + 2).spacing(2).padding([14, 10]).width(Length::Fixed(240.0)).height(Length::Fill);
 +        for (i, p) in PAGES.iter().enumerate() {
 +            let current = i == self.page;
 +            nav = nav.push(
@@ -8849,6 +9204,20 @@ index 0000000..446078e
 +            );
 +        }
 +
++        // Everything else (display, sound, network…) is in COSMIC's own settings.
++        nav = nav.push(widget::Space::new().height(Length::Fill)).push(
++            button::custom(
++                widget::row::with_capacity(2)
++                    .push(icon::from_name("preferences-system-symbolic").size(14).symbolic(true))
++                    .push(widget::text::caption("COSMIC Settings").class(theme::Text::Custom(soft)))
++                    .spacing(10)
++                    .align_y(Alignment::Center),
++            )
++            .padding([10, 12])
++            .width(Length::Fill)
++            .class(nav_button(false))
++            .on_press(Message::OpenCosmicSettings),
++        );
 +        let page = &PAGES[self.page];
 +        let mut content = widget::column::with_capacity(page.groups.len() + 2).spacing(22).padding([24, 32, 32, 32]);
 +        content = content.push(
@@ -10105,10 +10474,10 @@ index 0000000..bc6be2e
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-software/src/main.rs b/wlui-software/src/main.rs
 new file mode 100644
-index 0000000..3694805
+index 0000000..8dc2f39
 --- /dev/null
 +++ b/wlui-software/src/main.rs
-@@ -0,0 +1,906 @@
+@@ -0,0 +1,907 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Software: every installed app in one list, whichever way it was installed
@@ -10297,43 +10666,7 @@ index 0000000..3694805
 +    }
 +
 +    fn header_start(&self) -> Vec<Element<'_, Message>> {
-+        let n_updates = self.updates.as_ref().map(Updates::count);
-+        let n_apps = self.installed.as_ref().map(|_| self.apps().len());
-+        let tab = |t: Tab, name: &'static str, count: Option<usize>| {
-+            let on = self.tab == t;
-+            let highlight = t == Tab::Updates && count.is_some_and(|c| c > 0);
-+            button::custom(
-+                widget::row::with_capacity(2)
-+                    .push(widget::text::body(name).font(cosmic::font::semibold()))
-+                    .push(
-+                        widget::container(widget::text(count.map_or("…".into(), |c| c.to_string())).size(10).font(cosmic::font::mono()))
-+                            .padding([2, 6])
-+                            .class(badge(highlight)),
-+                    )
-+                    .spacing(8)
-+                    .align_y(Alignment::Center),
-+            )
-+            .padding([5, 16])
-+            .class(segment(on))
-+            .on_press(Message::Tab(t))
-+        };
-+        vec![
-+            widget::row::with_capacity(2)
-+                .push(widget::text::body("Software").font(cosmic::font::semibold()))
-+                .push(
-+                    widget::container(
-+                        widget::row::with_capacity(2)
-+                            .push(tab(Tab::Updates, "Updates", n_updates))
-+                            .push(tab(Tab::Installed, "Installed", n_apps))
-+                            .spacing(2),
-+                    )
-+                    .padding(3)
-+                    .class(surface(0.05, 0.07, 18.0)),
-+                )
-+                .spacing(24)
-+                .align_y(Alignment::Center)
-+                .into(),
-+        ]
++        vec![widget::text::body("Software").font(cosmic::font::semibold()).into()]
 +    }
 +
 +    fn update(&mut self, message: Message) -> app::Task<Message> {
@@ -10442,7 +10775,7 @@ index 0000000..3694805
 +            Tab::Installed => self.installed_view(),
 +            Tab::Updates => self.updates_view(),
 +        };
-+        let mut col = widget::column::with_capacity(3).push(body);
++        let mut col = widget::column::with_capacity(3).push(self.tabs()).push(body);
 +        if let Some((app, _, _)) = &self.pending {
 +            col = col.push(
 +                widget::container(
@@ -10465,6 +10798,43 @@ index 0000000..3694805
 +}
 +
 +impl Software {
++    /// Updates | Installed, at the top of the window.
++    fn tabs(&self) -> Element<'_, Message> {
++        let n_updates = self.updates.as_ref().map(Updates::count);
++        let n_apps = self.installed.as_ref().map(|_| self.apps().len());
++        let tab = |t: Tab, name: &'static str, count: Option<usize>| {
++            let on = self.tab == t;
++            let highlight = t == Tab::Updates && count.is_some_and(|c| c > 0);
++            button::custom(
++                widget::row::with_capacity(2)
++                    .push(widget::text::body(name).font(cosmic::font::semibold()))
++                    .push(
++                        widget::container(widget::text(count.map_or("…".into(), |c| c.to_string())).size(10).font(cosmic::font::mono()))
++                            .padding([2, 6])
++                            .class(badge(highlight)),
++                    )
++                    .spacing(8)
++                    .align_y(Alignment::Center),
++            )
++            .padding([5, 16])
++            .class(segment(on))
++            .on_press(Message::Tab(t))
++        };
++        widget::row::with_capacity(1)
++                .push(
++                    widget::container(
++                        widget::row::with_capacity(2)
++                            .push(tab(Tab::Updates, "Updates", n_updates))
++                            .push(tab(Tab::Installed, "Installed", n_apps))
++                            .spacing(2),
++                    )
++                    .padding(3)
++                    .class(surface(0.05, 0.07, 18.0)),
++                )
++                .padding([16, 26, 0, 26])
++                .into()
++    }
++
 +    fn installed_view(&self) -> Element<'_, Message> {
 +        let Some(inst) = &self.installed else {
 +            return centered("Looking at what's installed…");
@@ -11816,10 +12186,10 @@ index 0000000..c1ffa6e
 +}
 diff --git a/wlui-sysmon/src/main.rs b/wlui-sysmon/src/main.rs
 new file mode 100644
-index 0000000..e090ec5
+index 0000000..e8f6b4c
 --- /dev/null
 +++ b/wlui-sysmon/src/main.rs
-@@ -0,0 +1,644 @@
+@@ -0,0 +1,890 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! System monitor: a pulse icon in the tray that opens a glass panel with live
@@ -11845,10 +12215,10 @@ index 0000000..e090ec5
 +use stats::{Gpu, Memory, Sensor};
 +use std::{collections::VecDeque, time::Duration};
 +use storage::{Storage, Volume};
-+use wlui_common::{blocking, card, glass, open_overlay, place};
++use wlui_common::{Reveal, blocking, card, glass, open_overlay, place_revealed, unfold};
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.SystemMonitor";
-+const WIDTH: f32 = 780.0;
++const WIDTH: f32 = 500.0;
 +/// Seconds of history in each graph (Settings → System monitor → History).
 +const HISTORY: usize = 60;
 +const MAX_HISTORY: usize = 300;
@@ -11917,10 +12287,30 @@ index 0000000..e090ec5
 +    /// Device being mounted or unmounted, and the last error.
 +    busy: Option<String>,
 +    error: Option<String>,
++    tab: Tab,
++    /// Graph cards that are folded open, and their animations.
++    open: [bool; 3],
++    unfold: [Reveal; 3],
++    reveal: Reveal,
++    tab_reveal: Reveal,
 +}
++
++#[derive(Debug, Clone, Copy, PartialEq)]
++enum Tab {
++    Performance,
++    Storage,
++    Sensors,
++}
++
++/// The graph cards on the Performance tab.
++const CPU: usize = 0;
++const GPU: usize = 1;
++const MEM: usize = 2;
 +
 +#[derive(Debug, Clone)]
 +enum Message {
++    Tab(Tab),
++    Fold(usize),
 +    TogglePopup,
 +    PopupClosed(Id),
 +    Close,
@@ -11981,7 +12371,7 @@ index 0000000..e090ec5
 +            prefs: Prefs::read(),
 +            popup: None,
 +            paused: false,
-+            show_unmounted: true,
++            show_unmounted: false,
 +            ticks: 0,
 +            cpu: stats::Cpu::default(),
 +            io: stats::DiskIo::default(),
@@ -12000,6 +12390,11 @@ index 0000000..e090ec5
 +            storage: Storage::default(),
 +            busy: None,
 +            error: None,
++            tab: Tab::Performance,
++            open: open_cards(),
++            unfold: [Reveal::default(); 3],
++            reveal: Reveal::default(),
++            tab_reveal: Reveal::default(),
 +        };
 +        app.sample();
 +        (app, Task::none())
@@ -12023,6 +12418,7 @@ index 0000000..e090ec5
 +                self.popup = Some(id);
 +                self.error = None;
 +                self.prefs = Prefs::read();
++                self.reveal.start();
 +                return Task::batch([open_overlay(id, "wlui-sysmon"), Self::load_storage()]);
 +            }
 +            Message::Close => {
@@ -12036,6 +12432,22 @@ index 0000000..e090ec5
 +                }
 +            }
 +            Message::Noop => {}
++            Message::Tab(t) => {
++                if self.tab != t {
++                    self.tab = t;
++                    self.tab_reveal.start();
++                }
++            }
++            Message::Fold(i) => {
++                self.open[i] = !self.open[i];
++                if self.open[i] {
++                    self.unfold[i].start();
++                }
++                // Remember which cards are open.
++                let list: Vec<&str> = ["cpu", "gpu", "memory"].iter().zip(self.open).filter(|(_, o)| *o).map(|(n, _)| *n).collect();
++                let _ = std::fs::create_dir_all(wlui_common::settings_dir());
++                let _ = std::fs::write(wlui_common::settings_dir().join("sysmon-open"), list.join(","));
++            }
 +            Message::Tick => {
 +                self.ticks += 1;
 +                if !self.paused && self.ticks % self.prefs.interval == 0 {
@@ -12087,90 +12499,99 @@ index 0000000..e090ec5
 +
 +        let header = widget::row::with_capacity(5)
 +            .push(widget::text("System").size(15).font(cosmic::font::semibold()))
-+            .push(mono_caption(format!("up {} · updates every {} s", stats::duration(stats::uptime()), self.prefs.interval)))
++            .push(mono_caption(format!("up {}", stats::duration(stats::uptime()))).class(theme::Text::Custom(muted)))
 +            .push(widget::space::horizontal())
-+            .push(round_icon(if self.paused { "media-playback-start-symbolic" } else { "media-playback-pause-symbolic" }, if self.paused { "Resume graphs" } else { "Pause graphs" }, Message::TogglePause))
-+            .push(round_icon("window-new-symbolic", "Open the full system monitor", Message::OpenApp))
-+            .spacing(10)
++            .push(round_icon(
++                if self.paused { "media-playback-start-symbolic" } else { "media-playback-pause-symbolic" },
++                if self.paused { "Resume graphs" } else { "Pause graphs" },
++                self.paused,
++                Message::TogglePause,
++            ))
++            .push(round_icon("window-new-symbolic", "Open the full system monitor", false, Message::OpenApp))
++            .spacing(8)
 +            .align_y(Alignment::Center);
 +
-+        // ---- left: CPU, GPU, memory
-+        let threads = self.cores.len();
++        // At a glance: always visible, whichever tab is open.
 +        let cpu_temp = stats::cpu_temp(&self.sensors);
-+        let mut cpu = graph_card(
++        let hottest = self.sensors.iter().map(|s| s.celsius).chain(self.gpu.as_ref().and_then(|g| g.celsius)).reduce(f32::max);
++        let disk = self.storage.mounted.iter().find(|v| v.mount == "/");
++        let mut glance = widget::row::with_capacity(4).spacing(8).push(glance_tile(
 +            "CPU",
-+            format!("{} · {threads} threads", self.model),
-+            accent,
 +            format!("{:.0}%", self.cpu_hist.back().copied().unwrap_or(0.0)),
-+            &self.cpu_hist,
-+            self.prefs.history,
-+            vec![
-+                ("Clock", format!("{:.1} GHz", self.ghz)),
-+                ("Temp", cpu_temp.map_or("–".into(), |c| self.prefs.temp(c))),
-+                ("Load", format!("{:.2}", self.load)),
-+            ],
-+        );
-+        let mut cores = widget::row::with_capacity(threads).spacing(3).height(Length::Fixed(26.0));
-+        for &c in &self.cores {
-+            cores = cores.push(vbar(c, accent));
-+        }
-+        if self.prefs.per_core {
-+            cpu = cpu.push(cores);
-+        }
-+        let mut left = widget::column::with_capacity(3).spacing(12).push(widget::container(cpu).padding(14).width(Length::Fill).class(card()));
-+
++            cpu_temp.map_or(String::new(), |c| self.prefs.temp(c)),
++            accent,
++            Message::Tab(Tab::Performance),
++        ));
 +        if let Some(g) = &self.gpu {
-+            let gpu = graph_card(
++            glance = glance.push(glance_tile(
 +                "GPU",
-+                g.name.clone(),
-+                GPU_COLOR,
 +                format!("{:.0}%", g.usage),
-+                &self.gpu_hist,
-+                self.prefs.history,
-+                vec![
-+                    ("VRAM", format!("{} / {}", stats::bytes(g.vram_used), stats::bytes(g.vram_total))),
-+                    ("Power", g.watts.map_or("–".into(), |w| format!("{w:.0} W"))),
-+                    ("Temp", g.celsius.map_or("–".into(), |c| self.prefs.temp(c))),
-+                ],
-+            )
-+            .push(hbar(pct(g.vram_used, g.vram_total), GPU_COLOR, 6.0));
-+            left = left.push(widget::container(gpu).padding(14).width(Length::Fill).class(card()));
++                g.celsius.map_or(String::new(), |c| self.prefs.temp(c)),
++                GPU_COLOR,
++                Message::Tab(Tab::Performance),
++            ));
 +        }
++        glance = glance
++            .push(glance_tile(
++                "Memory",
++                stats::bytes(self.mem.used),
++                format!("{:.0}% used", pct(self.mem.used, self.mem.total)),
++                MEM_COLOR,
++                Message::Tab(Tab::Performance),
++            ))
++            .push(match disk {
++                Some(d) => glance_tile(
++                    "Disk",
++                    format!("{:.0}%", pct(d.used, d.size)),
++                    format!("{} free", stats::bytes(d.size.saturating_sub(d.used))),
++                    usage_color(pct(d.used, d.size), accent),
++                    Message::Tab(Tab::Storage),
++                ),
++                None => glance_tile(
++                    "Hottest",
++                    hottest.map_or("–".into(), |c| self.prefs.temp(c)),
++                    "sensor".into(),
++                    hottest.map_or(accent, |c| temp_color(c, accent)),
++                    Message::Tab(Tab::Sensors),
++                ),
++            });
 +
-+        let m = self.mem;
-+        let mem = graph_card(
-+            "Memory",
-+            stats::bytes(m.total),
-+            MEM_COLOR,
-+            stats::bytes(m.used),
-+            &self.mem_hist,
-+            self.prefs.history,
-+            vec![
-+                ("Used", format!("{:.0}%", pct(m.used, m.total))),
-+                ("Free", stats::bytes(m.total.saturating_sub(m.used))),
-+                ("Swap", format!("{} / {}", stats::bytes(m.swap_used), stats::bytes(m.swap_total))),
-+            ],
++        let mounted = self.storage.mounted.len() + self.storage.unmounted.len();
++        let tabs = widget::container(
++            widget::row::with_capacity(3)
++                .push(tab_button("Performance", None, self.tab == Tab::Performance, Message::Tab(Tab::Performance)))
++                .push(tab_button("Storage", (mounted > 0).then_some(mounted), self.tab == Tab::Storage, Message::Tab(Tab::Storage)))
++                .push(tab_button("Sensors", Some(self.sensors.len()), self.tab == Tab::Sensors, Message::Tab(Tab::Sensors)))
++                .spacing(2),
 +        )
-+        .push(hbar(pct(m.used, m.total), MEM_COLOR, 6.0));
-+        left = left.push(widget::container(mem).padding(14).width(Length::Fill).class(card()));
++        .padding(3)
++        .class(theme::Container::custom(|t| {
++            let on: Color = t.cosmic().background(false).on.into();
++            widget::container::Style {
++                background: Some(Color { a: 0.05, ..on }.into()),
++                border: iced::Border { radius: 17.0.into(), width: 1.0, color: Color { a: 0.07, ..on } },
++                ..Default::default()
++            }
++        }));
 +
-+        // ---- right: storage and temperatures
-+        let right = widget::column::with_capacity(2)
-+            .spacing(12)
-+            .push(widget::container(self.storage_card(accent)).padding(14).width(Length::Fill).class(card()))
-+            .push(widget::container(self.temps_card(accent)).padding(14).width(Length::Fill).class(card()));
-+
-+        let body = widget::row::with_capacity(2)
-+            .push(left.width(Length::FillPortion(1)))
-+            .push(right.width(Length::FillPortion(1)))
-+            .spacing(12);
++        let body = match self.tab {
++            Tab::Performance => self.performance(accent),
++            Tab::Storage => widget::container(self.storage_card(accent)).padding(14).width(Length::Fill).class(card()).into(),
++            Tab::Sensors => widget::container(self.temps_card(accent)).padding(14).width(Length::Fill).class(card()).into(),
++        };
 +
 +        let panel = widget::container(
-+            widget::column::with_capacity(2).push(header).push(body).spacing(14).width(Length::Fixed(WIDTH)),
++            widget::column::with_capacity(4)
++                .push(header)
++                .push(glance)
++                .push(tabs)
++                .push(unfold(body, self.tab_reveal.progress(), 700.0))
++                .spacing(14)
++                .width(Length::Fixed(WIDTH)),
 +        )
-+        .padding([18, 20, 20, 20])
++        .padding([18, 18, 18, 18])
 +        .class(glass());
-+        place(&self.core.applet, panel, Alignment::End, Message::Noop, Message::Close)
++        place_revealed(&self.core.applet, panel, Alignment::End, Message::Noop, Message::Close, &self.reveal)
 +    }
 +
 +    fn subscription(&self) -> Subscription<Message> {
@@ -12181,7 +12602,12 @@ index 0000000..e090ec5
 +                _ => None,
 +            }
 +        });
-+        Subscription::batch([iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick), close])
++        let animating = self.reveal.running() || self.tab_reveal.running() || self.unfold.iter().any(Reveal::running);
++        Subscription::batch([
++            iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick),
++            close,
++            wlui_common::frames(animating).map(|_| Message::Noop),
++        ])
 +    }
 +}
 +
@@ -12277,42 +12703,231 @@ index 0000000..e090ec5
 +        b.into()
 +    }
 +
-+    fn temps_card(&self, accent: Color) -> Element<'_, Message> {
-+        let fans = if self.fans.is_empty() {
-+            String::new()
-+        } else {
-+            format!("fans {} rpm", self.fans.iter().map(u64::to_string).collect::<Vec<_>>().join(" · "))
-+        };
-+        let mut col = widget::column::with_capacity(10)
-+            .push(
-+                widget::row::with_capacity(3)
-+                    .push(widget::text::body("Temperatures").font(cosmic::font::semibold()))
-+                    .push(widget::space::horizontal())
-+                    .push(mono_caption(fans))
-+                    .align_y(Alignment::Center),
++    /// CPU, GPU and memory, each a card that folds open to its graph.
++    fn performance(&self, accent: Color) -> Element<'_, Message> {
++        let threads = self.cores.len();
++        let cpu_temp = stats::cpu_temp(&self.sensors);
++        let mut cpu = graph_body(
++            &self.cpu_hist,
++            accent,
++            self.prefs.history,
++            vec![
++                ("Clock", format!("{:.1} GHz", self.ghz)),
++                ("Temp", cpu_temp.map_or("–".into(), |c| self.prefs.temp(c))),
++                ("Load", format!("{:.2}", self.load)),
++            ],
++        );
++        if self.prefs.per_core {
++            let mut cores = widget::row::with_capacity(threads).spacing(3).height(Length::Fixed(26.0));
++            for &c in &self.cores {
++                cores = cores.push(vbar(c, accent));
++            }
++            cpu = cpu.push(cores);
++        }
++        let mut col = widget::column::with_capacity(3).spacing(8).push(self.fold_card(
++            CPU,
++            "CPU",
++            format!("{} · {threads} threads", short_model(&self.model)),
++            accent,
++            format!("{:.0}%", self.cpu_hist.back().copied().unwrap_or(0.0)),
++            cpu,
++        ));
++
++        let m = self.mem;
++        let mem = graph_body(
++            &self.mem_hist,
++            MEM_COLOR,
++            self.prefs.history,
++            vec![
++                ("Used", format!("{:.0}%", pct(m.used, m.total))),
++                ("Free", stats::bytes(m.total.saturating_sub(m.used))),
++                ("Swap", format!("{} / {}", stats::bytes(m.swap_used), stats::bytes(m.swap_total))),
++            ],
++        )
++        .push(hbar(pct(m.used, m.total), MEM_COLOR, 6.0));
++        let mem = self.fold_card(MEM, "Memory", format!("of {}", stats::bytes(m.total)), MEM_COLOR, stats::bytes(m.used), mem);
++
++        if let Some(g) = &self.gpu {
++            let gpu = graph_body(
++                &self.gpu_hist,
++                GPU_COLOR,
++                self.prefs.history,
++                vec![
++                    ("VRAM", format!("{} / {}", stats::bytes(g.vram_used), stats::bytes(g.vram_total))),
++                    ("Power", g.watts.map_or("–".into(), |w| format!("{w:.0} W"))),
++                    ("Temp", g.celsius.map_or("–".into(), |c| self.prefs.temp(c))),
++                ],
 +            )
-+            .spacing(8);
-+        for s in &self.sensors {
-+            let color = temp_color(s.celsius, accent);
-+            col = col.push(
-+                widget::row::with_capacity(3)
-+                    .push(widget::text::caption(s.name.clone()).width(Length::Fixed(130.0)))
-+                    .push(hbar(s.celsius.clamp(0.0, 100.0), color, 5.0))
-+                    .push(
-+                        widget::text::caption(self.prefs.temp(s.celsius))
-+                            .font(cosmic::font::mono())
-+                            .width(Length::Fixed(52.0))
-+                            .align_x(iced::alignment::Horizontal::Right)
-+                            .class(theme::Text::Color(color)),
-+                    )
-+                    .spacing(12)
-+                    .align_y(Alignment::Center),
-+            );
++            .push(hbar(pct(g.vram_used, g.vram_total), GPU_COLOR, 6.0));
++            col = col.push(self.fold_card(GPU, "GPU", g.name.clone(), GPU_COLOR, format!("{:.0}%", g.usage), gpu));
++        }
++        col.push(mem).into()
++    }
++
++    /// A card whose header (dot, name, detail, value, chevron) folds the body open.
++    fn fold_card<'a>(
++        &'a self,
++        i: usize,
++        name: &'static str,
++        detail: String,
++        color: Color,
++        value: String,
++        body: widget::Column<'a, Message, cosmic::Theme>,
++    ) -> Element<'a, Message> {
++        let open = self.open[i];
++        let head = button::custom(
++            widget::row::with_capacity(6)
++                .push(icon::from_name(if open { "pan-down-symbolic" } else { "pan-end-symbolic" }).size(14).symbolic(true))
++                .push(dot(color))
++                .push(widget::text::body(name).font(cosmic::font::semibold()))
++                .push(widget::text::caption(detail).class(theme::Text::Custom(muted)).width(Length::Fill))
++                .push(widget::text(value).size(if open { 20 } else { 15 }).font(cosmic::font::mono()).class(theme::Text::Color(color)))
++                .spacing(8)
++                .align_y(Alignment::Center),
++        )
++        .padding([10, 12])
++        .width(Length::Fill)
++        .class(theme::Button::Transparent)
++        .on_press(Message::Fold(i));
++        let mut col = widget::column::with_capacity(2).push(head);
++        if open {
++            col = col.push(unfold(widget::container(body).padding([0, 14, 14, 14]), self.unfold[i].progress(), 260.0));
++        }
++        widget::container(col).width(Length::Fill).class(card()).into()
++    }
++
++    fn temps_card(&self, accent: Color) -> Element<'_, Message> {
++        let mut col = widget::column::with_capacity(12).spacing(8);
++        let row = |name: String, c: f32| {
++            let color = temp_color(c, accent);
++            widget::row::with_capacity(3)
++                .push(widget::text::caption(name).width(Length::Fixed(150.0)))
++                .push(hbar(c.clamp(0.0, 100.0), color, 5.0))
++                .push(
++                    widget::text::caption(self.prefs.temp(c))
++                        .font(cosmic::font::mono())
++                        .width(Length::Fixed(52.0))
++                        .align_x(iced::alignment::Horizontal::Right)
++                        .class(theme::Text::Color(color)),
++                )
++                .spacing(12)
++                .align_y(Alignment::Center)
++        };
++        for group in stats::Group::ALL {
++            let mut items: Vec<(String, f32)> =
++                self.sensors.iter().filter(|s| s.group == group).map(|s| (s.name.clone(), s.celsius)).collect();
++            // The NVIDIA card's temperature comes from NVML, not hwmon.
++            if group == stats::Group::Graphics
++                && let Some(g) = self.gpu.as_ref().filter(|g| g.name.contains("GeForce") || g.name.contains("NVIDIA") || g.name.contains("RTX"))
++                && let Some(c) = g.celsius
++            {
++                items.insert(0, (short_model(&g.name), c));
++            }
++            if items.is_empty() {
++                continue;
++            }
++            col = col.push(section(group.title()));
++            for (name, c) in items {
++                col = col.push(row(name, c));
++            }
++        }
++        if !self.fans.is_empty() {
++            col = col.push(section("Fans"));
++            let mut line = widget::row::with_capacity(self.fans.len()).spacing(8);
++            for (i, rpm) in self.fans.iter().enumerate() {
++                line = line.push(
++                    widget::container(mono_caption(format!("Fan {} · {rpm} rpm", i + 1)))
++                        .padding([4, 10])
++                        .class(theme::Container::custom(|t| {
++                            let on: Color = t.cosmic().background(false).on.into();
++                            widget::container::Style {
++                                background: Some(Color { a: 0.06, ..on }.into()),
++                                border: iced::Border { radius: 12.0.into(), ..Default::default() },
++                                ..Default::default()
++                            }
++                        })),
++                );
++            }
++            col = col.push(line);
 +        }
 +        if self.sensors.is_empty() {
 +            col = col.push(widget::text::caption("No temperature sensors found"));
 +        }
 +        col.into()
++    }
++}
++
++/// Which graph cards start open: saved when you fold one, CPU alone at first.
++fn open_cards() -> [bool; 3] {
++    let saved = wlui_common::setting("sysmon-open").unwrap_or_else(|| "cpu".into());
++    ["cpu", "gpu", "memory"].map(|n| saved.split(',').any(|s| s.trim() == n))
++}
++
++/// "AMD Ryzen 9 7900X 12-Core Processor" → "Ryzen 9 7900X".
++fn short_model(m: &str) -> String {
++    let cut = m.split(" with ").next().unwrap_or(m);
++    let words: Vec<&str> = cut
++        .split_whitespace()
++        .filter(|w| !["AMD", "Intel(R)", "Core(TM)", "NVIDIA", "Processor", "CPU"].contains(w) && !w.ends_with("-Core"))
++        .collect();
++    if words.is_empty() { m.to_string() } else { words.join(" ") }
++}
++
++fn section<'a>(title: &'static str) -> Element<'a, Message> {
++    widget::container(widget::text(title).size(11).font(cosmic::font::semibold()).class(theme::Text::Custom(muted))).padding([4, 0, 0, 0]).into()
++}
++
++/// One of the four numbers at the top: label, big value, a detail. Opens its tab.
++fn glance_tile<'a>(label: &'static str, value: String, detail: String, color: Color, msg: Message) -> Element<'a, Message> {
++    button::custom(
++        widget::column::with_capacity(3)
++            .push(widget::text(label).size(11).font(cosmic::font::semibold()).class(theme::Text::Custom(muted)))
++            .push(widget::text(value).size(18).font(cosmic::font::mono()).class(theme::Text::Color(color)))
++            .push(widget::text(detail).size(10).font(cosmic::font::mono()).class(theme::Text::Custom(muted)))
++            .spacing(2),
++    )
++    .padding([10, 12])
++    .width(Length::FillPortion(1))
++    .class(style_fn(|t, hover| {
++        let on: Color = t.cosmic().background(false).on.into();
++        let mut s = button::Style::new();
++        s.background = Some(Color { a: if hover { 0.08 } else { 0.04 }, ..on }.into());
++        s.border_radius = 12.0.into();
++        s.border_width = 1.0;
++        s.border_color = Color { a: 0.06, ..on };
++        s.text_color = Some(on);
++        s
++    }))
++    .on_press(msg)
++    .into()
++}
++
++fn tab_button<'a>(label: &'static str, count: Option<usize>, on: bool, msg: Message) -> Element<'a, Message> {
++    let mut row = widget::row::with_capacity(2).push(widget::text::caption(label).font(cosmic::font::semibold())).spacing(6).align_y(Alignment::Center);
++    if let Some(n) = count {
++        row = row.push(widget::text(n.to_string()).size(10).font(cosmic::font::mono()).class(theme::Text::Custom(muted)));
++    }
++    button::custom(widget::container(row).center_x(Length::Fill))
++        .padding([6, 12])
++        .width(Length::FillPortion(1))
++        .class(style_fn(move |t, hover| {
++            let fg: Color = t.cosmic().background(false).on.into();
++            let mut s = button::Style::new();
++            s.background = if on { Some(Color { a: 0.13, ..fg }.into()) } else { hover.then(|| Color { a: 0.06, ..fg }.into()) };
++            s.border_radius = 14.0.into();
++            s.text_color = Some(Color { a: if on { 1.0 } else { 0.7 }, ..fg });
++            s
++        }))
++        .on_press(msg)
++        .into()
++}
++
++fn style_fn(f: impl Fn(&cosmic::Theme, bool) -> button::Style + Copy + 'static) -> theme::Button {
++    theme::Button::Custom {
++        active: Box::new(move |_, t| f(t, false)),
++        disabled: Box::new(move |t| f(t, false)),
++        hovered: Box::new(move |_, t| f(t, true)),
++        pressed: Box::new(move |_, t| f(t, true)),
 +    }
 +}
 +
@@ -12330,25 +12945,13 @@ index 0000000..e090ec5
 +    if c >= 80.0 { HOT } else if c >= 65.0 { WARM } else { accent }
 +}
 +
-+/// A card with a coloured dot, name and model, the current value, the graph
-+/// and a row of stats. More rows can be pushed on the result.
-+fn graph_card<'a>(
-+    name: &'static str,
-+    model: String,
-+    color: Color,
-+    big: String,
++/// The graph and a row of stats under it. More rows can be pushed on the result.
++fn graph_body<'a>(
 +    hist: &'a VecDeque<f32>,
++    color: Color,
 +    len: usize,
 +    stats: Vec<(&'static str, String)>,
 +) -> widget::Column<'a, Message, cosmic::Theme> {
-+    let header = widget::row::with_capacity(5)
-+        .push(dot(color))
-+        .push(widget::text::body(name).font(cosmic::font::semibold()))
-+        .push(widget::text::caption(model).class(theme::Text::Custom(muted)))
-+        .push(widget::space::horizontal())
-+        .push(widget::text(big).size(20).font(cosmic::font::mono()).class(theme::Text::Color(color)))
-+        .spacing(8)
-+        .align_y(Alignment::Center);
 +    let mut line = widget::row::with_capacity(stats.len()).spacing(14);
 +    for (k, v) in stats {
 +        line = line.push(
@@ -12358,7 +12961,7 @@ index 0000000..e090ec5
 +                .spacing(4),
 +        );
 +    }
-+    widget::column::with_capacity(5).push(header).push(chart::view(hist, color, len)).push(line).spacing(10)
++    widget::column::with_capacity(4).push(chart::view(hist, color, len)).push(line).spacing(10)
 +}
 +
 +fn mono_caption<'a>(s: impl Into<String>) -> widget::Text<'a, cosmic::Theme> {
@@ -12434,9 +13037,22 @@ index 0000000..e090ec5
 +        .into()
 +}
 +
-+fn round_icon<'a>(name: &'static str, tip: &'static str, msg: Message) -> Element<'a, Message> {
++/// A round header button; accent while switched on (graphs paused).
++fn round_icon<'a>(name: &'static str, tip: &'static str, on: bool, msg: Message) -> Element<'a, Message> {
 +    widget::tooltip(
-+        button::icon(icon::from_name(name).symbolic(true)).on_press(msg),
++        button::custom(icon::from_name(name).size(16).symbolic(true))
++            .padding(8)
++            .class(style_fn(move |t, hover| {
++                let c = t.cosmic();
++                let fg: Color = c.background(false).on.into();
++                let accent: Color = c.accent_color().into();
++                let mut s = button::Style::new();
++                s.background = if on { Some(Color { a: 0.16, ..accent }.into()) } else { hover.then(|| Color { a: 0.08, ..fg }.into()) };
++                s.border_radius = 16.0.into();
++                s.icon_color = Some(if on { accent } else { Color { a: 0.85, ..fg } });
++                s
++            }))
++            .on_press(msg),
 +        widget::text::caption(tip),
 +        widget::tooltip::Position::Bottom,
 +    )
@@ -12466,10 +13082,10 @@ index 0000000..e090ec5
 +}
 diff --git a/wlui-sysmon/src/stats.rs b/wlui-sysmon/src/stats.rs
 new file mode 100644
-index 0000000..3616520
+index 0000000..c799be3
 --- /dev/null
 +++ b/wlui-sysmon/src/stats.rs
-@@ -0,0 +1,390 @@
+@@ -0,0 +1,420 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Reading the machine: CPU and memory from /proc, sensors from
@@ -12641,8 +13257,35 @@ index 0000000..3616520
 +
 +#[derive(Debug, Clone, PartialEq)]
 +pub struct Sensor {
++    pub group: Group,
 +    pub name: String,
 +    pub celsius: f32,
++}
++
++/// Where a sensor sits, for the headings on the Sensors tab.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum Group {
++    Processor,
++    Graphics,
++    Drives,
++    Board,
++}
++
++impl Group {
++    pub const ALL: [Group; 4] = [Group::Processor, Group::Graphics, Group::Drives, Group::Board];
++
++    pub fn title(self) -> &'static str {
++        match self {
++            Group::Processor => "Processor",
++            Group::Graphics => "Graphics",
++            Group::Drives => "Drives",
++            Group::Board => "Mainboard",
++        }
++    }
++}
++
++fn sensor(group: Group, name: impl Into<String>, celsius: f32) -> Sensor {
++    Sensor { group, name: name.into(), celsius }
 +}
 +
 +fn hwmons() -> Vec<(String, PathBuf)> {
@@ -12679,7 +13322,7 @@ index 0000000..3616520
 +
 +/// The CPU temperature (package or Tctl), used on the CPU card.
 +pub fn cpu_temp(sensors: &[Sensor]) -> Option<f32> {
-+    sensors.iter().find(|s| s.name.starts_with("CPU")).map(|s| s.celsius)
++    sensors.iter().find(|s| s.group == Group::Processor).map(|s| s.celsius)
 +}
 +
 +/// Temperature sensors with readable names, and fan speeds (rpm).
@@ -12693,49 +13336,52 @@ index 0000000..3616520
 +        match name.as_str() {
 +            "k10temp" | "zenpower" => {
 +                if let Some(c) = find(&["Tdie", "Tctl"]).or(t.first().map(|x| x.1)) {
-+                    out.push(Sensor { name: "CPU".into(), celsius: c });
++                    out.push(sensor(Group::Processor, "Package (Tctl)", c));
 +                }
 +                if let Some(c) = t.iter().filter(|(l, _)| l.starts_with("Tccd")).map(|x| x.1).reduce(f32::max) {
-+                    out.push(Sensor { name: "CPU hottest die".into(), celsius: c });
++                    out.push(sensor(Group::Processor, "Hottest core die", c));
 +                }
 +            }
 +            "coretemp" => {
 +                if let Some(c) = find(&["Package id 0"]) {
-+                    out.push(Sensor { name: "CPU package".into(), celsius: c });
++                    out.push(sensor(Group::Processor, "Package", c));
 +                }
 +                if let Some(c) = t.iter().filter(|(l, _)| l.starts_with("Core")).map(|x| x.1).reduce(f32::max) {
-+                    out.push(Sensor { name: "CPU hottest core".into(), celsius: c });
++                    out.push(sensor(Group::Processor, "Hottest core", c));
 +                }
 +            }
 +            "cpu_thermal" => {
 +                if let Some(c) = t.first() {
-+                    out.push(Sensor { name: "CPU".into(), celsius: c.1 });
++                    out.push(sensor(Group::Processor, "CPU", c.1));
 +                }
 +            }
 +            "amdgpu" => {
++                // Integrated graphics only report "edge"; graphics cards also a hotspot.
++                let integrated = find(&["junction"]).is_none();
 +                if let Some(c) = find(&["edge"]) {
-+                    out.push(Sensor { name: "GPU".into(), celsius: c });
++                    out.push(sensor(Group::Graphics, if integrated { "Integrated graphics" } else { "Radeon" }, c));
 +                }
 +                if let Some(c) = find(&["junction"]) {
-+                    out.push(Sensor { name: "GPU hotspot".into(), celsius: c });
++                    out.push(sensor(Group::Graphics, "Radeon hotspot", c));
 +                }
 +            }
 +            "nvme" => {
 +                nvme += 1;
 +                if let Some(c) = find(&["Composite"]).or(t.first().map(|x| x.1)) {
-+                    out.push(Sensor { name: format!("NVMe {nvme}"), celsius: c });
++                    out.push(sensor(Group::Drives, format!("NVMe {nvme}"), c));
 +                }
 +            }
 +            "acpitz" => {
 +                if let Some(c) = t.first() {
-+                    out.push(Sensor { name: "System".into(), celsius: c.1 });
++                    out.push(sensor(Group::Board, "System (ACPI)", c.1));
 +                }
 +            }
 +            // Mainboard chips (nct6775, it87, …): their labelled inputs.
 +            _ => {
 +                for (label, c) in t.iter().filter(|(l, _)| !l.is_empty()).take(2) {
 +                    if (1.0..120.0).contains(c) {
-+                        out.push(Sensor { name: label.clone(), celsius: *c });
++                        // e.g. "CPU" from the mainboard is the socket, not the chip itself.
++                        out.push(sensor(Group::Board, format!("{label} (board)"), *c));
 +                    }
 +                }
 +            }
@@ -12746,7 +13392,7 @@ index 0000000..3616520
 +            }
 +        }
 +    }
-+    out.truncate(8);
++    out.truncate(24);
 +    (out, fans)
 +}
 +
