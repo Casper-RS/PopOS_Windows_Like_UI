@@ -41,8 +41,10 @@ git -C "$SRC" clean -qfd src
 git -C "$SRC" fetch -q --tags origin 2>/dev/null || true
 git -C "$SRC" checkout -qf "$REV"
 git -C "$SRC" apply "$PATCH"
-curl -fsSL -o "$SRC/res/background.jpg" \
-    "https://media.githubusercontent.com/media/pop-os/cosmic-greeter/$REV/res/background.jpg"
+# The one image the build embeds (background.jpg up to 1.11, background.png from 1.12).
+image=$(sed -n 's|.*include_bytes!("\.\./\(res/background\.[a-z]*\)").*|\1|p' "$SRC/src/common.rs" | head -n 1)
+curl -fsSL -o "$SRC/${image:-res/background.jpg}" \
+    "https://media.githubusercontent.com/media/pop-os/cosmic-greeter/$REV/${image:-res/background.jpg}"
 
 if [ "${1:-}" != "--sdk" ]; then
     (cd "$SRC" && { cargo build --release --locked --bin cosmic-greeter || cargo build --release --bin cosmic-greeter; } >&2)
