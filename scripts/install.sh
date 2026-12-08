@@ -241,18 +241,24 @@ fi
 # ~/.local/bin replaces the stock lock screen for this user only (the login
 # screen is untouched). Only for the COSMIC version the patch was made for.
 greeter_version=$(dpkg-query -W -f='${Version}' cosmic-greeter 2>/dev/null || true)
+# "1.11.0~1765..." → 1.11
+greeter_series=$(printf '%s' "$greeter_version" | sed -n 's/^\([0-9]*\.[0-9]*\).*/\1/p')
+case " 1.10 1.11 1.12 " in
+    *" $greeter_series "*) greeter_supported=1 ;;
+    *) greeter_supported= ;;
+esac
 if [ "${NO_LOCKSCREEN:-}" = 1 ] || [ "$mode" = none ]; then
     :
-elif [ "${greeter_version#1.10.}" = "$greeter_version" ]; then
-    echo "Skipping the lock screen: it is made for COSMIC 1.10, this system has cosmic-greeter ${greeter_version:-(none)}."
+elif [ -z "$greeter_supported" ]; then
+    echo "Skipping the lock screen: it is made for COSMIC 1.10 to 1.12, this system has cosmic-greeter ${greeter_version:-(none)}."
 else
     mkdir -p "$HOME/.local/bin"
     dest="$HOME/.local/bin/cosmic-greeter"
-    # Prefer the release binary; build it (a few minutes) when there is none.
+    # Prefer the release binary for this COSMIC version; build it (a few minutes) when there is none.
     if [ "$mode" = build ] || ! curl -fsL -o "$dest.new" \
-            "https://github.com/$REPO/releases/latest/download/cosmic-greeter-lockscreen"; then
-        echo "Building the lock screen..."
-        bin=$("$HERE/lockscreen/build.sh" --sdk | tail -n 1)
+            "https://github.com/$REPO/releases/latest/download/cosmic-greeter-lockscreen-$greeter_series"; then
+        echo "Building the lock screen for COSMIC $greeter_series..."
+        bin=$(GREETER_VERSION=$greeter_series "$HERE/lockscreen/build.sh" --sdk | tail -n 1)
         cp "$bin" "$dest.new"
     fi
     chmod 755 "$dest.new"

@@ -2,6 +2,8 @@
 # Build the Windows-like lock screen: COSMIC's cosmic-greeter with
 # cosmic-greeter-lockscreen.patch applied.
 #
+#   GREETER_VERSION=1.11 lockscreen/build.sh
+#                                pick the COSMIC version (1.10, 1.11, 1.12; default 1.10)
 #   lockscreen/build.sh          build with the host toolchain (cargo, libpam0g-dev,
 #                                libclang-dev, libxkbcommon-dev, libudev-dev, libinput-dev)
 #   lockscreen/build.sh --sdk    build inside the Flatpak SDK (installs what it needs, no root)
@@ -9,11 +11,15 @@
 # Prints the path of the built binary on the last line.
 set -eu
 
-# Matches the cosmic-greeter shipped with Pop!_OS COSMIC 1.10.
-REV=98df07df93df1cb091c95451f7162dca1a2ae2dd
+# The cosmic-greeter release matching the COSMIC version Pop!_OS ships. The
+# patch applies to 1.10 and 1.11 as is; later versions have their own.
+VERSION=${GREETER_VERSION:-1.10}
+REV=epoch-$VERSION.0
 HERE=$(cd "$(dirname "$0")" && pwd)
+PATCH=$HERE/patches/$VERSION.patch
+[ -f "$PATCH" ] || PATCH=$HERE/cosmic-greeter-lockscreen.patch
 WORK=${LOCKSCREEN_BUILD_DIR:-$HOME/.cache/windows-like-ui-lockscreen}
-SRC=$WORK/cosmic-greeter
+SRC=$WORK/cosmic-greeter-$VERSION
 mkdir -p "$WORK"
 
 # Source at the pinned commit. The repo keeps its images in Git LFS; skip
@@ -31,14 +37,15 @@ git -C "$SRC" config filter.lfs.process ""
 git -C "$SRC" config filter.lfs.smudge cat
 git -C "$SRC" config filter.lfs.clean cat
 git -C "$SRC" config filter.lfs.required false
-git -C "$SRC" checkout -qf "$REV"
 git -C "$SRC" clean -qfd src
-git -C "$SRC" apply "$HERE/cosmic-greeter-lockscreen.patch"
+git -C "$SRC" fetch -q --tags origin 2>/dev/null || true
+git -C "$SRC" checkout -qf "$REV"
+git -C "$SRC" apply "$PATCH"
 curl -fsSL -o "$SRC/res/background.jpg" \
     "https://media.githubusercontent.com/media/pop-os/cosmic-greeter/$REV/res/background.jpg"
 
 if [ "${1:-}" != "--sdk" ]; then
-    (cd "$SRC" && cargo build --release --locked --bin cosmic-greeter >&2)
+    (cd "$SRC" && { cargo build --release --locked --bin cosmic-greeter || cargo build --release --bin cosmic-greeter; } >&2)
     echo "$SRC/target/release/cosmic-greeter"
     exit 0
 fi
@@ -69,5 +76,5 @@ flatpak run --share=network --filesystem="$WORK" --command=sh org.freedesktop.Sd
     export LIBCLANG_PATH=/usr/lib/sdk/llvm21/lib
     export BINDGEN_EXTRA_CLANG_ARGS='-I$PAM/root/usr/include'
     export RUSTFLAGS='-L $PAM/lib -L $WORK/stub'
-    cd '$SRC' && cargo build --release --locked --bin cosmic-greeter" >&2
+    cd '$SRC' && { cargo build --release --locked --bin cosmic-greeter || cargo build --release --bin cosmic-greeter; }" >&2
 echo "$SRC/target/release/cosmic-greeter"

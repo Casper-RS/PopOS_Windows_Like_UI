@@ -41,10 +41,16 @@ jobs:
           retention-days: 7
 
   lockscreen:
-    # Same Ubuntu base (and glibc) as Pop!_OS 24.04.
+    # Same Ubuntu base (and glibc) as Pop!_OS 24.04. One binary per COSMIC
+    # version; install.sh picks the one matching the installed cosmic-greeter.
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        greeter: ['1.10', '1.11', '1.12']
     env:
       LOCKSCREEN_BUILD_DIR: ${{ github.workspace }}/.lockscreen-build
+      GREETER_VERSION: ${{ matrix.greeter }}
     permissions:
       contents: write
     steps:
@@ -57,13 +63,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: .lockscreen-build/cosmic-greeter -> target
+          workspaces: .lockscreen-build/cosmic-greeter-${{ matrix.greeter }} -> target
+          key: greeter-${{ matrix.greeter }}
       - name: Build
-        run: cp "$(lockscreen/build.sh | tail -n 1)" cosmic-greeter-lockscreen
+        run: |
+          cp "$(lockscreen/build.sh | tail -n 1)" "cosmic-greeter-lockscreen-$GREETER_VERSION"
+          # Older install.sh downloads this name (COSMIC 1.10).
+          if [ "$GREETER_VERSION" = 1.10 ]; then cp cosmic-greeter-lockscreen-1.10 cosmic-greeter-lockscreen; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: cosmic-greeter-lockscreen
-          path: cosmic-greeter-lockscreen
+          name: cosmic-greeter-lockscreen-${{ matrix.greeter }}
+          path: cosmic-greeter-lockscreen*
           retention-days: 7
 
   # Every push to main (that isn't docs-only or [skip ci]) becomes a release
