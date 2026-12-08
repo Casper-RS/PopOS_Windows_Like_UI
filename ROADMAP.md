@@ -13,10 +13,13 @@ share them, and put shared look and helpers in `wlui-common`.
 | Glass panels: one see-through style with a hairline border, used by search, the clock flyout, clipboard history and the music card | `wlui-common::glass()` |
 | Taskbar colour (neutral, accent, wallpaper, custom), strength and opacity | `scripts/wlui-tint` |
 | Geist (interface) and JetBrains Mono (code) fonts, restored on uninstall | `scripts/install.sh` |
-| Now playing chip, music card, seek bar, controls | `wlui-nowplaying` |
+| Now playing chip (cover, title over artist, bars) and music card (shuffle, repeat, round play button) | `wlui-nowplaying` |
+| Windows 11 style Start menu: search, Pinned / All apps, A–Z, footer with you, Settings, Lock and Power; Start button in a soft square | `cosmic-applet-power` |
 | Synced lyrics behind the mic button, cached on disk | `wlui-nowplaying/src/lyrics.rs` (LRCLIB) |
 | Identify song behind the sound wave button | `wlui-nowplaying` (SongRec on the host) |
 | Search: calculator (`12 * 8 + 4`, Enter copies) and `> command` | `cosmic-panel-button/src/calc.rs`, `search.rs` |
+| System monitor: CPU per thread, GPU (NVML or amdgpu), memory with 60 s graphs; drives with mount and unmount; temperatures and fans | `wlui-sysmon` |
+| Wi-Fi and Bluetooth in one tray button: networks with password, current connection details, devices with battery, audio profile, connect, disconnect, forget | `wlui-network` (nmcli, bluetoothctl, pactl) |
 | Working on the patch as normal code | `scripts/dev.sh` |
 
 ## Decisions
@@ -44,37 +47,29 @@ share them, and put shared look and helpers in `wlui-common`.
    `~/.config/windows-like-ui/` (or calls `wlui-tint`). Rows with more options get
    a › that opens them inline; right-click shows Reset and Copy config key.
    Open it from Start and from a right-click on the taskbar.
-2. **Wi-Fi + Bluetooth panel.** Extend the clock flyout: the Wi-Fi and Bluetooth
-   tiles open lists (`nmcli -t dev wifi list`, `bluetoothctl devices Connected`,
-   battery from `bluetoothctl info`). Connect, disconnect and a password field,
-   nothing more.
-3. **Software** (`wlui-software`). Installed: `flatpak list --app`,
+2. **Software** (`wlui-software`). Installed: `flatpak list --app`,
    `apt-mark showmanual` that have a launcher, `snap list`, `~/Applications/*.AppImage`,
    launchers in `~/.local/share/applications`. Updates: `apt list --upgradable`,
    `flatpak remote-ls --updates`, `fwupdmgr get-updates`. Removing goes through
    `pkexec` (system) or `flatpak uninstall`. Packages Pop!_OS needs (anything
    `pop-desktop` depends on) show "Part of the system" and can't be removed.
-4. **System monitor** in
-   [PopOS_Cosmic-DE_System_Analysis](https://github.com/Casper-RS/PopOS_Cosmic-DE_System_Analysis):
-   glass popup, temperatures from `/sys/class/hwmon` (already readable),
-   drives from `lsblk -J`, mount and unmount with `udisksctl`.
-5. **Clipboard, lock screen and Start restyle** with `wlui-common` (clipboard is done).
-6. **Search, more modes**: units (`5 ft to cm`) with a small table of units,
+3. **Lock screen restyle** with the same glass (clipboard and Start are done).
+4. **Search, more modes**: units (`5 ft to cm`) with a small table of units,
    `@` for open windows (COSMIC's toplevel list the taskbar already has),
    `:` for emoji.
-7. **Emoji picker** on `Super+.`: an overlay like clipboard history, reading the
+5. **Emoji picker** on `Super+.`: an overlay like clipboard history, reading the
    Unicode emoji list that ships with the runtime's fonts package.
-8. **Jump lists**: recent items in the taskbar's right-click menu. Read them from
+6. **Jump lists**: recent items in the taskbar's right-click menu. Read them from
    what apps already store: `recently-used.xbel` (files), PyCharm's
    `recentProjects.xml`, hosts in `~/.ssh/config` for kitty.
-9. **Progress and badges** on taskbar icons from the `com.canonical.Unity.LauncherEntry`
+7. **Progress and badges** on taskbar icons from the `com.canonical.Unity.LauncherEntry`
    D-Bus signal that Steam, Discord and file managers already send.
-10. **Shortcuts overlay**: `Super+/` opens it (holding a key needs the compositor).
-11. **Drop-down terminal**: kitty's own `kitten quick-access-terminal` on ``Super+` ``,
+8. **Shortcuts overlay**: `Super+/` opens it (holding a key needs the compositor).
+9. **Drop-down terminal**: kitty's own `kitten quick-access-terminal` on ``Super+` ``,
     no new code.
-12. **First-run setup**: the Settings app's first launch, with the four steps from
+10. **First-run setup**: the Settings app's first launch, with the four steps from
     the design (layout, look, taskbar, extras incl. driftpaper).
-13. **Game mode**: a flyout tile that turns on `gamemoded`, Do not disturb and
+11. **Game mode**: a flyout tile that turns on `gamemoded`, Do not disturb and
     MangoHud.
 
 ## Not planned here

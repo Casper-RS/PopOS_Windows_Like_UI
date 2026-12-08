@@ -1,3 +1,3 @@
 #!/bin/sh
 . /app/bin/wlui-env
-exec /app/libexec/wlui/cosmic-ext-applet-system-monitor "$@"
+exec /app/libexec/wlui/wlui-sysmon "$@"

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Terminal=false
+NoDisplay=true
+Categories=COSMIC;
+X-CosmicApplet=true
+Name=Wi-Fi and Bluetooth (Windows-like)
+Comment=Networks and Bluetooth devices in one panel
+Exec=wlui-network
+Icon=network-wireless-symbolic

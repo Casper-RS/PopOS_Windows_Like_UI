@@ -13,11 +13,13 @@ All applets come in one Flatpak.
 - **Search sums and commands**: type `12 * 8 + 4` and Enter copies the answer; type `> flatpak update` to run it in a terminal
 
 - **One bottom taskbar** that hides until you hover the screen edge (right-click an app icon to switch auto-hide off), so windows use the whole screen
-- **Start menu** (Pop!_OS logo) in Windows 10 style: app tiles you can pin, a Most used view, an All apps list, and buttons for Task view, Settings, Lock/Log out and Power
+- **Start menu** in Windows 11 style: type to search your apps, your pinned apps in a grid with your most used apps below, an All apps list from A to Z (click a letter to jump), and you, Settings, Lock/Log out and Power at the bottom. The Start button shows the Pop!_OS logo; `echo grid > ~/.config/windows-like-ui/start-icon` switches it to an app-grid icon (or put any icon name from your theme there)
 - **Search panel** on `Super+R`: a compact, high-contrast panel centered above the taskbar, with app results and your recent apps. Show a search box on the taskbar too, or leave it out (`--search box|shortcut`)
 - **Taskbar** that shows window previews on hover, or the app name when it has no windows
 - **Keyboard layout** shown in two lines, like `EN` / `US`
-- Clean tray: Status Hub collects app tray icons, plus a system monitor, battery (laptops only) and notifications
+- Clean tray: Status Hub collects app tray icons, plus battery (laptops only) and notifications
+- **Wi-Fi and Bluetooth** in one tray button: switch each on or off, connect to networks (password right in the list), see the current connection's speed, ping and address; connected devices with battery, High quality or Calls + mic for headphones, and connect, disconnect or forget
+- **System monitor**: the pulse icon in the tray opens live graphs for CPU (per thread), GPU (NVIDIA and AMD) and memory, every drive with mount and unmount for the ones that aren't, and all temperature sensors and fans
 - **Clock flyout** like Windows 11: click the clock for a calendar, Wi-Fi / Bluetooth / sound switches (right-click one for its settings) and volume and brightness sliders. A thin strip right of it shows the desktop
 - **Brightness**: a sun button with a slider that sets the real monitor backlight over DDC/CI (needs `ddcutil`), and `Super+PageUp` / `Super+PageDown` to change it by 10
 - **Clipboard history** on `Super+V`: your last 25 copies (text and screenshots), pin the ones you want to keep
@@ -41,8 +43,6 @@ All applets come in one Flatpak.
 ### Start menu
 <img width="387" height="445" alt="image" src="https://github.com/user-attachments/assets/0da5ec37-ef43-4f67-b963-5f7e61bd936e" />
 
-> Note: You can swap between pinned and most used apps on the top.
-
 <hr>
 
 ### All apps
@@ -57,8 +57,8 @@ All applets come in one Flatpak.
 
 ## Using it
 
-- **Pin tiles:** right-click an app in Start (Most used tiles or All apps) or in the searchbar to pin or unpin it.
-- **Switch tile view:** use the dropdown above the tiles to pick Pinned or Most used.
+- **Pin apps:** right-click an app in Start (Pinned or All apps) or in the searchbar to pin or unpin it. Until you pin something, Start shows the apps pinned to your taskbar.
+- **Find an app:** open Start and start typing; Enter opens the first match.
 - **Search:** press `Super+R` and type. Results are grouped into Apps, Settings and Folders; Enter opens the selected one (a settings page opens in COSMIC Settings, a folder in your file manager). Use the arrow keys to move, Esc or a click outside to close.
 - **Clipboard history:** press `Super+V`, then click an item (or use the arrow keys and Enter) to paste it into the window you were in. Pin items to keep them after logging out; Delete removes the selected item. Copies that password managers mark as secret are never recorded, and the rest is kept in memory only.
 
@@ -118,7 +118,6 @@ This restores your previous panel and shortcuts.
 - Lyrics from [LRCLIB](https://lrclib.net), song recognition by [SongRec](https://github.com/marin-m/SongRec)
 - Fonts: [Geist](https://github.com/vercel/geist-font) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL Open Font License
 - [Status Hub](https://github.com/marcelogomes90/cosmic-ext-applet-status-hub) by marcelogomes90
-- [System Monitor](https://github.com/D-Brox/cosmic-ext-applet-system-monitor) by D-Brox
 - [COSMIC Greeter](https://github.com/pop-os/cosmic-greeter) by System76 (lock screen)
 
 Licensed under GPL-3.0.

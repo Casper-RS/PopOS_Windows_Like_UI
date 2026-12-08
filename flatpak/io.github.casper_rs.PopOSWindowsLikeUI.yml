@@ -73,24 +73,6 @@ modules:
       - install -Dm644 resources/io.github.marcelogomes90.cosmic-ext-applet-status-hub-symbolic.svg
         /app/share/icons/hicolor/scalable/apps/io.github.marcelogomes90.cosmic-ext-applet-status-hub-symbolic.svg
 
-  - name: system-monitor
-    buildsystem: simple
-    build-options:
-      env:
-        CARGO_HOME: /run/build/system-monitor/cargo
-    sources:
-      - type: git
-        url: https://github.com/Casper-RS/PopOS_Cosmic-DE_System_Analysis.git
-        commit: ba2b63841a2bd7774100526e8b05c8085227ec6d
-    build-commands:
-      - |
-        if [ -w /run/ccache ]; then
-          export CARGO_HOME=/run/ccache/cargo-home CARGO_TARGET_DIR=/run/ccache/cargo-target-system-monitor
-        fi
-        cargo build --release --locked
-        install -Dm755 ${CARGO_TARGET_DIR:-target}/release/cosmic-ext-applet-system-monitor /app/libexec/wlui/cosmic-ext-applet-system-monitor
-      - install -Dm644 res/dev.DBrox.CosmicSystemMonitor.svg /app/share/icons/hicolor/scalable/apps/dev.DBrox.CosmicSystemMonitor.svg
-
   - name: cosmic-applets
     buildsystem: simple
     build-options:
@@ -113,9 +95,9 @@ modules:
           export CARGO_HOME=/run/ccache/cargo-home CARGO_TARGET_DIR=/run/ccache/cargo-target
         fi
         RUSTFLAGS="-L $PWD/stub" cargo build --release --locked -p cosmic-app-list -p cosmic-applet-input-sources \
-          -p cosmic-applet-power -p cosmic-panel-button -p wlui-clipboard -p wlui-dimmer -p wlui-flyout -p wlui-nowplaying
+          -p cosmic-applet-power -p cosmic-panel-button -p wlui-clipboard -p wlui-dimmer -p wlui-flyout -p wlui-nowplaying -p wlui-sysmon -p wlui-network
         out=${CARGO_TARGET_DIR:-target}/release
-        for bin in cosmic-app-list cosmic-applet-input-sources cosmic-applet-power cosmic-panel-button wlui-clipboard wlui-dimmer wlui-flyout wlui-nowplaying; do
+        for bin in cosmic-app-list cosmic-applet-input-sources cosmic-applet-power cosmic-panel-button wlui-clipboard wlui-dimmer wlui-flyout wlui-nowplaying wlui-sysmon wlui-network; do
           install -Dm755 "$out/$bin" "/app/libexec/wlui/$bin"
         done
 
