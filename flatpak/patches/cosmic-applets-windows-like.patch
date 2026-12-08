@@ -1683,7 +1683,7 @@ index b07cc15..2ed9189 100644
  i18n-embed.workspace = true
  libcosmic.workspace = true
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
-index c75d3e0..0cb0281 100644
+index c75d3e0..7613416 100644
 --- a/cosmic-applet-power/src/lib.rs
 +++ b/cosmic-applet-power/src/lib.rs
 @@ -1,10 +1,11 @@
@@ -1962,7 +1962,7 @@ index c75d3e0..0cb0281 100644
              Message::Token(u) => match u {
                  TokenUpdate::Init(tx) => {
                      self.token_tx = Some(tx);
-@@ -209,6 +383,26 @@ impl cosmic::Application for Power {
+@@ -209,6 +383,29 @@ impl cosmic::Application for Power {
      }
  
      fn view(&self) -> Element<'_, Message> {
@@ -1975,13 +1975,16 @@ index c75d3e0..0cb0281 100644
 +                name => icon::from_name(name.to_owned()).handle(),
 +            };
 +            let open = self.popup.is_some();
++            // A square tile with the logo exactly in the middle, like the design.
++            let side = f32::from(size) + 8.0;
++            let glyph = (side * 0.55).round() as u16;
 +            return button::custom(
-+                widget::container(icon(logo).size(size.saturating_sub(4)))
-+                    .center_x(Length::Fixed(f32::from(size) + 12.0))
-+                    .center_y(Length::Fixed(f32::from(size) + 8.0))
++                widget::container(icon(logo).size(glyph).width(Length::Fixed(f32::from(glyph))).height(Length::Fixed(f32::from(glyph))))
++                    .center_x(Length::Fixed(side))
++                    .center_y(Length::Fixed(side))
 +                    .class(start_button(open)),
 +            )
-+            .padding(2)
++            .padding([2, 0, 2, 2])
 +            .class(theme::Button::AppletIcon)
 +            .on_press_down(Message::TogglePopup)
 +            .into();
@@ -1989,7 +1992,7 @@ index c75d3e0..0cb0281 100644
          self.core
              .applet
              .icon_button(&self.icon_name)
-@@ -217,69 +411,39 @@ impl cosmic::Application for Power {
+@@ -217,69 +414,39 @@ impl cosmic::Application for Power {
      }
  
      fn view_window(&self, id: window::Id) -> Element<'_, Message> {
@@ -2087,7 +2090,7 @@ index c75d3e0..0cb0281 100644
          } else {
              //panic!("no view for window {}", id.0)
              widget::text("").into()
-@@ -287,7 +451,10 @@ impl cosmic::Application for Power {
+@@ -287,7 +454,10 @@ impl cosmic::Application for Power {
      }
  
      fn subscription(&self) -> Subscription<Message> {
@@ -2099,7 +2102,7 @@ index c75d3e0..0cb0281 100644
      }
  
      fn style(&self) -> Option<iced::theme::Style> {
-@@ -295,6 +462,294 @@ impl cosmic::Application for Power {
+@@ -295,6 +465,294 @@ impl cosmic::Application for Power {
      }
  }
  
@@ -2394,7 +2397,7 @@ index c75d3e0..0cb0281 100644
  fn power_buttons(name: &str, on_press: Message) -> button::Button<'_, Message> {
      button::custom(
          widget::container(text_icon(name, 40))
-@@ -381,3 +836,83 @@ async fn log_out() -> zbus::Result<()> {
+@@ -381,3 +839,83 @@ async fn log_out() -> zbus::Result<()> {
      }
      Ok(())
  }
@@ -2708,7 +2711,7 @@ index 61951d2..9410051 100644
  zbus.workspace = true
 +wlui-common = { path = "../wlui-common" }
 diff --git a/cosmic-applet-status-area/src/components/app.rs b/cosmic-applet-status-area/src/components/app.rs
-index 18551a0..e036748 100644
+index 18551a0..73e4ec6 100644
 --- a/cosmic-applet-status-area/src/components/app.rs
 +++ b/cosmic-applet-status-area/src/components/app.rs
 @@ -78,56 +78,46 @@ impl App {
@@ -2800,7 +2803,46 @@ index 18551a0..e036748 100644
              .into()
      }
  }
-@@ -590,14 +580,11 @@ impl cosmic::Application for App {
+@@ -557,15 +547,29 @@ impl cosmic::Application for App {
+                     iced::widget::row(children)
+                         .push_maybe(overflow_index.map(|_| {
+                             mouse_area(
+-                                self.core
+-                                    .applet
+-                                    .icon_button(match self.core.applet.anchor {
+-                                        PanelAnchor::Bottom => "go-up-symbolic",
+-                                        PanelAnchor::Left => "go-next-symbolic",
+-                                        PanelAnchor::Right => "go-previous-symbolic",
+-                                        PanelAnchor::Top => "go-down-symbolic",
+-                                    })
+-                                    .on_press_down(Msg::ToggleOverflow),
++                                // A small chevron like Windows' "Show hidden icons",
++                                // not a full-size panel icon.
++                                {
++                                    let (major, minor) = self.core.applet.suggested_padding(true);
++                                    let size = self.core.applet.suggested_size(true);
++                                    cosmic::widget::button::custom(
++                                        cosmic::widget::container(
++                                            cosmic::widget::icon::from_name(match self.core.applet.anchor {
++                                                PanelAnchor::Bottom => "pan-up-symbolic",
++                                                PanelAnchor::Left => "pan-end-symbolic",
++                                                PanelAnchor::Right => "pan-start-symbolic",
++                                                PanelAnchor::Top => "pan-down-symbolic",
++                                            })
++                                            .size(14)
++                                            .symbolic(true),
++                                        )
++                                        .center_x(Length::Fixed(f32::from(size.0).min(28.0)))
++                                        .center_y(Length::Fixed(f32::from(size.1))),
++                                    )
++                                    .padding([minor, major.min(6)])
++                                    .class(cosmic::theme::Button::AppletIcon)
++                                    .on_press_down(Msg::ToggleOverflow)
++                                },
+                             )
+                             .on_enter(Msg::HoveredOverflow)
+                         }))
+@@ -590,14 +594,11 @@ impl cosmic::Application for App {
          let pad = corners.radius_m[0];
          match self.open_menu {
              Some(id) => match self.menus.get(&id) {
@@ -4399,7 +4441,7 @@ index 0000000..1b806d8
 +    ("➿️", "double curly loop"),
 +];
 diff --git a/cosmic-panel-button/src/lib.rs b/cosmic-panel-button/src/lib.rs
-index 68c55af..d711499 100644
+index 68c55af..a8b0680 100644
 --- a/cosmic-panel-button/src/lib.rs
 +++ b/cosmic-panel-button/src/lib.rs
 @@ -15,10 +15,20 @@ use cosmic::{
@@ -4542,7 +4584,7 @@ index 68c55af..d711499 100644
              }
              Msg::ConfigUpdated(conf) => {
                  self.config = conf
-@@ -143,11 +227,310 @@ impl cosmic::Application for Button {
+@@ -143,11 +227,311 @@ impl cosmic::Application for Button {
              Msg::Surface(a) => {
                  return cosmic::task::message(cosmic::Action::Surface(a));
              }
@@ -4831,8 +4873,9 @@ index 68c55af..d711499 100644
 +            .class(search_box_style())
 +            .on_press_down(Msg::ToggleSearch);
 +            return autosize::autosize(
++                // Close to the Start button on its left, a little air on the right.
 +                cosmic::widget::container(pill)
-+                    .padding([0, 6])
++                    .padding([0, 6, 0, 2])
 +                    .height(Length::Fixed(outer_h))
 +                    .center_y(Length::Fixed(outer_h)),
 +                AUTOSIZE_MAIN_ID.clone(),
@@ -4853,7 +4896,7 @@ index 68c55af..d711499 100644
          // currently, panel being anchored to the left or right is a hard
          // override for icon, later if text is updated to wrap, we may
          // use Override::Text to override this behavior
-@@ -201,15 +584,162 @@ impl cosmic::Application for Button {
+@@ -201,15 +585,162 @@ impl cosmic::Application for Button {
      }
  
      fn subscription(&self) -> iced::Subscription<Self::Message> {
@@ -5017,7 +5060,7 @@ index 68c55af..d711499 100644
  pub fn run() -> iced::Result {
      let id = env::args()
          .nth(1)
-@@ -242,3 +772,39 @@ pub fn run() -> iced::Result {
+@@ -242,3 +773,39 @@ pub fn run() -> iced::Result {
      });
      cosmic::applet::run::<Button>(desktop)
  }
@@ -7271,10 +7314,10 @@ index 0000000..a4f4704
 +libcosmic.workspace = true
 diff --git a/wlui-common/src/lib.rs b/wlui-common/src/lib.rs
 new file mode 100644
-index 0000000..247dbf0
+index 0000000..6ae5159
 --- /dev/null
 +++ b/wlui-common/src/lib.rs
-@@ -0,0 +1,329 @@
+@@ -0,0 +1,446 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The pieces every Windows-like UI applet shares: the glass panel look, the
@@ -7436,6 +7479,8 @@ index 0000000..247dbf0
 +        let r = theme.cosmic().corner_radii.radius_s[0] + 4.0;
 +        widget::container::Style {
 +            background: Some(iced::Color { a: 0.07, ..on }.into()),
++            text_color: Some(on),
++            icon_color: Some(on),
 +            border: iced::Border { radius: r.into(), width: 1.0, color: iced::Color { a: 0.10, ..on } },
 +            ..Default::default()
 +        }
@@ -7603,6 +7648,121 @@ index 0000000..247dbf0
 +        let _ = tx.send(work());
 +    });
 +    async move { rx.await.ok() }
++}
++
++// ------------------------------------------------------------------ shared controls
++
++/// Text or icons on an accent fill: dark on light accents, white on dark ones,
++/// so the play button and other filled buttons always read clearly.
++pub fn on_accent(theme: &cosmic::Theme) -> iced::Color {
++    let a: iced::Color = theme.cosmic().accent_color().into();
++    let lum = 0.2126 * a.r + 0.7152 * a.g + 0.0722 * a.b;
++    if lum > 0.45 { iced::Color::from_rgb8(0x0a, 0x0c, 0x12) } else { iced::Color::WHITE }
++}
++
++/// A custom button style that never leaves icons uncoloured (symbolic icons
++/// would draw black): icons follow the text colour, text the theme's.
++pub fn button_class(f: impl Fn(&cosmic::Theme, bool) -> widget::button::Style + Copy + 'static) -> cosmic::theme::Button {
++    fn fix(mut s: widget::button::Style, t: &cosmic::Theme) -> widget::button::Style {
++        let on: iced::Color = t.cosmic().background(false).on.into();
++        if s.text_color.is_none() {
++            s.text_color = Some(on);
++        }
++        if s.icon_color.is_none() {
++            s.icon_color = s.text_color;
++        }
++        s
++    }
++    cosmic::theme::Button::Custom {
++        active: Box::new(move |_, t| fix(f(t, false), t)),
++        disabled: Box::new(move |t| {
++            let mut s = fix(f(t, false), t);
++            s.text_color = s.text_color.map(|c| iced::Color { a: c.a * 0.5, ..c });
++            s.icon_color = s.icon_color.map(|c| iced::Color { a: c.a * 0.5, ..c });
++            s
++        }),
++        hovered: Box::new(move |_, t| fix(f(t, true), t)),
++        pressed: Box::new(move |_, t| fix(f(t, true), t)),
++    }
++}
++
++/// A menu that fits the glass look: a pill with the value and an accent
++/// chevron; clicking it opens a glass list (scrolling when long) with a check
++/// on the current choice. `options` are (label, selected, message).
++pub fn select<'a, M: Clone + 'static>(
++    value: String,
++    open: bool,
++    toggle: M,
++    close: M,
++    options: Vec<(String, bool, M)>,
++    width: f32,
++) -> Element<'a, M> {
++    let trigger = widget::button::custom(
++        widget::row::with_capacity(2)
++            .push(widget::text::body(value).width(Length::Fill))
++            .push(
++                widget::icon::from_name(if open { "pan-up-symbolic" } else { "pan-down-symbolic" })
++                    .size(14)
++                    .symbolic(true)
++                    .icon()
++                    .class(cosmic::theme::Svg::Custom(std::rc::Rc::new(|t| cosmic::iced::widget::svg::Style {
++                        color: Some(t.cosmic().accent_color().into()),
++                    }))),
++            )
++            .spacing(10)
++            .align_y(Alignment::Center),
++    )
++    .padding([7, 12])
++    .width(Length::Fixed(width))
++    .class(button_class(move |t, hover| {
++        let on: iced::Color = t.cosmic().background(false).on.into();
++        let accent: iced::Color = t.cosmic().accent_color().into();
++        let mut s = widget::button::Style::new();
++        s.background = Some(iced::Color { a: if open || hover { 0.11 } else { 0.07 }, ..on }.into());
++        s.border_radius = 10.0.into();
++        s.border_width = 1.0;
++        s.border_color = if open { iced::Color { a: 0.6, ..accent } } else { iced::Color { a: 0.14, ..on } };
++        s
++    }))
++    .on_press(toggle);
++    if !open {
++        return trigger.into();
++    }
++    let mut list = widget::column::with_capacity(options.len()).spacing(2);
++    for (label, selected, msg) in options {
++        list = list.push(
++            widget::button::custom(
++                widget::row::with_capacity(2)
++                    .push(widget::text::body(label).width(Length::Fill))
++                    .push_maybe(selected.then(|| widget::icon::from_name("object-select-symbolic").size(14).symbolic(true)))
++                    .align_y(Alignment::Center),
++            )
++            .padding([8, 10])
++            .width(Length::Fill)
++            .class(button_class(move |t, hover| {
++                let on: iced::Color = t.cosmic().background(false).on.into();
++                let accent: iced::Color = t.cosmic().accent_color().into();
++                let mut s = widget::button::Style::new();
++                s.background = if selected {
++                    Some(iced::Color { a: 0.18, ..accent }.into())
++                } else {
++                    hover.then(|| iced::Color { a: 0.09, ..on }.into())
++                };
++                s.border_radius = 8.0.into();
++                s.icon_color = Some(accent);
++                s
++            }))
++            .on_press(msg),
++        );
++    }
++    let popup = widget::container(
++        widget::scrollable(widget::container(list).padding([0, 6, 0, 0])).height(Length::Shrink),
++    )
++    .padding(6)
++    .width(Length::Fixed(width.max(200.0)))
++    .max_height(300.0)
++    .class(cosmic::theme::Container::custom(|t| glass_style(t, 1.0, true)));
++    widget::popover(trigger).popup(popup).on_close(close).position(widget::popover::Position::Bottom).into()
 +}
 diff --git a/wlui-dimmer/Cargo.toml b/wlui-dimmer/Cargo.toml
 new file mode 100644
@@ -7838,10 +7998,10 @@ index 0000000..d893a18
 +tracing-subscriber.workspace = true
 diff --git a/wlui-flyout/src/main.rs b/wlui-flyout/src/main.rs
 new file mode 100644
-index 0000000..99c4f53
+index 0000000..11b316c
 --- /dev/null
 +++ b/wlui-flyout/src/main.rs
-@@ -0,0 +1,524 @@
+@@ -0,0 +1,530 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows 11 style clock button. Clicking it opens one flyout with Wi-Fi and
@@ -8238,7 +8398,13 @@ index 0000000..99c4f53
 +                )
 +                .padding([6, space_xs])
 +                .width(Length::Fill)
-+                .class(cosmic::theme::Button::MenuItem)
++                .class(wlui_common::button_class(|t, hover| {
++            let on: cosmic::iced::Color = t.cosmic().background(false).on.into();
++            let mut s = cosmic::widget::button::Style::new();
++            s.background = hover.then(|| cosmic::iced::Color { a: 0.06, ..on }.into());
++            s.border_radius = 12.0.into();
++            s
++        }))
 +                .on_press(Message::Settings(page)),
 +            );
 +        }
@@ -8311,7 +8477,7 @@ index 0000000..99c4f53
 +                                .center_y(Length::Fixed(28.0))
 +                                .class(cosmic::theme::Container::Custom(Box::new(|t| widget::container::Style {
 +                                    background: Some(iced::Background::Color(t.cosmic().accent_color().into())),
-+                                    text_color: Some(t.cosmic().on_accent_color().into()),
++                                    text_color: Some(wlui_common::on_accent(t)),
 +                                    border: iced::Border { radius: 14.0.into(), ..Default::default() },
 +                                    ..Default::default()
 +                                })))
@@ -8359,7 +8525,7 @@ index 0000000..99c4f53
 +        let c = theme.cosmic();
 +        let fg: iced::Color = c.background(false).on.into();
 +        widget::container::Style {
-+            icon_color: Some(if on { c.on_accent_color().into() } else { fg }),
++            icon_color: Some(if on { wlui_common::on_accent(theme) } else { fg }),
 +            background: Some(if on { iced::Color::from(c.accent_color()) } else { iced::Color { a: 0.08, ..fg } }.into()),
 +            border: iced::Border { radius: 18.0.into(), ..Default::default() },
 +            ..Default::default()
@@ -8388,10 +8554,10 @@ index 0000000..e9b9eaa
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-network/src/main.rs b/wlui-network/src/main.rs
 new file mode 100644
-index 0000000..bff00be
+index 0000000..264a06a
 --- /dev/null
 +++ b/wlui-network/src/main.rs
-@@ -0,0 +1,897 @@
+@@ -0,0 +1,904 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Wi-Fi and Bluetooth in one tray button. Two tiles switch each radio on and
@@ -8799,7 +8965,13 @@ index 0000000..bff00be
 +                button::custom(row_head(circle(icon::from_name("network-wireless-symbolic"), 36.0, true), &cur.ssid, status, None))
 +                    .padding([10, 12])
 +                    .width(Length::Fill)
-+                    .class(theme::Button::Transparent)
++                    .class(wlui_common::button_class(|t, hover| {
++            let on: cosmic::iced::Color = t.cosmic().background(false).on.into();
++            let mut s = cosmic::widget::button::Style::new();
++            s.background = hover.then(|| cosmic::iced::Color { a: 0.06, ..on }.into());
++            s.border_radius = 12.0.into();
++            s
++        }))
 +                    .on_press(Message::ToggleCurrent),
 +            );
 +            if self.current_open {
@@ -8928,7 +9100,13 @@ index 0000000..bff00be
 +            button::custom(row_head(circle(icon::from_name(device_icon(&d.kind)), 36.0, true), &d.name, status, battery))
 +                .padding([10, 12])
 +                .width(Length::Fill)
-+                .class(theme::Button::Transparent)
++                .class(wlui_common::button_class(|t, hover| {
++            let on: cosmic::iced::Color = t.cosmic().background(false).on.into();
++            let mut s = cosmic::widget::button::Style::new();
++            s.background = hover.then(|| cosmic::iced::Color { a: 0.06, ..on }.into());
++            s.border_radius = 12.0.into();
++            s
++        }))
 +                .on_press(Message::Open(d.mac.clone())),
 +        );
 +        if open {
@@ -9062,7 +9240,7 @@ index 0000000..bff00be
 +            let on: Color = c.background(false).on.into();
 +            let accent_c: Color = c.accent_color().into();
 +            let (bg, fg) = match (filled, accent) {
-+                (true, true) => (accent_c, c.on_accent_color().into()),
++                (true, true) => (accent_c, wlui_common::on_accent(t)),
 +                (true, false) => (Color { a: 0.08, ..on }, Color { a: 0.78, ..on }),
 +                (false, true) => (Color { a: 0.08, ..on }, accent_c),
 +                (false, false) => (Color { a: 0.05, ..on }, Color { a: 0.78, ..on }),
@@ -9217,12 +9395,7 @@ index 0000000..bff00be
 +}
 +
 +fn button_style(f: impl Fn(&cosmic::Theme, bool) -> button::Style + Copy + 'static) -> theme::Button {
-+    theme::Button::Custom {
-+        active: Box::new(move |_, t| f(t, false)),
-+        disabled: Box::new(move |t| f(t, false)),
-+        hovered: Box::new(move |_, t| f(t, true)),
-+        pressed: Box::new(move |_, t| f(t, true)),
-+    }
++    wlui_common::button_class(f)
 +}
 +
 +/// Outlined pill: Disconnect, Connect on a paired device.
@@ -9270,7 +9443,7 @@ index 0000000..bff00be
 +            let mut s = button::Style::new();
 +            s.background = Some(Color { a: if hover { 0.9 } else { 1.0 }, ..accent }.into());
 +            s.border_radius = 17.0.into();
-+            s.text_color = Some(c.on_accent_color().into());
++            s.text_color = Some(wlui_common::on_accent(t));
 +            s
 +        }))
 +        .on_press_maybe(msg)
@@ -9820,10 +9993,10 @@ index 0000000..ea1891e
 +}
 diff --git a/wlui-nowplaying/src/main.rs b/wlui-nowplaying/src/main.rs
 new file mode 100644
-index 0000000..87a6dd9
+index 0000000..fa095c7
 --- /dev/null
 +++ b/wlui-nowplaying/src/main.rs
-@@ -0,0 +1,842 @@
+@@ -0,0 +1,846 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Now playing: a song chip on the taskbar that opens a glass music card with
@@ -9853,7 +10026,7 @@ index 0000000..87a6dd9
 +    sync::LazyLock,
 +    time::{Duration, Instant},
 +};
-+use wlui_common::{Reveal, blocking, card, glass, host, open_overlay, place_revealed, unfold};
++use wlui_common::{Reveal, blocking, glass, host, open_overlay, place_revealed, unfold};
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.NowPlaying";
 +const WIDTH: f32 = 400.0;
@@ -10161,8 +10334,8 @@ index 0000000..87a6dd9
 +        };
 +        // A pill with the cover, title over artist, and bouncing accent bars while it plays.
 +        let text = widget::column::with_capacity(2)
-+            .push(widget::text(short(&t.title, 28)).size(13).font(cosmic::font::semibold()))
-+            .push(widget::text(short(&t.artist, 30)).size(12).class(theme::Text::Custom(muted)))
++            .push(widget::text(short(&t.title, 20)).size(13).font(cosmic::font::semibold()))
++            .push(widget::text(short(&t.artist, 22)).size(12).class(theme::Text::Custom(muted)))
 +            .spacing(1);
 +        let pill = widget::row::with_capacity(3)
 +            .push(self.cover(34.0, 8.0))
@@ -10232,10 +10405,19 @@ index 0000000..87a6dd9
 +                .content_fit(iced::ContentFit::Cover)
 +                .border_radius(radius)
 +                .into(),
-+            None => widget::container(icon::from_name("audio-x-generic-symbolic").size((size / 2.5) as u16).symbolic(true))
++            // No cover: a note on an accent-tinted tile.
++            None => widget::container(icon::from_name("audio-x-generic-symbolic").size((size / 2.4) as u16).symbolic(true))
 +                .center_x(Length::Fixed(size))
 +                .center_y(Length::Fixed(size))
-+                .class(card())
++                .class(theme::Container::custom(move |t| {
++                    let accent: iced::Color = t.cosmic().accent_color().into();
++                    widget::container::Style {
++                        background: Some(iced::Color { a: 0.18, ..accent }.into()),
++                        icon_color: Some(accent),
++                        border: iced::Border { radius: radius.into(), width: 1.0, color: iced::Color { a: 0.25, ..accent } },
++                        ..Default::default()
++                    }
++                }))
 +                .into(),
 +        }
 +    }
@@ -10540,12 +10722,7 @@ index 0000000..87a6dd9
 +}
 +
 +fn style_fn(f: impl Fn(&cosmic::Theme, bool) -> button::Style + Copy + 'static) -> theme::Button {
-+    theme::Button::Custom {
-+        active: Box::new(move |_, t| f(t, false)),
-+        disabled: Box::new(move |t| f(t, false)),
-+        hovered: Box::new(move |_, t| f(t, true)),
-+        pressed: Box::new(move |_, t| f(t, true)),
-+    }
++    wlui_common::button_class(f)
 +}
 +
 +/// A control without a fill: muted icon, faint fill on hover. Switched on
@@ -10654,7 +10831,7 @@ index 0000000..87a6dd9
 +        let mut s = button::Style::new();
 +        s.background = Some(bg.into());
 +        s.border_radius = 28.0.into();
-+        s.icon_color = Some(c.on_accent_color().into());
++        s.icon_color = Some(wlui_common::on_accent(theme));
 +        s.text_color = s.icon_color;
 +        s.shadow_offset = iced::Vector::new(0.0, 4.0);
 +        s
@@ -10863,10 +11040,10 @@ index 0000000..eda971b
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-settings/src/main.rs b/wlui-settings/src/main.rs
 new file mode 100644
-index 0000000..79f1933
+index 0000000..0d1e07a
 --- /dev/null
 +++ b/wlui-settings/src/main.rs
-@@ -0,0 +1,786 @@
+@@ -0,0 +1,798 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-like UI settings: one window with a page per part of the UI.
@@ -10933,6 +11110,8 @@ index 0000000..79f1933
 +    fonts: Vec<String>,
 +    adv: Option<&'static str>,
 +    menu: Option<&'static str>,
++    /// The select menu that is open.
++    open_select: Option<&'static str>,
 +    error: Option<String>,
 +    driftpaper: Option<String>,
 +    update: Update,
@@ -10944,6 +11123,7 @@ index 0000000..79f1933
 +    Page(usize),
 +    Adv(&'static str),
 +    Menu(Option<&'static str>),
++    Select(Option<&'static str>),
 +    Set(&'static str, String),
 +    Slide(&'static str, u8),
 +    SlideDone(&'static str),
@@ -11000,6 +11180,7 @@ index 0000000..79f1933
 +            fonts: Vec::new(),
 +            adv: None,
 +            menu: None,
++            open_select: None,
 +            error: None,
 +            driftpaper: None,
 +            update: Update::Idle,
@@ -11065,8 +11246,10 @@ index 0000000..79f1933
 +                self.menu = None;
 +            }
 +            Message::Menu(m) => self.menu = m,
++            Message::Select(id) => self.open_select = if self.open_select == id { None } else { id },
 +            Message::Set(id, v) => {
 +                self.menu = None;
++                self.open_select = None;
 +                return self.save(id, v);
 +            }
 +            Message::Slide(id, v) => {
@@ -11085,6 +11268,7 @@ index 0000000..79f1933
 +                }
 +            }
 +            Message::Font(id, i) => {
++                self.open_select = None;
 +                if let Some(f) = self.fonts.get(i).cloned() {
 +                    return self.save(id, f);
 +                }
@@ -11383,7 +11567,6 @@ index 0000000..79f1933
 +            Kind::Toggle => widget::toggler(value == "true").on_toggle(move |b| Message::Set(id, b.to_string())).into(),
 +            Kind::Select(options) => {
 +                let labels: Vec<&'static str> = options.iter().map(|o| o.1).collect();
-+                let selected = options.iter().position(|o| o.0 == value);
 +                if options.len() == 1 {
 +                    return value_chip(labels[0].to_string(), small);
 +                }
@@ -11401,16 +11584,27 @@ index 0000000..79f1933
 +                    }
 +                    return widget::container(seg).padding(3).class(surface(0.06, 0.10, 16.0)).into();
 +                }
-+                widget::container(widget::dropdown(labels, selected, move |i| Message::Set(id, options[i].0.to_string())))
-+                    .width(Length::Fixed(200.0))
-+                    .into()
++                wlui_common::select(
++                    options.iter().find(|o| o.0 == value).map_or(value.to_string(), |o| o.1.to_string()),
++                    self.open_select == Some(id),
++                    Message::Select(Some(id)),
++                    Message::Select(None),
++                    options.iter().map(|(v, l)| (l.to_string(), *v == value, Message::Set(id, v.to_string()))).collect(),
++                    200.0,
++                )
 +            }
 +            Kind::Font => {
-+                let selected = self.fonts.iter().position(|f| f == value);
 +                if self.fonts.is_empty() {
 +                    return value_chip(value.to_string(), small);
 +                }
-+                widget::dropdown(&self.fonts[..], selected, move |i| Message::Font(id, i)).into()
++                wlui_common::select(
++                    value.to_string(),
++                    self.open_select == Some(id),
++                    Message::Select(Some(id)),
++                    Message::Select(None),
++                    self.fonts.iter().enumerate().map(|(i, f)| (f.clone(), f == value, Message::Font(id, i))).collect(),
++                    220.0,
++                )
 +            }
 +            Kind::Slider { min, max, step, unit } => {
 +                let v: u8 = value.parse().unwrap_or(*min).clamp(*min, *max);
@@ -11532,12 +11726,7 @@ index 0000000..79f1933
 +}
 +
 +fn style_fn(f: impl Fn(&cosmic::Theme, bool) -> button::Style + Copy + 'static) -> theme::Button {
-+    theme::Button::Custom {
-+        active: Box::new(move |_, t| f(t, false)),
-+        disabled: Box::new(move |t| f(t, false)),
-+        hovered: Box::new(move |_, t| f(t, true)),
-+        pressed: Box::new(move |_, t| f(t, true)),
-+    }
++    wlui_common::button_class(f)
 +}
 +
 +fn nav_button(current: bool) -> theme::Button {
@@ -12509,10 +12698,10 @@ index 0000000..bc6be2e
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-software/src/main.rs b/wlui-software/src/main.rs
 new file mode 100644
-index 0000000..cb6d023
+index 0000000..f43a1de
 --- /dev/null
 +++ b/wlui-software/src/main.rs
-@@ -0,0 +1,1563 @@
+@@ -0,0 +1,1581 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Software: every installed app in one list, whichever way it was installed
@@ -12647,6 +12836,8 @@ index 0000000..cb6d023
 +    auto: bool,
 +    error: Option<String>,
 +    notice: Option<(String, Instant)>,
++    /// Which toolbar menu is open: 0 source, 1 sort.
++    open_menu: Option<u8>,
 +    /// Get apps: what you searched, what came back, what is installing.
 +    get_query: String,
 +    found: Option<Vec<Found>>,
@@ -12660,6 +12851,7 @@ index 0000000..cb6d023
 +    Tab(Tab),
 +    Loaded(Box<Installed>),
 +    Filter(usize),
++    OpenMenu(Option<u8>),
 +    Sort(usize),
 +    Query(String),
 +    Ask(String),
@@ -12842,6 +13034,7 @@ index 0000000..cb6d023
 +            auto: false,
 +            error: None,
 +            notice: None,
++            open_menu: None,
 +            get_query: String::new(),
 +            found: None,
 +            searching: false,
@@ -12891,11 +13084,16 @@ index 0000000..cb6d023
 +                    return self.load_data_sizes();
 +                }
 +            }
++            Message::OpenMenu(m) => self.open_menu = if self.open_menu == m { None } else { m },
 +            Message::Filter(i) => {
++                self.open_menu = None;
 +                self.filter = i.checked_sub(1).and_then(|i| Source::ALL.get(i).copied());
 +                self.ask = None;
 +            }
-+            Message::Sort(i) => self.sort = i,
++            Message::Sort(i) => {
++                self.sort = i;
++                self.open_menu = None;
++            }
 +            Message::Query(q) => self.query = q,
 +            Message::Ask(id) => {
 +                self.ask = if self.ask.as_ref() == Some(&id) { None } else { Some(id) };
@@ -13258,7 +13456,7 @@ index 0000000..cb6d023
 +        let sources: Vec<String> = std::iter::once(format!("All sources ({})", all.len()))
 +            .chain(Source::ALL.iter().map(|&s| format!("{} ({})", s.name(), all.iter().filter(|a| a.source == s).count())))
 +            .collect();
-+        let selected_source = Some(self.filter.and_then(|f| Source::ALL.iter().position(|s| *s == f)).map_or(0, |i| i + 1));
++        let selected_source = self.filter.and_then(|f| Source::ALL.iter().position(|s| *s == f)).map_or(0, |i| i + 1);
 +        let bar = widget::row::with_capacity(6)
 +            .push(
 +                widget::search_input("Search installed apps", self.query.as_str())
@@ -13268,9 +13466,23 @@ index 0000000..cb6d023
 +            )
 +            .push(widget::space::horizontal())
 +            .push(widget::text::caption("Source").class(theme::Text::Custom(faint)))
-+            .push(widget::dropdown(sources, selected_source, Message::Filter))
++            .push(wlui_common::select(
++                sources[selected_source].clone(),
++                self.open_menu == Some(0),
++                Message::OpenMenu(Some(0)),
++                Message::OpenMenu(None),
++                sources.iter().enumerate().map(|(i, l)| (l.clone(), i == selected_source, Message::Filter(i))).collect(),
++                190.0,
++            ))
 +            .push(widget::text::caption("Sort by").class(theme::Text::Custom(faint)))
-+            .push(widget::dropdown(SORTS, Some(self.sort), Message::Sort))
++            .push(wlui_common::select(
++                SORTS[self.sort].to_string(),
++                self.open_menu == Some(1),
++                Message::OpenMenu(Some(1)),
++                Message::OpenMenu(None),
++                SORTS.iter().enumerate().map(|(i, l)| (l.to_string(), i == self.sort, Message::Sort(i))).collect(),
++                120.0,
++            ))
 +            .spacing(10)
 +            .align_y(Alignment::Center);
 +
@@ -13919,7 +14131,7 @@ index 0000000..cb6d023
 +        let c = t.cosmic();
 +        widget::container::Style {
 +            background: Some(if accent { c.accent_color().into() } else { Color { a: 0.10, ..on(t) } }.into()),
-+            text_color: Some(if accent { c.on_accent_color().into() } else { Color { a: 0.82, ..on(t) } }),
++            text_color: Some(if accent { wlui_common::on_accent(t) } else { Color { a: 0.82, ..on(t) } }),
 +            border: iced::Border { radius: 9.0.into(), ..Default::default() },
 +            ..Default::default()
 +        }
@@ -13967,12 +14179,7 @@ index 0000000..cb6d023
 +}
 +
 +fn style_fn(f: impl Fn(&cosmic::Theme, bool) -> button::Style + Copy + 'static) -> theme::Button {
-+    theme::Button::Custom {
-+        active: Box::new(move |_, t| f(t, false)),
-+        disabled: Box::new(move |t| f(t, false)),
-+        hovered: Box::new(move |_, t| f(t, true)),
-+        pressed: Box::new(move |_, t| f(t, true)),
-+    }
++    wlui_common::button_class(f)
 +}
 +
 +fn segment(selected: bool) -> theme::Button {
@@ -14045,7 +14252,7 @@ index 0000000..cb6d023
 +        let mut s = button::Style::new();
 +        s.background = Some(Color { a: if hover { 0.9 } else { 1.0 }, ..accent }.into());
 +        s.border_radius = 18.0.into();
-+        s.text_color = Some(c.on_accent_color().into());
++        s.text_color = Some(wlui_common::on_accent(t));
 +        s
 +    })
 +}
@@ -15241,10 +15448,10 @@ index 0000000..c1ffa6e
 +}
 diff --git a/wlui-sysmon/src/main.rs b/wlui-sysmon/src/main.rs
 new file mode 100644
-index 0000000..53b7ff4
+index 0000000..c70eaf2
 --- /dev/null
 +++ b/wlui-sysmon/src/main.rs
-@@ -0,0 +1,890 @@
+@@ -0,0 +1,897 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! System monitor: a pulse icon in the tray that opens a glass panel with live
@@ -15713,7 +15920,13 @@ index 0000000..53b7ff4
 +                )
 +                .padding([6, 8])
 +                .width(Length::Fill)
-+                .class(theme::Button::MenuItem)
++                .class(wlui_common::button_class(|t, hover| {
++            let on: cosmic::iced::Color = t.cosmic().background(false).on.into();
++            let mut s = cosmic::widget::button::Style::new();
++            s.background = hover.then(|| cosmic::iced::Color { a: 0.06, ..on }.into());
++            s.border_radius = 12.0.into();
++            s
++        }))
 +                .on_press(Message::ToggleUnmounted),
 +            );
 +            if self.show_unmounted {
@@ -15842,7 +16055,13 @@ index 0000000..53b7ff4
 +        )
 +        .padding([10, 12])
 +        .width(Length::Fill)
-+        .class(theme::Button::Transparent)
++        .class(wlui_common::button_class(|t, hover| {
++            let on: cosmic::iced::Color = t.cosmic().background(false).on.into();
++            let mut s = cosmic::widget::button::Style::new();
++            s.background = hover.then(|| cosmic::iced::Color { a: 0.06, ..on }.into());
++            s.border_radius = 12.0.into();
++            s
++        }))
 +        .on_press(Message::Fold(i));
 +        let mut col = widget::column::with_capacity(2).push(head);
 +        if open {
@@ -15978,12 +16197,7 @@ index 0000000..53b7ff4
 +}
 +
 +fn style_fn(f: impl Fn(&cosmic::Theme, bool) -> button::Style + Copy + 'static) -> theme::Button {
-+    theme::Button::Custom {
-+        active: Box::new(move |_, t| f(t, false)),
-+        disabled: Box::new(move |t| f(t, false)),
-+        hovered: Box::new(move |_, t| f(t, true)),
-+        pressed: Box::new(move |_, t| f(t, true)),
-+    }
++    wlui_common::button_class(f)
 +}
 +
 +// ------------------------------------------------------------------ pieces
