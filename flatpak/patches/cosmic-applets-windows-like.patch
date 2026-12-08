@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 08f54d3..718d07e 100644
+index 08f54d3..39b3edb 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -489,6 +489,29 @@ version = "1.5.1"
@@ -315,7 +315,7 @@ index 08f54d3..718d07e 100644
  [[package]]
  name = "weezl"
  version = "0.1.12"
-@@ -7918,6 +8112,90 @@ version = "0.57.1"
+@@ -7918,6 +8112,101 @@ version = "0.57.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
  
@@ -365,6 +365,17 @@ index 08f54d3..718d07e 100644
 +]
 +
 +[[package]]
++name = "wlui-network"
++version = "0.1.0"
++dependencies = [
++ "libcosmic",
++ "serde_json",
++ "tracing",
++ "tracing-subscriber",
++ "wlui-common",
++]
++
++[[package]]
 +name = "wlui-nowplaying"
 +version = "0.1.0"
 +dependencies = [
@@ -407,10 +418,10 @@ index 08f54d3..718d07e 100644
  name = "write16"
  version = "1.0.0"
 diff --git a/Cargo.toml b/Cargo.toml
-index 77d96a9..fda663f 100644
+index 77d96a9..2f646b4 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -20,6 +20,12 @@ members = [
+@@ -20,6 +20,13 @@ members = [
      "cosmic-applet-input-sources",
      "cosmic-applet-a11y",
      "cosmic-applets-config",
@@ -420,6 +431,7 @@ index 77d96a9..fda663f 100644
 +    "wlui-common",
 +    "wlui-nowplaying",
 +    "wlui-sysmon",
++    "wlui-network",
  ]
  
  resolver = "3"
@@ -6258,6 +6270,1227 @@ index 0000000..54cfbf1
 +            ..Default::default()
 +        }
 +    })
++}
+diff --git a/wlui-network/Cargo.toml b/wlui-network/Cargo.toml
+new file mode 100644
+index 0000000..e9b9eaa
+--- /dev/null
++++ b/wlui-network/Cargo.toml
+@@ -0,0 +1,14 @@
++[package]
++name = "wlui-network"
++version = "0.1.0"
++edition = "2024"
++license = "GPL-3.0-only"
++
++# Wi-Fi and Bluetooth in one tray button.
++
++[dependencies]
++libcosmic.workspace = true
++serde_json = "1"
++tracing.workspace = true
++tracing-subscriber.workspace = true
++wlui-common = { path = "../wlui-common" }
+diff --git a/wlui-network/src/main.rs b/wlui-network/src/main.rs
+new file mode 100644
+index 0000000..a028f7c
+--- /dev/null
++++ b/wlui-network/src/main.rs
+@@ -0,0 +1,847 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! Wi-Fi and Bluetooth in one tray button. Two tiles switch each radio on and
++//! off and pick which list shows below: networks (connect with a password,
++//! details of the current one) or Bluetooth devices (battery, audio quality,
++//! connect, disconnect, forget).
++
++mod net;
++
++use cosmic::{
++    Element, app,
++    app::Core,
++    applet,
++    iced::{
++        self, Alignment, Color, Length, Subscription, Task,
++        platform_specific::shell::wayland::commands::layer_surface::destroy_layer_surface,
++        window::Id,
++    },
++    theme,
++    widget::{self, button, icon},
++};
++use net::{Device, Network, State};
++use std::time::Duration;
++use wlui_common::{blocking, glass, open_overlay, place};
++
++const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.Network";
++const WARM: Color = Color::from_rgb(0xf0 as f32 / 255.0, 0xc0 as f32 / 255.0, 0x6a as f32 / 255.0);
++const HOT: Color = Color::from_rgb(1.0, 0x8a as f32 / 255.0, 0x80 as f32 / 255.0);
++
++fn main() -> iced::Result {
++    tracing_subscriber::fmt::init();
++    applet::run::<Panel>(())
++}
++
++#[derive(Debug, Clone, Copy, PartialEq)]
++enum Tab {
++    Wifi,
++    Bluetooth,
++}
++
++struct Panel {
++    core: Core,
++    popup: Option<Id>,
++    tab: Tab,
++    state: State,
++    loading: bool,
++    ticks: u32,
++    /// The current network's details are shown, with this line.
++    current_open: bool,
++    details: String,
++    /// Network or device whose row is open.
++    open: Option<String>,
++    password: String,
++    /// Network or device being connected (or changed), and the last error.
++    busy: Option<String>,
++    error: Option<String>,
++}
++
++#[derive(Debug, Clone)]
++enum Message {
++    TogglePopup,
++    PopupClosed(Id),
++    Close,
++    Noop,
++    Tick,
++    State(Box<State>),
++    Tab(Tab),
++    Wifi(bool),
++    Bluetooth(bool),
++    ToggleCurrent,
++    Details(String),
++    Open(String),
++    Password(String),
++    Connect(String),
++    Disconnect,
++    BtConnect(String),
++    BtDisconnect(String),
++    BtForget(String),
++    Profile(String, String),
++    Done(Result<(), String>),
++    Settings(&'static str),
++}
++
++impl Panel {
++    fn refresh(&mut self) -> app::Task<Message> {
++        if self.loading {
++            return Task::none();
++        }
++        self.loading = true;
++        Task::perform(blocking(net::read), |s| cosmic::Action::App(Message::State(Box::new(s.unwrap_or_default()))))
++    }
++
++    /// Run `work` off the UI thread, marking `key` busy until it finishes.
++    fn act(&mut self, key: String, work: impl FnOnce() -> Result<(), String> + Send + 'static) -> app::Task<Message> {
++        self.busy = Some(key);
++        self.error = None;
++        Task::perform(blocking(work), |r| cosmic::Action::App(Message::Done(r.unwrap_or_else(|| Err("Failed".into())))))
++    }
++
++    fn close(&mut self) -> app::Task<Message> {
++        match self.popup.take() {
++            Some(p) => destroy_layer_surface(p),
++            None => Task::none(),
++        }
++    }
++
++    fn tray_icon(&self) -> &'static str {
++        let w = &self.state.wifi;
++        match &w.current {
++            Some(n) if n.signal >= 75 => "network-wireless-signal-excellent-symbolic",
++            Some(n) if n.signal >= 50 => "network-wireless-signal-good-symbolic",
++            Some(n) if n.signal >= 25 => "network-wireless-signal-ok-symbolic",
++            Some(_) => "network-wireless-signal-weak-symbolic",
++            None if w.wired => "network-wired-symbolic",
++            None if w.radio && w.device.is_some() => "network-wireless-signal-none-symbolic",
++            None if w.device.is_some() => "network-wireless-offline-symbolic",
++            None => "network-offline-symbolic",
++        }
++    }
++}
++
++impl cosmic::Application for Panel {
++    type Executor = cosmic::executor::Default;
++    type Flags = ();
++    type Message = Message;
++    const APP_ID: &'static str = APP_ID;
++
++    fn core(&self) -> &Core {
++        &self.core
++    }
++
++    fn core_mut(&mut self) -> &mut Core {
++        &mut self.core
++    }
++
++    fn init(core: Core, _: ()) -> (Self, app::Task<Message>) {
++        let mut panel = Panel {
++            core,
++            popup: None,
++            tab: Tab::Wifi,
++            state: State::default(),
++            loading: false,
++            ticks: 0,
++            current_open: false,
++            details: String::new(),
++            open: None,
++            password: String::new(),
++            busy: None,
++            error: None,
++        };
++        let task = panel.refresh();
++        (panel, task)
++    }
++
++    fn on_close_requested(&self, id: Id) -> Option<Message> {
++        (self.popup == Some(id)).then_some(Message::PopupClosed(id))
++    }
++
++    fn style(&self) -> Option<iced::theme::Style> {
++        Some(applet::style())
++    }
++
++    fn update(&mut self, message: Message) -> app::Task<Message> {
++        match message {
++            Message::TogglePopup => {
++                if self.popup.is_some() {
++                    return self.close();
++                }
++                let id = Id::unique();
++                self.popup = Some(id);
++                (self.open, self.error, self.current_open) = (None, None, false);
++                self.password.clear();
++                // Look for networks now; the list updates on the next refresh.
++                std::thread::spawn(|| wlui_common::host(&["nmcli", "device", "wifi", "rescan"]));
++                return Task::batch([open_overlay(id, "wlui-network"), self.refresh()]);
++            }
++            Message::Close => return self.close(),
++            Message::PopupClosed(id) => {
++                if self.popup == Some(id) {
++                    self.popup = None;
++                }
++            }
++            Message::Noop => {}
++            Message::Tick => {
++                self.ticks = self.ticks.wrapping_add(1);
++                let every = if self.popup.is_some() { 3 } else { 15 };
++                if self.ticks % every == 0 && self.busy.is_none() {
++                    return self.refresh();
++                }
++            }
++            Message::State(s) => {
++                self.loading = false;
++                self.state = *s;
++                // No Wi-Fi card: show Bluetooth instead.
++                if self.state.wifi.device.is_none() && self.state.bluetooth.is_some() {
++                    self.tab = Tab::Bluetooth;
++                }
++            }
++            Message::Tab(t) => {
++                self.tab = t;
++                self.open = None;
++            }
++            Message::Wifi(on) => {
++                self.tab = Tab::Wifi;
++                self.state.wifi.radio = on;
++                let arg = if on { "on" } else { "off" };
++                return self.act("wifi".into(), move || net::run(&["nmcli", "radio", "wifi", arg]));
++            }
++            Message::Bluetooth(on) => {
++                self.tab = Tab::Bluetooth;
++                if let Some(b) = &mut self.state.bluetooth {
++                    b.powered = on;
++                }
++                let arg = if on { "on" } else { "off" };
++                return self.act("bluetooth".into(), move || net::run(&["bluetoothctl", "power", arg]));
++            }
++            Message::ToggleCurrent => {
++                self.current_open = !self.current_open;
++                if self.current_open {
++                    let (Some(dev), Some(cur)) = (self.state.wifi.device.clone(), &self.state.wifi.current) else {
++                        return Task::none();
++                    };
++                    let rate = cur.rate.clone();
++                    self.details = rate.clone();
++                    return Task::perform(blocking(move || net::details(&dev, &rate)), |d| {
++                        cosmic::Action::App(Message::Details(d.unwrap_or_default()))
++                    });
++                }
++            }
++            Message::Details(d) => self.details = d,
++            Message::Open(key) => {
++                self.open = if self.open.as_ref() == Some(&key) { None } else { Some(key) };
++                self.password.clear();
++                self.error = None;
++            }
++            Message::Password(p) => self.password = p,
++            Message::Connect(ssid) => {
++                let password = std::mem::take(&mut self.password);
++                let key = ssid.clone();
++                return self.act(key, move || {
++                    let mut args = vec!["nmcli", "device", "wifi", "connect", ssid.as_str()];
++                    if !password.is_empty() {
++                        args.extend(["password", password.as_str()]);
++                    }
++                    net::run(&args)
++                });
++            }
++            Message::Disconnect => {
++                if let Some(dev) = self.state.wifi.device.clone() {
++                    self.current_open = false;
++                    return self.act("wifi".into(), move || net::run(&["nmcli", "device", "disconnect", &dev]));
++                }
++            }
++            Message::BtConnect(mac) => return self.act(mac.clone(), move || net::bluetoothctl("connect", &mac)),
++            Message::BtDisconnect(mac) => return self.act(mac.clone(), move || net::bluetoothctl("disconnect", &mac)),
++            Message::BtForget(mac) => {
++                self.open = None;
++                return self.act(mac.clone(), move || net::bluetoothctl("remove", &mac));
++            }
++            Message::Profile(card, profile) => {
++                return self.act(card.clone(), move || net::run(&["pactl", "set-card-profile", &card, &profile]));
++            }
++            Message::Done(result) => {
++                self.busy = None;
++                match result {
++                    Ok(()) => self.open = None,
++                    Err(e) => self.error = Some(e),
++                }
++                self.loading = false;
++                return self.refresh();
++            }
++            Message::Settings(page) => {
++                let _ = std::process::Command::new("cosmic-settings").arg(page).spawn();
++                return self.close();
++            }
++        }
++        Task::none()
++    }
++
++    fn view(&self) -> Element<'_, Message> {
++        self.core.applet.icon_button(self.tray_icon()).on_press_down(Message::TogglePopup).into()
++    }
++
++    fn view_window(&self, _id: Id) -> Element<'_, Message> {
++        let w = &self.state.wifi;
++        let wifi_status = match (&w.current, w.radio) {
++            (_, false) => "Off".to_string(),
++            (Some(n), _) => n.ssid.clone(),
++            (None, true) => "Not connected".into(),
++        };
++        let mut tiles = widget::row::with_capacity(2).spacing(10);
++        if w.device.is_some() {
++            tiles = tiles.push(tile(Tab::Wifi, self.tab, "Wi-Fi", "network-wireless-symbolic", w.radio, wifi_status, Message::Wifi));
++        }
++        if let Some(b) = &self.state.bluetooth {
++            let n = b.devices.iter().filter(|d| d.connected).count();
++            let status = match (b.powered, n) {
++                (false, _) => "Off".to_string(),
++                (true, 0) => "On".into(),
++                (true, n) => format!("{n} connected"),
++            };
++            tiles = tiles.push(tile(Tab::Bluetooth, self.tab, "Bluetooth", "bluetooth-symbolic", b.powered, status, Message::Bluetooth));
++        }
++
++        let (body, add, settings) = match self.tab {
++            Tab::Wifi => (self.wifi_view(), ("Hidden network…", "wifi"), ("Network settings", "wifi")),
++            Tab::Bluetooth => (self.bluetooth_view(), ("Pair new device", "bluetooth"), ("Bluetooth settings", "bluetooth")),
++        };
++        let footer = widget::row::with_capacity(3)
++            .push(ghost(add.0, true, Message::Settings(add.1)))
++            .push(widget::space::horizontal())
++            .push(ghost(settings.0, false, Message::Settings(settings.1)))
++            .align_y(Alignment::Center);
++
++        let mut content = widget::column::with_capacity(5).push(tiles).push(body);
++        if let Some(e) = &self.error {
++            content = content.push(widget::text::caption(e.clone()).class(theme::Text::Color(HOT)));
++        }
++        let content = content.push(footer).spacing(16).width(Length::Fixed(404.0));
++        let panel = widget::container(content).padding(18).class(glass());
++        place(&self.core.applet, panel, Alignment::End, Message::Noop, Message::Close)
++    }
++
++    fn subscription(&self) -> Subscription<Message> {
++        let close = iced::event::listen_with(|event, _, _| {
++            use iced::keyboard::{Event::KeyPressed, Key, key::Named};
++            match event {
++                iced::Event::Keyboard(KeyPressed { key: Key::Named(Named::Escape), .. }) => Some(Message::Close),
++                _ => None,
++            }
++        });
++        Subscription::batch([iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick), close])
++    }
++}
++
++impl Panel {
++    fn busy(&self, key: &str) -> bool {
++        self.busy.as_deref() == Some(key)
++    }
++
++    fn wifi_view(&self) -> Element<'_, Message> {
++        let w = &self.state.wifi;
++        if !w.radio {
++            let text = if w.wired {
++                "Wi-Fi is off. You're still online over the wired connection."
++            } else {
++                "Wi-Fi is off."
++            };
++            return widget::container(widget::text::body(text).class(theme::Text::Custom(muted))).padding([18, 2]).into();
++        }
++        let mut col = widget::column::with_capacity(3).spacing(16);
++        if let Some(cur) = &w.current {
++            let status = format!("Connected · {} · {}", if cur.secure { "secured" } else { "open" }, cur.band);
++            let mut inner = widget::column::with_capacity(2).push(
++                button::custom(row_head(circle(icon::from_name("network-wireless-symbolic"), 36.0, true), &cur.ssid, status, None))
++                    .padding([10, 12])
++                    .width(Length::Fill)
++                    .class(theme::Button::Transparent)
++                    .on_press(Message::ToggleCurrent),
++            );
++            if self.current_open {
++                inner = inner.push(
++                    widget::column::with_capacity(2)
++                        .push(mono_caption(self.details.clone()))
++                        .push(
++                            widget::row::with_capacity(2)
++                                .push(pill(if self.busy("wifi") { "Disconnecting…" } else { "Disconnect" }, (!self.busy("wifi")).then_some(Message::Disconnect)))
++                                .push(ghost("Properties", false, Message::Settings("wifi")))
++                                .spacing(6),
++                        )
++                        .spacing(10)
++                        .padding([0, 12, 12, 60]),
++                );
++            }
++            col = col.push(widget::container(inner).class(row_card(self.current_open)));
++        }
++
++        let mut list = widget::column::with_capacity(w.others.len() + 1)
++            .push(section(if w.current.is_some() { "Other networks" } else { "Networks" }))
++            .spacing(2);
++        for n in &w.others {
++            list = list.push(self.network_row(n));
++        }
++        if w.others.is_empty() {
++            list = list.push(widget::container(widget::text::caption("Looking for networks…").class(theme::Text::Custom(muted))).padding([8, 2]));
++        }
++        col.push(list).into()
++    }
++
++    fn network_row(&self, n: &Network) -> Element<'_, Message> {
++        let open = self.open.as_deref() == Some(n.ssid.as_str());
++        let mut head = widget::row::with_capacity(3)
++            .push(signal_bars(n.signal))
++            .push(widget::text::body(n.ssid.clone()).font(medium()).width(Length::Fill))
++            .spacing(12)
++            .align_y(Alignment::Center);
++        if n.secure {
++            head = head.push(icon::from_name("system-lock-screen-symbolic").size(13).symbolic(true));
++        }
++        let mut col = widget::column::with_capacity(2).push(
++            button::custom(head)
++                .padding([0, 12])
++                .height(Length::Fixed(46.0))
++                .width(Length::Fill)
++                .class(hover_row())
++                .on_press(Message::Open(n.ssid.clone())),
++        );
++        if open {
++            let busy = self.busy(&n.ssid);
++            let connect = (!busy).then(|| Message::Connect(n.ssid.clone()));
++            let mut line = widget::row::with_capacity(2).spacing(6).align_y(Alignment::Center);
++            if n.secure && !n.saved {
++                let ssid = n.ssid.clone();
++                line = line.push(
++                    widget::text_input("Password", self.password.as_str())
++                        .password()
++                        .on_input(Message::Password)
++                        .on_submit(move |_| Message::Connect(ssid.clone()))
++                        .width(Length::Fill),
++                );
++            } else {
++                line = line.push(widget::space::horizontal());
++            }
++            line = line.push(accent_button(if busy { "Connecting…" } else { "Connect" }, connect));
++            col = col.push(widget::container(line).padding([0, 12, 12, 42]));
++        }
++        widget::container(col).class(if open { tint(0.06, 12.0) } else { tint(0.0, 12.0) }).into()
++    }
++
++    fn bluetooth_view(&self) -> Element<'_, Message> {
++        let Some(b) = &self.state.bluetooth else {
++            return widget::text::body("No Bluetooth adapter found.").class(theme::Text::Custom(muted)).into();
++        };
++        if !b.powered {
++            return widget::container(
++                widget::text::body("Bluetooth is off. Your devices will reconnect when you turn it back on.").class(theme::Text::Custom(muted)),
++            )
++            .padding([18, 2])
++            .into();
++        }
++        let mut col = widget::column::with_capacity(2).spacing(16);
++        let connected: Vec<&Device> = b.devices.iter().filter(|d| d.connected).collect();
++        if !connected.is_empty() {
++            let mut list = widget::column::with_capacity(connected.len() + 1).push(section("Connected")).spacing(6);
++            for d in connected {
++                list = list.push(self.device_card(d));
++            }
++            col = col.push(list);
++        }
++        let paired: Vec<&Device> = b.devices.iter().filter(|d| !d.connected).collect();
++        if !paired.is_empty() {
++            let mut list = widget::column::with_capacity(paired.len() + 1).push(section("Paired")).spacing(4);
++            for d in paired {
++                let busy = self.busy(&d.mac);
++                list = list.push(
++                    widget::row::with_capacity(3)
++                        .push(circle(icon::from_name(device_icon(&d.kind)), 32.0, false))
++                        .push(widget::text::body(d.name.clone()).font(medium()).width(Length::Fill))
++                        .push(pill(if busy { "Connecting…" } else { "Connect" }, (!busy).then(|| Message::BtConnect(d.mac.clone()))))
++                        .spacing(12)
++                        .padding([6, 4, 6, 12])
++                        .align_y(Alignment::Center),
++                );
++            }
++            col = col.push(list);
++        }
++        if b.devices.is_empty() {
++            col = col.push(widget::text::body("No devices yet. Pair one to see it here.").class(theme::Text::Custom(muted)));
++        }
++        col.into()
++    }
++
++    fn device_card(&self, d: &Device) -> Element<'_, Message> {
++        let open = self.open.as_deref() == Some(d.mac.as_str());
++        let low = d.battery.is_some_and(|b| b <= 15);
++        let kind = if d.kind.starts_with("audio") { "audio" } else if d.kind.starts_with("input") { "input" } else { "" };
++        let status = match (low, kind) {
++            (true, _) => "Connected · low battery".to_string(),
++            (false, "") => "Connected".into(),
++            (false, k) => format!("Connected · {k}"),
++        };
++        let battery = d.battery.map(battery_badge);
++        let mut inner = widget::column::with_capacity(2).push(
++            button::custom(row_head(circle(icon::from_name(device_icon(&d.kind)), 36.0, true), &d.name, status, battery))
++                .padding([10, 12])
++                .width(Length::Fill)
++                .class(theme::Button::Transparent)
++                .on_press(Message::Open(d.mac.clone())),
++        );
++        if open {
++            let mut more = widget::column::with_capacity(2).spacing(10).padding([2, 12, 12, 60]);
++            if let Some(card) = &d.card
++                && let (Some(hq), Some(call)) = (&card.hq, &card.call)
++            {
++                let seg = |label: &'static str, profile: &String| {
++                    let on = card.active == *profile;
++                    button::custom(widget::text::caption(label).font(cosmic::font::semibold()))
++                        .padding([4, 12])
++                        .class(segment(on))
++                        .on_press_maybe((!on).then(|| Message::Profile(card.name.clone(), profile.clone())))
++                };
++                more = more.push(
++                    widget::container(widget::row::with_capacity(2).push(seg("High quality", hq)).push(seg("Calls + mic", call)).spacing(2))
++                        .padding(3)
++                        .class(theme::Container::custom(|t| {
++                            let on: Color = t.cosmic().background(false).on.into();
++                            widget::container::Style {
++                                background: Some(Color { a: 0.05, ..on }.into()),
++                                border: iced::Border { radius: 15.0.into(), width: 1.0, color: Color { a: 0.07, ..on } },
++                                ..Default::default()
++                            }
++                        })),
++                );
++            }
++            let busy = self.busy(&d.mac);
++            let codec = d.card.as_ref().map(|c| net::codec(&c.active)).filter(|c| !c.is_empty()).unwrap_or_else(|| {
++                if kind == "input" { "HID".into() } else { String::new() }
++            });
++            more = more.push(
++                widget::row::with_capacity(4)
++                    .push(pill(if busy { "Disconnecting…" } else { "Disconnect" }, (!busy).then(|| Message::BtDisconnect(d.mac.clone()))))
++                    .push(ghost("Forget", false, Message::BtForget(d.mac.clone())))
++                    .push(widget::space::horizontal())
++                    .push(widget::text(codec).size(10).font(cosmic::font::mono()).class(theme::Text::Custom(muted)))
++                    .spacing(6)
++                    .align_y(Alignment::Center),
++            );
++            inner = inner.push(more);
++        }
++        widget::container(inner).class(row_card(open)).into()
++    }
++}
++
++// ------------------------------------------------------------------ pieces
++
++fn medium() -> cosmic::iced::Font {
++    cosmic::iced::Font { weight: iced::font::Weight::Medium, ..cosmic::font::default() }
++}
++
++fn muted(theme: &cosmic::Theme) -> iced::widget::text::Style {
++    let c: Color = theme.cosmic().background(false).on.into();
++    iced::widget::text::Style { color: Some(Color { a: 0.65, ..c }), ..Default::default() }
++}
++
++fn mono_caption<'a>(s: String) -> Element<'a, Message> {
++    widget::text::caption(s).font(cosmic::font::mono()).class(theme::Text::Custom(muted)).into()
++}
++
++fn section<'a>(label: &'static str) -> Element<'a, Message> {
++    widget::container(widget::text::caption(label).font(cosmic::font::semibold())).padding([0, 2, 4, 2]).into()
++}
++
++/// A Wi-Fi or Bluetooth tile: icon circle and switch on top, name, status and
++/// a chevron below. Clicking the tile shows its list.
++fn tile<'a>(
++    me: Tab,
++    tab: Tab,
++    name: &'static str,
++    icon_name: &'static str,
++    on: bool,
++    status: String,
++    toggle: fn(bool) -> Message,
++) -> Element<'a, Message> {
++    let selected = me == tab;
++    let top = widget::row::with_capacity(3)
++        .push(circle(icon::from_name(icon_name), 40.0, on))
++        .push(widget::space::horizontal())
++        .push(widget::toggler(on).on_toggle(toggle))
++        .align_y(Alignment::Center);
++    let bottom = widget::row::with_capacity(2)
++        .push(
++            widget::column::with_capacity(2)
++                .push(widget::text::body(name).font(cosmic::font::semibold()))
++                .push(widget::text::caption(status).class(theme::Text::Custom(muted)))
++                .spacing(2)
++                .width(Length::Fill),
++        )
++        .push(icon::from_name("go-next-symbolic").size(14).symbolic(true))
++        .align_y(Alignment::Center);
++    button::custom(widget::column::with_capacity(2).push(top).push(bottom).spacing(12))
++        .padding(14)
++        .width(Length::FillPortion(1))
++        .class(tile_style(selected))
++        .on_press(Message::Tab(me))
++        .into()
++}
++
++fn tile_style(selected: bool) -> theme::Button {
++    let style = move |t: &cosmic::Theme, hover: bool| {
++        let on: Color = t.cosmic().background(false).on.into();
++        let mut s = button::Style::new();
++        let fill = if selected { 0.10 } else if hover { 0.07 } else { 0.04 };
++        s.background = Some(Color { a: fill, ..on }.into());
++        s.border_radius = 16.0.into();
++        s.border_width = 1.0;
++        s.border_color = Color { a: if selected { 0.16 } else { 0.06 }, ..on };
++        s.text_color = Some(on);
++        s.icon_color = Some(Color { a: 0.65, ..on });
++        s
++    };
++    theme::Button::Custom {
++        active: Box::new(move |_, t| style(t, false)),
++        disabled: Box::new(move |t| style(t, false)),
++        hovered: Box::new(move |_, t| style(t, true)),
++        pressed: Box::new(move |_, t| style(t, true)),
++    }
++}
++
++/// An icon in a round badge: accent icon on a faint circle (`accent`), or
++/// a muted one. Tiles pass `accent` = on and fill the circle instead.
++fn circle<'a>(handle: icon::Named, size: f32, accent: bool) -> Element<'a, Message> {
++    let filled = size >= 40.0;
++    widget::container(handle.size(18).symbolic(true).icon())
++        .center_x(Length::Fixed(size))
++        .center_y(Length::Fixed(size))
++        .class(theme::Container::custom(move |t| {
++            let c = t.cosmic();
++            let on: Color = c.background(false).on.into();
++            let accent_c: Color = c.accent_color().into();
++            let (bg, fg) = match (filled, accent) {
++                (true, true) => (accent_c, c.on_accent_color().into()),
++                (true, false) => (Color { a: 0.08, ..on }, Color { a: 0.65, ..on }),
++                (false, true) => (Color { a: 0.08, ..on }, accent_c),
++                (false, false) => (Color { a: 0.05, ..on }, Color { a: 0.65, ..on }),
++            };
++            widget::container::Style {
++                background: Some(bg.into()),
++                icon_color: Some(fg),
++                border: iced::Border { radius: (size / 2.0).into(), ..Default::default() },
++                ..Default::default()
++            }
++        }))
++        .into()
++}
++
++/// Icon, name over status, and something on the right (the battery).
++fn row_head<'a>(lead: Element<'a, Message>, name: &str, status: String, trailing: Option<Element<'a, Message>>) -> Element<'a, Message> {
++    let mut row = widget::row::with_capacity(3)
++        .push(lead)
++        .push(
++            widget::column::with_capacity(2)
++                .push(widget::text::body(name.to_string()).font(cosmic::font::semibold()))
++                .push(widget::text::caption(status).class(theme::Text::Custom(muted)))
++                .spacing(2)
++                .width(Length::Fill),
++        )
++        .spacing(12)
++        .align_y(Alignment::Center);
++    if let Some(t) = trailing {
++        row = row.push(t);
++    }
++    row.into()
++}
++
++/// The card around the current network or a connected device.
++fn row_card(open: bool) -> theme::Container<'static> {
++    theme::Container::custom(move |t| {
++        let on: Color = t.cosmic().background(false).on.into();
++        widget::container::Style {
++            background: Some(Color { a: if open { 0.08 } else { 0.04 }, ..on }.into()),
++            border: iced::Border { radius: 12.0.into(), width: 1.0, color: Color { a: if open { 0.12 } else { 0.06 }, ..on } },
++            ..Default::default()
++        }
++    })
++}
++
++fn tint(alpha: f32, radius: f32) -> theme::Container<'static> {
++    theme::Container::custom(move |t| {
++        let on: Color = t.cosmic().background(false).on.into();
++        widget::container::Style {
++            background: (alpha > 0.0).then(|| Color { a: alpha, ..on }.into()),
++            border: iced::Border { radius: radius.into(), ..Default::default() },
++            ..Default::default()
++        }
++    })
++}
++
++fn hover_row() -> theme::Button {
++    let style = |t: &cosmic::Theme, hover: bool| {
++        let on: Color = t.cosmic().background(false).on.into();
++        let mut s = button::Style::new();
++        s.background = hover.then(|| Color { a: 0.07, ..on }.into());
++        s.border_radius = 12.0.into();
++        s.text_color = Some(on);
++        s.icon_color = Some(Color { a: 0.55, ..on });
++        s
++    };
++    theme::Button::Custom {
++        active: Box::new(move |_, t| style(t, false)),
++        disabled: Box::new(move |t| style(t, false)),
++        hovered: Box::new(move |_, t| style(t, true)),
++        pressed: Box::new(move |_, t| style(t, true)),
++    }
++}
++
++/// Four bars, `signal` percent of them lit.
++fn signal_bars<'a>(signal: u8) -> Element<'a, Message> {
++    let lit = match signal {
++        75.. => 4,
++        50..75 => 3,
++        25..50 => 2,
++        _ => 1,
++    };
++    let mut row = widget::row::with_capacity(4).spacing(2).height(Length::Fixed(14.0)).align_y(Alignment::End);
++    for (i, h) in [4.0, 7.0, 10.0, 13.0].into_iter().enumerate() {
++        let on = i < lit;
++        row = row.push(
++            widget::container(widget::Space::new().width(Length::Fixed(3.0)).height(Length::Fixed(h))).class(theme::Container::custom(move |t| {
++                let c: Color = t.cosmic().background(false).on.into();
++                widget::container::Style {
++                    background: Some(Color { a: if on { 1.0 } else { 0.18 }, ..c }.into()),
++                    border: iced::Border { radius: 1.0.into(), ..Default::default() },
++                    ..Default::default()
++                }
++            })),
++        );
++    }
++    widget::container(row).width(Length::Fixed(18.0)).into()
++}
++
++/// A small battery outline filled to `b` percent, and the number.
++fn battery_badge<'a>(b: u8) -> Element<'a, Message> {
++    let color = if b <= 15 {
++        HOT
++    } else if b <= 35 {
++        WARM
++    } else {
++        let c: Color = theme::active().cosmic().background(false).on.into();
++        Color { a: 0.8, ..c }
++    };
++    let fill = u16::from(b.clamp(1, 100));
++    let mut inner = widget::row::with_capacity(2).push(
++        widget::container(widget::Space::new())
++            .width(Length::FillPortion(fill))
++            .height(Length::Fill)
++            .class(theme::Container::custom(move |_| widget::container::Style {
++                background: Some(color.into()),
++                border: iced::Border { radius: 1.0.into(), ..Default::default() },
++                ..Default::default()
++            })),
++    );
++    if fill < 100 {
++        inner = inner.push(widget::Space::new().width(Length::FillPortion(100 - fill)));
++    }
++    let outline = widget::container(inner)
++        .padding(1.5)
++        .width(Length::Fixed(22.0))
++        .height(Length::Fixed(11.0))
++        .class(theme::Container::custom(move |_| widget::container::Style {
++            border: iced::Border { radius: 3.0.into(), width: 1.5, color },
++            ..Default::default()
++        }));
++    widget::row::with_capacity(2)
++        .push(outline)
++        .push(widget::text::caption(format!("{b}%")).font(cosmic::font::mono()).class(theme::Text::Color(color)))
++        .spacing(6)
++        .align_y(Alignment::Center)
++        .into()
++}
++
++fn device_icon(kind: &str) -> &'static str {
++    match kind {
++        "audio-headset" | "audio-headphones" => "audio-headphones-symbolic",
++        "audio-card" | "audio-speakers" => "audio-speakers-symbolic",
++        "input-gaming" => "input-gaming-symbolic",
++        "input-mouse" => "input-mouse-symbolic",
++        "input-keyboard" => "input-keyboard-symbolic",
++        "input-tablet" => "input-tablet-symbolic",
++        "phone" => "phone-symbolic",
++        "computer" => "computer-symbolic",
++        _ => "bluetooth-symbolic",
++    }
++}
++
++fn button_style(f: impl Fn(&cosmic::Theme, bool) -> button::Style + Copy + 'static) -> theme::Button {
++    theme::Button::Custom {
++        active: Box::new(move |_, t| f(t, false)),
++        disabled: Box::new(move |t| f(t, false)),
++        hovered: Box::new(move |_, t| f(t, true)),
++        pressed: Box::new(move |_, t| f(t, true)),
++    }
++}
++
++/// Outlined pill: Disconnect, Connect on a paired device.
++fn pill<'a>(label: &'static str, msg: Option<Message>) -> Element<'a, Message> {
++    button::custom(widget::text::caption(label).font(cosmic::font::semibold()))
++        .padding([7, 14])
++        .class(button_style(|t, hover| {
++            let on: Color = t.cosmic().background(false).on.into();
++            let mut s = button::Style::new();
++            s.background = Some(Color { a: if hover { 0.12 } else { 0.06 }, ..on }.into());
++            s.border_radius = 15.0.into();
++            s.border_width = 1.0;
++            s.border_color = Color { a: 0.10, ..on };
++            s.text_color = Some(on);
++            s
++        }))
++        .on_press_maybe(msg)
++        .into()
++}
++
++/// Text-only button: Properties, Forget, and the footer links (`accent`).
++fn ghost<'a>(label: &'static str, accent: bool, msg: Message) -> Element<'a, Message> {
++    button::custom(widget::text::caption(label).font(cosmic::font::semibold()))
++        .padding([8, 12])
++        .class(button_style(move |t, hover| {
++            let c = t.cosmic();
++            let on: Color = c.background(false).on.into();
++            let mut s = button::Style::new();
++            s.background = hover.then(|| Color { a: 0.07, ..on }.into());
++            s.border_radius = 16.0.into();
++            s.text_color = Some(if accent { c.accent_color().into() } else { Color { a: 0.75, ..on } });
++            s
++        }))
++        .on_press(msg)
++        .into()
++}
++
++/// Filled accent button: Connect on a network.
++fn accent_button<'a>(label: &'static str, msg: Option<Message>) -> Element<'a, Message> {
++    button::custom(widget::text::caption(label).font(cosmic::font::bold()))
++        .padding([9, 16])
++        .class(button_style(|t, hover| {
++            let c = t.cosmic();
++            let accent: Color = c.accent_color().into();
++            let mut s = button::Style::new();
++            s.background = Some(Color { a: if hover { 0.9 } else { 1.0 }, ..accent }.into());
++            s.border_radius = 17.0.into();
++            s.text_color = Some(c.on_accent_color().into());
++            s
++        }))
++        .on_press_maybe(msg)
++        .into()
++}
++
++/// One half of the High quality / Calls + mic switch.
++fn segment(on: bool) -> theme::Button {
++    button_style(move |t, hover| {
++        let c = t.cosmic();
++        let fg: Color = c.background(false).on.into();
++        let mut s = button::Style::new();
++        s.background = if on { Some(Color { a: 0.14, ..fg }.into()) } else { hover.then(|| Color { a: 0.06, ..fg }.into()) };
++        s.border_radius = 12.0.into();
++        s.text_color = Some(if on { fg } else { Color { a: 0.65, ..fg } });
++        s
++    })
++}
+diff --git a/wlui-network/src/net.rs b/wlui-network/src/net.rs
+new file mode 100644
+index 0000000..2aff9f3
+--- /dev/null
++++ b/wlui-network/src/net.rs
+@@ -0,0 +1,342 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! Wi-Fi from `nmcli`, Bluetooth from `bluetoothctl`, Bluetooth audio
++//! profiles from `pactl`. Everything runs on the host and is read in one go.
++
++use std::collections::HashSet;
++use wlui_common::host;
++
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct Network {
++    pub ssid: String,
++    pub signal: u8,
++    pub secure: bool,
++    /// "2.4 GHz" or "5 GHz".
++    pub band: String,
++    pub rate: String,
++    /// A connection for it is saved, so it needs no password.
++    pub saved: bool,
++}
++
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct Wifi {
++    pub radio: bool,
++    /// The Wi-Fi interface, if the computer has one.
++    pub device: Option<String>,
++    pub wired: bool,
++    pub current: Option<Network>,
++    pub others: Vec<Network>,
++}
++
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct Card {
++    pub name: String,
++    pub active: String,
++    /// Best A2DP profile ("High quality") and headset profile ("Calls + mic").
++    pub hq: Option<String>,
++    pub call: Option<String>,
++}
++
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct Device {
++    pub mac: String,
++    pub name: String,
++    /// BlueZ's icon name: audio-headset, input-mouse, ...
++    pub kind: String,
++    pub connected: bool,
++    pub battery: Option<u8>,
++    pub card: Option<Card>,
++}
++
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct Bluetooth {
++    pub powered: bool,
++    pub devices: Vec<Device>,
++}
++
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct State {
++    pub wifi: Wifi,
++    /// `None` when there is no Bluetooth adapter.
++    pub bluetooth: Option<Bluetooth>,
++}
++
++pub fn read() -> State {
++    State { wifi: wifi(), bluetooth: bluetooth() }
++}
++
++/// Split one line of `nmcli -t` output: fields are separated by `:`, and a
++/// `:` or `\` inside a value is escaped with `\`.
++fn fields(line: &str) -> Vec<String> {
++    let mut out = vec![String::new()];
++    let mut chars = line.chars();
++    while let Some(c) = chars.next() {
++        match c {
++            '\\' => out.last_mut().unwrap().extend(chars.next()),
++            ':' => out.push(String::new()),
++            c => out.last_mut().unwrap().push(c),
++        }
++    }
++    out
++}
++
++fn wifi() -> Wifi {
++    let radio = host(&["nmcli", "radio", "wifi"]).is_some_and(|s| s.trim() == "enabled");
++    let devices = host(&["nmcli", "-t", "-f", "DEVICE,TYPE,STATE", "device"]).unwrap_or_default();
++    let (device, wired) = parse_devices(&devices);
++    let saved: HashSet<String> = host(&["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"])
++        .unwrap_or_default()
++        .lines()
++        .map(fields)
++        .filter(|f| f.get(1).is_some_and(|t| t == "802-11-wireless"))
++        .map(|f| f[0].clone())
++        .collect();
++    let list = if radio && device.is_some() {
++        host(&["nmcli", "-t", "-f", "IN-USE,SIGNAL,SECURITY,FREQ,RATE,SSID", "device", "wifi", "list", "--rescan", "no"])
++            .unwrap_or_default()
++    } else {
++        String::new()
++    };
++    let (current, others) = parse_networks(&list, &saved);
++    Wifi { radio, device, wired, current, others }
++}
++
++/// The Wi-Fi interface, and whether a wired connection is up.
++fn parse_devices(out: &str) -> (Option<String>, bool) {
++    let mut wifi = None;
++    let mut wired = false;
++    for f in out.lines().map(fields) {
++        let [dev, kind, state, ..] = f.as_slice() else { continue };
++        match kind.as_str() {
++            "wifi" if wifi.is_none() => wifi = Some(dev.clone()),
++            "ethernet" if state == "connected" => wired = true,
++            _ => {}
++        }
++    }
++    (wifi, wired)
++}
++
++/// The network in use and the others, strongest first, one entry per name.
++fn parse_networks(out: &str, saved: &HashSet<String>) -> (Option<Network>, Vec<Network>) {
++    let mut current = None;
++    let mut others: Vec<Network> = Vec::new();
++    for f in out.lines().map(fields) {
++        let [in_use, signal, security, freq, rate, ssid, ..] = f.as_slice() else { continue };
++        if ssid.is_empty() {
++            continue;
++        }
++        let mhz: u32 = freq.split_whitespace().next().and_then(|v| v.parse().ok()).unwrap_or(0);
++        let net = Network {
++            ssid: ssid.clone(),
++            signal: signal.parse().unwrap_or(0),
++            secure: !security.trim().is_empty() && security != "--",
++            band: if mhz >= 5900 { "6 GHz" } else if mhz >= 4900 { "5 GHz" } else { "2.4 GHz" }.into(),
++            rate: rate.replace("Mbit/s", "Mb/s"),
++            saved: saved.contains(ssid),
++        };
++        if in_use == "*" {
++            current = Some(net);
++        } else if let Some(o) = others.iter_mut().find(|o| o.ssid == net.ssid) {
++            if net.signal > o.signal {
++                *o = net;
++            }
++        } else {
++            others.push(net);
++        }
++    }
++    if let Some(c) = &current {
++        others.retain(|o| o.ssid != c.ssid);
++    }
++    others.sort_by_key(|n| std::cmp::Reverse(n.signal));
++    (current, others)
++}
++
++/// Speed, ping to the router and address of the current connection:
++/// "866 Mb/s · ping 4 ms · 192.168.1.24".
++pub fn details(device: &str, rate: &str) -> String {
++    let out = host(&["nmcli", "-g", "IP4.ADDRESS,IP4.GATEWAY", "device", "show", device]).unwrap_or_default();
++    let mut lines = out.lines();
++    let ip = lines.next().unwrap_or("").split('/').next().unwrap_or("").split(" | ").next().unwrap_or("").to_string();
++    let gateway = lines.next().unwrap_or("").trim().to_string();
++    let ping = (!gateway.is_empty())
++        .then(|| host(&["ping", "-c", "1", "-W", "1", &gateway]))
++        .flatten()
++        .and_then(|s| parse_ping(&s));
++    [Some(rate.to_string()).filter(|r| !r.is_empty()), ping.map(|p| format!("ping {p} ms")), Some(ip).filter(|i| !i.is_empty())]
++        .into_iter()
++        .flatten()
++        .collect::<Vec<_>>()
++        .join(" · ")
++}
++
++fn parse_ping(out: &str) -> Option<u32> {
++    let t = out.split("time=").nth(1)?;
++    let ms: f32 = t.split_whitespace().next()?.parse().ok()?;
++    Some(ms.round() as u32)
++}
++
++fn bluetooth() -> Option<Bluetooth> {
++    let show = host(&["bluetoothctl", "show"])?;
++    if !show.contains("Controller") {
++        return None;
++    }
++    let powered = show.contains("Powered: yes");
++    let cards = host(&["pactl", "-f", "json", "list", "cards"]).map(|s| parse_cards(&s)).unwrap_or_default();
++    let mut devices = Vec::new();
++    for line in host(&["bluetoothctl", "devices", "Paired"]).unwrap_or_default().lines() {
++        let Some((mac, name)) = parse_device_line(line) else { continue };
++        let info = host(&["bluetoothctl", "info", &mac]).unwrap_or_default();
++        let mut d = parse_info(&info);
++        d.card = cards.iter().find(|c| c.name == card_name(&mac)).cloned();
++        d.mac = mac;
++        d.name = name;
++        devices.push(d);
++    }
++    devices.sort_by_key(|d| d.name.to_lowercase());
++    Some(Bluetooth { powered, devices })
++}
++
++/// "Device AA:BB:CC:DD:EE:FF Name with spaces".
++fn parse_device_line(line: &str) -> Option<(String, String)> {
++    let rest = line.trim().strip_prefix("Device ")?;
++    let (mac, name) = rest.split_once(' ').unwrap_or((rest, rest));
++    Some((mac.to_string(), name.to_string()))
++}
++
++fn parse_info(info: &str) -> Device {
++    let mut d = Device::default();
++    for line in info.lines().map(str::trim) {
++        if let Some(v) = line.strip_prefix("Icon: ") {
++            d.kind = v.to_string();
++        } else if line == "Connected: yes" {
++            d.connected = true;
++        } else if let Some(v) = line.strip_prefix("Battery Percentage: ") {
++            // "0x50 (80)"
++            d.battery = v.split_once('(').and_then(|(_, n)| n.trim_end_matches(')').parse().ok());
++        }
++    }
++    d
++}
++
++fn card_name(mac: &str) -> String {
++    format!("bluez_card.{}", mac.replace(':', "_"))
++}
++
++fn parse_cards(json: &str) -> Vec<Card> {
++    let Ok(serde_json::Value::Array(cards)) = serde_json::from_str(json) else { return Vec::new() };
++    cards
++        .iter()
++        .filter_map(|c| {
++            let name = c["name"].as_str()?.to_string();
++            if !name.starts_with("bluez_card.") {
++                return None;
++            }
++            let profiles: Vec<&str> = c["profiles"]
++                .as_object()
++                .map(|p| p.iter().filter(|(_, v)| v["available"].as_bool() != Some(false)).map(|(k, _)| k.as_str()).collect())
++                .unwrap_or_default();
++            let pick = |prefix: &str| {
++                // Prefer the plain profile, else the first codec variant.
++                profiles.iter().find(|p| **p == prefix).or_else(|| profiles.iter().find(|p| p.starts_with(prefix))).map(|p| p.to_string())
++            };
++            Some(Card {
++                active: c["active_profile"].as_str().unwrap_or("").to_string(),
++                hq: pick("a2dp-sink"),
++                call: pick("headset-head-unit"),
++                name,
++            })
++        })
++        .collect()
++}
++
++/// What the profile sends: "AAC", "SBC", "mSBC"... or the kind of profile.
++pub fn codec(profile: &str) -> String {
++    match profile.rsplit_once('-') {
++        _ if profile.is_empty() || profile == "off" => String::new(),
++        _ if profile == "a2dp-sink" => "A2DP".into(),
++        _ if profile == "headset-head-unit" => "HFP".into(),
++        Some((_, c)) if profile.starts_with("a2dp-sink-") || profile.starts_with("headset-head-unit-") => {
++            if c == "msbc" { "mSBC".into() } else { c.replace('_', " ").to_uppercase() }
++        }
++        _ => String::new(),
++    }
++}
++
++/// Run a host command and turn a failure into a short message.
++pub fn run(args: &[&str]) -> Result<(), String> {
++    let out = std::process::Command::new("flatpak-spawn").arg("--host").args(args).output().map_err(|e| e.to_string())?;
++    if out.status.success() {
++        return Ok(());
++    }
++    let err = String::from_utf8_lossy(&out.stderr);
++    let msg = err.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("Failed").trim();
++    // nmcli: "Error: Connection activation failed: Secrets were required, but not provided."
++    Err(msg.trim_start_matches("Error: ").to_string())
++}
++
++/// bluetoothctl exits 0 even when connecting fails; check its output.
++pub fn bluetoothctl(action: &str, mac: &str) -> Result<(), String> {
++    let out = std::process::Command::new("flatpak-spawn")
++        .args(["--host", "bluetoothctl", "--timeout", "15", action, mac])
++        .output()
++        .map_err(|e| e.to_string())?;
++    let text = String::from_utf8_lossy(&out.stdout);
++    if text.contains("Failed") || text.contains("not available") {
++        let line = text.lines().find(|l| l.contains("Failed") || l.contains("not available")).unwrap_or("Failed");
++        return Err(line.trim().to_string());
++    }
++    Ok(())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn nmcli_fields() {
++        assert_eq!(fields(r"*:80:WPA2:5180 MHz:540 Mbit/s:My\:Net"), ["*", "80", "WPA2", "5180 MHz", "540 Mbit/s", "My:Net"]);
++    }
++
++    #[test]
++    fn networks() {
++        let out = "*:78:WPA2:5180 MHz:866 Mbit/s:Home-5G\n:70:WPA2:2437 MHz:130 Mbit/s:Home-5G\n \
++                   :55:WPA1 WPA2:2412 MHz:54 Mbit/s:Ziggo-8F2A\n:40::2462 MHz:54 Mbit/s:Guest\n:90:WPA2:2412 MHz:54 Mbit/s:\n \
++                   :60:WPA2:2412 MHz:54 Mbit/s:Ziggo-8F2A\n";
++        let saved = HashSet::from(["Guest".to_string()]);
++        let (cur, others) = parse_networks(out, &saved);
++        let cur = cur.unwrap();
++        assert_eq!((cur.ssid.as_str(), cur.band.as_str(), cur.rate.as_str()), ("Home-5G", "5 GHz", "866 Mb/s"));
++        assert_eq!(others.iter().map(|n| n.ssid.as_str()).collect::<Vec<_>>(), ["Ziggo-8F2A", "Guest"]);
++        assert_eq!(others[0].signal, 60);
++        assert!(!others[1].secure && others[1].saved);
++    }
++
++    #[test]
++    fn devices() {
++        let (w, wired) = parse_devices("wlp3s0:wifi:connected\nenp4s0:ethernet:unavailable\nlo:loopback:connected (externally)\n");
++        assert_eq!(w.as_deref(), Some("wlp3s0"));
++        assert!(!wired);
++        assert!(parse_devices("enp4s0:ethernet:connected\n").1);
++    }
++
++    #[test]
++    fn bluetooth_info() {
++        assert_eq!(parse_device_line("Device AA:BB:CC:DD:EE:FF Wireless earbuds"), Some(("AA:BB:CC:DD:EE:FF".into(), "Wireless earbuds".into())));
++        let d = parse_info("Device AA:BB\n\tName: Buds\n\tIcon: audio-headset\n\tConnected: yes\n\tBattery Percentage: 0x50 (80)\n");
++        assert_eq!((d.kind.as_str(), d.connected, d.battery), ("audio-headset", true, Some(80)));
++        assert_eq!(parse_ping("64 bytes from 192.168.1.1: icmp_seq=1 ttl=64 time=3.62 ms"), Some(4));
++    }
++
++    #[test]
++    fn cards() {
++        let json = r#"[{"name":"alsa_card.pci","active_profile":"output:analog","profiles":{}},
++            {"name":"bluez_card.AA_BB","active_profile":"a2dp-sink-aac","profiles":{"a2dp-sink-sbc":{"available":true},
++            "a2dp-sink-aac":{"available":true},"headset-head-unit":{"available":true},"headset-head-unit-cvsd":{"available":true},"off":{"available":true}}}]"#;
++        let c = parse_cards(json);
++        assert_eq!(c.len(), 1);
++        assert_eq!(c[0].call.as_deref(), Some("headset-head-unit"));
++        assert!(c[0].hq.as_deref().is_some_and(|p| p.starts_with("a2dp-sink")));
++        assert_eq!(codec(&c[0].active), "AAC");
++        assert_eq!(codec("headset-head-unit-msbc"), "mSBC");
++    }
 +}
 diff --git a/wlui-nowplaying/Cargo.toml b/wlui-nowplaying/Cargo.toml
 new file mode 100644

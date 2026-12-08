@@ -18,6 +18,7 @@ All applets come in one Flatpak.
 - **Taskbar** that shows window previews on hover, or the app name when it has no windows
 - **Keyboard layout** shown in two lines, like `EN` / `US`
 - Clean tray: Status Hub collects app tray icons, plus battery (laptops only) and notifications
+- **Wi-Fi and Bluetooth** in one tray button: switch each on or off, connect to networks (password right in the list), see the current connection's speed, ping and address; connected devices with battery, High quality or Calls + mic for headphones, and connect, disconnect or forget
 - **System monitor**: the pulse icon in the tray opens live graphs for CPU (per thread), GPU (NVIDIA and AMD) and memory, every drive with mount and unmount for the ones that aren't, and all temperature sensors and fans
 - **Clock flyout** like Windows 11: click the clock for a calendar, Wi-Fi / Bluetooth / sound switches (right-click one for its settings) and volume and brightness sliders. A thin strip right of it shows the desktop
 - **Brightness**: a sun button with a slider that sets the real monitor backlight over DDC/CI (needs `ddcutil`), and `Super+PageUp` / `Super+PageDown` to change it by 10

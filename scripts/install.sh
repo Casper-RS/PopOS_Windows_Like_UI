@@ -123,8 +123,8 @@ else
     search_start=""; search_end="    \"$APP.Search\","
 fi
 printf 'Some([])' > "$dock/plugins_center"
-# Like Windows 11: one clock button opens Wi-Fi, Bluetooth, sound, brightness and
-# the calendar, with a "show desktop" strip at the far right.
+# Like Windows 11: one button for Wi-Fi and Bluetooth, and the clock button for
+# quick toggles, sound, brightness and the calendar, with a "show desktop" strip at the far right.
 cat > "$dock/plugins_wings" <<WINGS
 Some(([
     "$APP.Start",
@@ -135,6 +135,7 @@ $search_start
     "$APP.StatusHub",
     "$APP.Keyboard",
     "$APP.SystemMonitor",
+    "$APP.Network",
 ${battery}    "com.system76.CosmicAppletNotifications",
     "$APP.Flyout",
     "$APP.Desktop",
