@@ -13,7 +13,8 @@ share them, and put shared look and helpers in `wlui-common`.
 | Glass panels: one see-through style with a hairline border, used by search, the clock flyout, clipboard history and the music card | `wlui-common::glass()` |
 | Taskbar colour (neutral, accent, wallpaper, custom), strength and opacity | `scripts/wlui-tint` |
 | Geist (interface) and JetBrains Mono (code) fonts, restored on uninstall | `scripts/install.sh` |
-| Now playing chip, music card, seek bar, controls | `wlui-nowplaying` |
+| Now playing chip (cover, title over artist, bars) and music card (shuffle, repeat, round play button) | `wlui-nowplaying` |
+| Windows 11 style Start menu: search, Pinned / All apps, A–Z, footer with you, Settings, Lock and Power; Start button in a soft square | `cosmic-applet-power` |
 | Synced lyrics behind the mic button, cached on disk | `wlui-nowplaying/src/lyrics.rs` (LRCLIB) |
 | Identify song behind the sound wave button | `wlui-nowplaying` (SongRec on the host) |
 | Search: calculator (`12 * 8 + 4`, Enter copies) and `> command` | `cosmic-panel-button/src/calc.rs`, `search.rs` |
@@ -58,7 +59,7 @@ share them, and put shared look and helpers in `wlui-common`.
    [PopOS_Cosmic-DE_System_Analysis](https://github.com/Casper-RS/PopOS_Cosmic-DE_System_Analysis):
    glass popup, temperatures from `/sys/class/hwmon` (already readable),
    drives from `lsblk -J`, mount and unmount with `udisksctl`.
-5. **Clipboard, lock screen and Start restyle** with `wlui-common` (clipboard is done).
+5. **Lock screen restyle** with the same glass (clipboard and Start are done).
 6. **Search, more modes**: units (`5 ft to cm`) with a small table of units,
    `@` for open windows (COSMIC's toplevel list the taskbar already has),
    `:` for emoji.

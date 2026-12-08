@@ -1513,7 +1513,7 @@ index d22d3e7..1d9a5b3 100644
 +        .to_uppercase()
 +}
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
-index c75d3e0..c2739e9 100644
+index c75d3e0..ae7890f 100644
 --- a/cosmic-applet-power/src/lib.rs
 +++ b/cosmic-applet-power/src/lib.rs
 @@ -4,7 +4,7 @@
@@ -1549,7 +1549,7 @@ index c75d3e0..c2739e9 100644
  
  use crate::{cosmic_session::CosmicSessionProxy, session_manager::SessionManagerProxy};
  
-@@ -48,6 +56,18 @@ struct Power {
+@@ -48,6 +56,22 @@ struct Power {
      core: cosmic::app::Core,
      icon_name: String,
      popup: Option<window::Id>,
@@ -1559,20 +1559,33 @@ index c75d3e0..c2739e9 100644
 +    power_row: Option<iced::Rectangle>,
 +    lock_row: Option<iced::Rectangle>,
 +    rectangle_tracker: Option<RectangleTracker<u32>>,
-+    // "Most used" tiles, loaded each time the Start menu opens.
-+    tiles: Vec<(cosmic::desktop::DesktopEntryData, bool)>,
-+    tile_view: start::TileView,
-+    // Windows 10 "All apps" list shown in place of the tiles, with pinned ids.
-+    all_apps: Option<Vec<cosmic::desktop::DesktopEntryData>>,
-+    pinned: Vec<String>,
++    // Start menu contents, loaded each time it opens.
++    apps: Vec<cosmic::desktop::DesktopEntryData>,
++    /// Positions in `apps`.
++    pinned: Vec<usize>,
++    most_used: Vec<usize>,
++    pinned_ids: Vec<String>,
++    tab: Tab,
++    query: String,
++    /// A letter picked on the A–Z strip of All apps.
++    letter: Option<char>,
      token_tx: Option<calloop::channel::Sender<TokenRequest>>,
      subsurface_id: window::Id,
  }
-@@ -74,6 +94,15 @@ impl PowerAction {
+@@ -74,6 +98,24 @@ impl PowerAction {
      }
  }
  
-+/// Rail buttons that open a small menu to their right.
++/// The two views of the Start menu.
++#[derive(Debug, Clone, Copy, PartialEq)]
++enum Tab {
++    Pinned,
++    All,
++}
++
++static SEARCH_ID: LazyLock<cosmic::widget::Id> = LazyLock::new(|| cosmic::widget::Id::new("start-search"));
++
++/// Footer buttons that open a small menu next to them.
 +#[derive(Debug, Clone, Copy, PartialEq)]
 +enum SubMenu {
 +    /// Sleep / Restart / Power off
@@ -1584,25 +1597,25 @@ index c75d3e0..c2739e9 100644
  #[derive(Debug, Clone)]
  enum Message {
      Action(PowerAction),
-@@ -83,6 +112,17 @@ enum Message {
+@@ -83,6 +125,17 @@ enum Message {
      Closed(window::Id),
      Token(TokenUpdate),
      Surface(surface::Action<Message>),
 +    OpenSubmenu(SubMenu),
 +    ClosePowerSubmenu,
-+    OpenAllApps,
-+    OpenTaskView,
-+    LaunchTile(usize),
++    SetTab(Tab),
++    Query(String),
++    LaunchFirst,
++    Letter(Option<char>),
++    /// Launch `apps[i]`.
++    Launch(usize),
++    /// Pin or unpin `apps[i]`.
 +    TogglePin(usize),
-+    ShowTiles,
-+    SelectTileView(usize),
-+    LaunchListed(usize),
-+    TogglePinListed(usize),
 +    Rectangle(RectangleUpdate<u32>),
  }
  
  impl cosmic::Application for Power {
-@@ -107,6 +147,15 @@ impl cosmic::Application for Power {
+@@ -107,6 +160,18 @@ impl cosmic::Application for Power {
                  subsurface_id: window::Id::unique(),
                  token_tx: None,
                  popup: Option::default(),
@@ -1611,14 +1624,17 @@ index c75d3e0..c2739e9 100644
 +                power_row: None,
 +                lock_row: None,
 +                rectangle_tracker: None,
-+                tiles: Vec::new(),
-+                tile_view: start::TileView::MostUsed,
-+                all_apps: None,
++                apps: Vec::new(),
 +                pinned: Vec::new(),
++                most_used: Vec::new(),
++                pinned_ids: Vec::new(),
++                tab: Tab::Pinned,
++                query: String::new(),
++                letter: None,
              },
              Task::none(),
          )
-@@ -120,23 +169,33 @@ impl cosmic::Application for Power {
+@@ -120,27 +185,40 @@ impl cosmic::Application for Power {
          match message {
              Message::TogglePopup => {
                  if let Some(p) = self.popup.take() {
@@ -1631,10 +1647,12 @@ index c75d3e0..c2739e9 100644
 +                        cosmic::surface::surface_task(cosmic::surface::action::destroy_popup(p)),
 +                    ]);
                  } else {
-+                    self.tile_view = start::read_view();
-+                    self.tiles = start::tiles(self.tile_view);
-+                    self.all_apps = None;
-                     return cosmic::surface::surface_task(cosmic::surface::action::app_popup(
+-                    return cosmic::surface::surface_task(cosmic::surface::action::app_popup(
++                    self.reload();
++                    self.tab = Tab::Pinned;
++                    self.query.clear();
++                    self.letter = None;
++                    let open = cosmic::surface::surface_task(cosmic::surface::action::app_popup(
                          |_| Default::default(),
                          |app: &mut Power| {
                              let new_id = window::Id::unique();
@@ -1651,12 +1669,18 @@ index c75d3e0..c2739e9 100644
 +                            popup_settings.positioner.size_limits = iced::Limits::NONE
 +                                .min_width(1.0)
 +                                .min_height(1.0)
-+                                .max_width(520.0)
-+                                .max_height(600.0);
++                                .max_width(START_WIDTH)
++                                .max_height(START_HEIGHT + 40.0);
                              popup_settings
                          },
                          None,
-@@ -183,8 +242,129 @@ impl cosmic::Application for Power {
+                     ));
++                    // Type right away to search.
++                    return Task::batch([open, cosmic::widget::text_input::focus(SEARCH_ID.clone())]);
+                 }
+             }
+             Message::OpenSettings => {
+@@ -183,8 +261,94 @@ impl cosmic::Application for Power {
              Message::Closed(id) => {
                  if self.popup == Some(id) {
                      self.popup = None;
@@ -1711,44 +1735,25 @@ index c75d3e0..c2739e9 100644
 +                return Task::batch([close, get_popup(settings)]);
 +            }
 +            Message::ClosePowerSubmenu => return self.close_power_submenu(),
++            Message::SetTab(tab) => {
++                self.tab = tab;
++                self.letter = None;
++            }
++            Message::Query(q) => self.query = q,
++            Message::Letter(l) => self.letter = l,
++            Message::LaunchFirst => {
++                if let Some(&i) = self.filtered().first() {
++                    return self.update(Message::Launch(i));
++                }
++            }
 +            Message::TogglePin(i) => {
-+                if let Some((app, _)) = self.tiles.get(i) {
++                if let Some(app) = self.apps.get(i) {
 +                    start::toggle_pin(&app.id);
-+                    self.tiles = start::tiles(self.tile_view);
++                    self.reload();
 +                }
 +            }
-+            Message::LaunchTile(i) => {
-+                if let Some((app, _)) = self.tiles.get(i).cloned() {
-+                    let launch = Task::future(start::launch(app)).discard();
-+                    let close = match self.popup.take() {
-+                        Some(p) => {
-+                            let sub = self.close_power_submenu();
-+                            Task::batch([sub, destroy_popup(p)])
-+                        }
-+                        None => Task::none(),
-+                    };
-+                    return Task::batch([launch, close]);
-+                }
-+            }
-+            Message::OpenAllApps => {
-+                self.all_apps = Some(start::all_apps());
-+                self.pinned = start::read_pinned();
-+            }
-+            Message::ShowTiles => {
-+                self.all_apps = None;
-+                self.tiles = start::tiles(self.tile_view);
-+            }
-+            Message::SelectTileView(i) => {
-+                self.tile_view = if i == 0 {
-+                    start::TileView::Pinned
-+                } else {
-+                    start::TileView::MostUsed
-+                };
-+                start::write_view(self.tile_view);
-+                self.tiles = start::tiles(self.tile_view);
-+            }
-+            Message::LaunchListed(i) => {
-+                if let Some(app) = self.all_apps.as_ref().and_then(|a| a.get(i)).cloned() {
++            Message::Launch(i) => {
++                if let Some(app) = self.apps.get(i).cloned() {
 +                    let launch = Task::future(start::launch(app)).discard();
 +                    let close = match self.popup.take() {
 +                        Some(p) => {
@@ -1760,22 +1765,6 @@ index c75d3e0..c2739e9 100644
 +                    return Task::batch([launch, close]);
                  }
              }
-+            Message::TogglePinListed(i) => {
-+                if let Some(app) = self.all_apps.as_ref().and_then(|a| a.get(i)) {
-+                    start::toggle_pin(&app.id);
-+                    self.pinned = start::read_pinned();
-+                }
-+            }
-+            Message::OpenTaskView => {
-+                let cmd = "cosmic-workspaces";
-+                if let Err(err) = std::process::Command::new(cmd).spawn() {
-+                    tracing::error!("Failed to spawn {cmd}. {err:?}");
-+                }
-+                if let Some(p) = self.popup.take() {
-+                    let sub = self.close_power_submenu();
-+                    return Task::batch([sub, destroy_popup(p)]);
-+                }
-+            }
 +            Message::Rectangle(u) => match u {
 +                RectangleUpdate::Init(tracker) => self.rectangle_tracker = Some(tracker),
 +                RectangleUpdate::Rectangle((id, r)) => match id {
@@ -1786,7 +1775,7 @@ index c75d3e0..c2739e9 100644
              Message::Token(u) => match u {
                  TokenUpdate::Init(tx) => {
                      self.token_tx = Some(tx);
-@@ -209,6 +389,21 @@ impl cosmic::Application for Power {
+@@ -209,6 +373,26 @@ impl cosmic::Application for Power {
      }
  
      fn view(&self) -> Element<'_, Message> {
@@ -1794,30 +1783,36 @@ index c75d3e0..c2739e9 100644
 +        // shows the distro logo instead of the shutdown icon.
 +        if std::env::args().nth(1).is_some_and(|a| a == "start") {
 +            let size = self.core.applet.suggested_size(false).0;
-+            return self
-+                .core
-+                .applet
-+                .icon_button_from_handle(
-+                    cosmic::widget::icon::from_name("distributor-logo-pop-os")
-+                        .size(size)
-+                        .handle(),
-+                )
-+                .on_press_down(Message::TogglePopup)
-+                .into();
++            let logo = match start::start_icon().as_str() {
++                "grid" => icon::from_svg_bytes(GRID_SVG).symbolic(true),
++                name => icon::from_name(name.to_owned()).handle(),
++            };
++            let open = self.popup.is_some();
++            return button::custom(
++                widget::container(icon(logo).size(size.saturating_sub(4)))
++                    .center_x(Length::Fixed(f32::from(size) + 12.0))
++                    .center_y(Length::Fixed(f32::from(size) + 8.0))
++                    .class(start_button(open)),
++            )
++            .padding(2)
++            .class(theme::Button::AppletIcon)
++            .on_press_down(Message::TogglePopup)
++            .into();
 +        }
          self.core
              .applet
              .icon_button(&self.icon_name)
-@@ -218,68 +413,206 @@ impl cosmic::Application for Power {
+@@ -217,69 +401,39 @@ impl cosmic::Application for Power {
+     }
  
      fn view_window(&self, id: window::Id) -> Element<'_, Message> {
-         let Spacing {
+-        let Spacing {
 -            space_xxs,
 -            space_s,
 -            space_m,
 -            ..
-+            space_xxs, space_s, ..
-         } = theme::active().cosmic().spacing;
+-        } = theme::active().cosmic().spacing;
++        let Spacing { space_s, .. } = theme::active().cosmic().spacing;
  
 -        if matches!(self.popup, Some(p) if p == id) {
 -            let settings = menu_button(text::body(fl!("settings"))).on_press(Message::OpenSettings);
@@ -1901,177 +1896,11 @@ index c75d3e0..c2739e9 100644
  
 -            self.core.applet.popup_container(content).into()
 +        if matches!(self.popup, Some(p) if p == id) {
-+            // Windows 10 style: a vertical icon rail on the left, tiles of
-+            // the most used apps on the right.
-+            let rail_button = |icon_name: &'static str,
-+                               label: &'static str,
-+                               keys: &'static [&'static str],
-+                               on_press: Message| {
-+                let mut tip = row![text::body(label)].spacing(space_s).align_y(Alignment::Center);
-+                if !keys.is_empty() {
-+                    tip = tip.push(shortcut_label(keys));
-+                }
-+                let tooltip: Element<'static, Message> = cosmic::widget::tooltip(
-+                    button::custom(
-+                        widget::container(text_icon(icon_name, 20))
-+                            .center(Length::Fixed(RAIL_BUTTON)),
-+                    )
-+                    .width(Length::Fixed(RAIL_BUTTON))
-+                    .height(Length::Fixed(RAIL_BUTTON))
-+                    .padding(0)
-+                    .class(theme::Button::AppletIcon)
-+                    .on_press(on_press.clone()),
-+                    tip,
-+                    cosmic::widget::tooltip::Position::Right,
-+                )
-+                .into();
-+                tooltip
-+            };
-+            let plain = |b: Element<'static, Message>| -> Element<'static, Message> {
-+                cosmic::widget::mouse_area(b).on_enter(Message::ClosePowerSubmenu).into()
-+            };
-+
-+            // Rail buttons with a submenu open it on hover or click; the
-+            // tracker reports where they are so the submenu lines up.
-+            let submenu_button = |tracker_id: u32,
-+                                  icon_name: &'static str,
-+                                  label: &'static str,
-+                                  kind: SubMenu|
-+             -> Element<'static, Message> {
-+                let b = cosmic::widget::mouse_area(rail_button(
-+                    icon_name,
-+                    label,
-+                    &[],
-+                    Message::OpenSubmenu(kind),
-+                ))
-+                .on_enter(Message::OpenSubmenu(kind));
-+                match self.rectangle_tracker.as_ref() {
-+                    Some(tracker) => tracker.container(tracker_id, b).into(),
-+                    None => b.into(),
-+                }
-+            };
-+            let lock = submenu_button(1, "system-log-out-symbolic", "Lock or log out", SubMenu::Lock);
-+            let power = submenu_button(0, "system-shutdown-symbolic", "Power", SubMenu::Power);
-+
-+            let rail = column![
-+                plain(rail_button("view-app-grid-symbolic", "All apps", &[], Message::OpenAllApps)),
-+                plain(rail_button("focus-windows-symbolic", "Task view", &["win", "W"], Message::OpenTaskView)),
-+                space::vertical().height(Length::Fill),
-+                plain(rail_button("preferences-system-symbolic", "Settings", &["win", "I"], Message::OpenSettings)),
-+                lock,
-+                power,
-+            ]
-+            .spacing(space_xxs)
-+            .padding([space_xxs, space_xxs])
-+            .height(Length::Fixed(START_HEIGHT));
-+
-+            let mut grid = column![].spacing(TILE_GAP);
-+            for (r, chunk) in self.tiles.chunks(TILE_COLUMNS).enumerate() {
-+                let mut tiles_row = row![].spacing(TILE_GAP);
-+                for (c, (app, pinned)) in chunk.iter().enumerate() {
-+                    tiles_row = tiles_row.push(tile(app, *pinned, r * TILE_COLUMNS + c));
-+                }
-+                grid = grid.push(tiles_row);
-+            }
-+            let tiles: Element<'_, Message> = if self.tiles.is_empty() {
-+                text::body(match self.tile_view {
-+                    start::TileView::Pinned => {
-+                        "Right-click an app in All apps or search to pin it here"
-+                    }
-+                    start::TileView::MostUsed => "Apps you open will show up here",
-+                })
-+                .into()
-+            } else {
-+                cosmic::widget::scrollable(grid).height(Length::Fill).into()
-+            };
-+            let heading = cosmic::widget::dropdown(
-+                TILE_VIEWS,
-+                Some(match self.tile_view {
-+                    start::TileView::Pinned => 0,
-+                    start::TileView::MostUsed => 1,
-+                }),
-+                Message::SelectTileView,
-+            );
-+            let pane: Element<'_, Message> = match self.all_apps.as_ref() {
-+                Some(apps) => {
-+                    // Alphabetical list with a letter heading per group.
-+                    let mut list = column![].spacing(2);
-+                    let mut letter = None;
-+                    for (i, app) in apps.iter().enumerate() {
-+                        let first = app.name.chars().next().map(|c| c.to_ascii_uppercase());
-+                        if first != letter {
-+                            letter = first;
-+                            let label = match first {
-+                                Some(c) if c.is_alphabetic() => c.to_string(),
-+                                _ => "#".to_string(),
-+                            };
-+                            list = list.push(
-+                                widget::container(text::heading(label))
-+                                    .padding([space_xxs, space_s]),
-+                            );
-+                        }
-+                        let pin: Element<'_, Message> = if self.pinned.contains(&app.id) {
-+                            text_icon("pin-symbolic", 14).into()
-+                        } else {
-+                            Space::new().into()
-+                        };
-+                        let row_button = menu_button(
-+                            row![
-+                                icon(cosmic::desktop::IconSourceExt::as_cosmic_icon(&app.icon))
-+                                    .size(24),
-+                                text::body(app.name.as_str()),
-+                                space::horizontal().width(Length::Fill),
-+                                pin,
-+                            ]
-+                            .spacing(space_s)
-+                            .align_y(Alignment::Center),
-+                        )
-+                        .on_press(Message::LaunchListed(i));
-+                        list = list.push(
-+                            cosmic::widget::mouse_area(row_button)
-+                                .on_right_press(Message::TogglePinListed(i)),
-+                        );
-+                    }
-+                    column![
-+                        row![
-+                            button::text("‹ Tiles").on_press(Message::ShowTiles),
-+                            space::horizontal().width(Length::Fill),
-+                            text::caption("Right-click to pin"),
-+                        ]
-+                        .align_y(Alignment::Center),
-+                        cosmic::widget::scrollable(list).height(Length::Fill),
-+                    ]
-+                    .spacing(space_xxs)
-+                    .into()
-+                }
-+                None => column![
-+                    heading,
-+                    tiles,
-+                    text::caption("Right-click a tile to pin or unpin it"),
-+                ]
-+                .spacing(space_s)
-+                .into(),
-+            };
-+            let right = cosmic::widget::mouse_area(
-+                widget::container(pane)
-+                    .padding([space_s, space_s])
-+                    .width(Length::Fixed(3.0 * TILE + 2.0 * TILE_GAP + 2.0 * 12.0))
-+                    .height(Length::Fixed(START_HEIGHT)),
-+            )
-+            .on_enter(Message::ClosePowerSubmenu);
-+
-+            let content = row![rail, divider::vertical::default(), right]
-+                .height(Length::Fixed(START_HEIGHT));
-+
-+            self.core
-+                .applet
-+                .popup_container(content)
-+                .limits(iced::Limits::NONE.min_width(1.0).min_height(1.0).max_width(520.0))
-+                .into()
++            return self.start_menu();
          } else {
              //panic!("no view for window {}", id.0)
              widget::text("").into()
-@@ -287,7 +620,10 @@ impl cosmic::Application for Power {
+@@ -287,7 +441,10 @@ impl cosmic::Application for Power {
      }
  
      fn subscription(&self) -> Subscription<Message> {
@@ -2083,110 +1912,283 @@ index c75d3e0..c2739e9 100644
      }
  
      fn style(&self) -> Option<iced::theme::Style> {
-@@ -295,6 +631,115 @@ impl cosmic::Application for Power {
+@@ -295,6 +452,288 @@ impl cosmic::Application for Power {
      }
  }
  
-+const RAIL_BUTTON: f32 = 44.0;
-+const TILE_VIEWS: &[&str] = &["Pinned", "Most used"];
-+const TILE: f32 = 100.0;
-+const TILE_GAP: f32 = 6.0;
-+const TILE_COLUMNS: usize = 3;
-+const START_HEIGHT: f32 = 3.0 * TILE + 2.0 * TILE_GAP + 64.0;
++const START_WIDTH: f32 = 660.0;
++const START_HEIGHT: f32 = 600.0;
++const GRID_COLUMNS: usize = 6;
 +
-+/// Accent-colored square tile with the app icon centered and its name in the
-+/// bottom-left corner, like Windows 10 Start tiles.
-+fn tile(app: &cosmic::desktop::DesktopEntryData, pinned: bool, index: usize) -> Element<'_, Message> {
-+    use cosmic::desktop::IconSourceExt;
-+    fn style(theme: &cosmic::Theme, hovered: bool, pressed: bool) -> button::Style {
-+        let cosmic = theme.cosmic();
-+        let mut bg: iced::Color = cosmic.accent_color().into();
-+        bg.a = if pressed { 0.65 } else if hovered { 0.95 } else { 0.8 };
-+        let mut s = button::Style::new();
-+        s.background = Some(iced::Background::Color(bg));
-+        s.border_radius = cosmic.corner_radii.radius_s.into();
-+        s.text_color = Some(cosmic.on_accent_color().into());
-+        s.icon_color = s.text_color;
-+        if hovered {
-+            s.border_width = 2.0;
-+            s.border_color = cosmic.on_accent_color().into();
-+        }
-+        s
-+    }
-+    let pin: Element<'_, Message> = if pinned {
-+        text_icon("pin-symbolic", 12).into()
-+    } else {
-+        Space::new().into()
-+    };
-+    let tile = button::custom(
-+        column![
-+            row![space::horizontal().width(Length::Fill), pin],
-+            widget::container(icon(app.icon.as_cosmic_icon()).size(40))
-+                .center_x(Length::Fill)
-+                .center_y(Length::Fill),
-+            text::caption(app.name.as_str())
-+                .ellipsize(cosmic::iced::advanced::text::Ellipsize::End(
-+                    cosmic::iced::advanced::text::EllipsizeHeightLimit::Lines(1),
-+                )),
-+        ]
-+        .padding(8),
-+    )
-+    .width(Length::Fixed(TILE))
-+    .height(Length::Fixed(TILE))
-+    .padding(0)
-+    .class(theme::Button::Custom {
-+        active: Box::new(|_, t| style(t, false, false)),
-+        disabled: Box::new(|t| style(t, false, false)),
-+        hovered: Box::new(|_, t| style(t, true, false)),
-+        pressed: Box::new(|_, t| style(t, true, true)),
-+    })
-+    .on_press(Message::LaunchTile(index));
-+    cosmic::widget::mouse_area(tile)
-+        .on_right_press(Message::TogglePin(index))
-+        .into()
-+}
-+
-+const SHIFT_SVG: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M8 1.5 L14.5 8.5 H10.75 V14.5 H5.25 V8.5 H1.5 Z" fill="none" stroke="black" stroke-width="1.6" stroke-linejoin="round"/></svg>"#;
-+
-+/// Windows-style shortcut hint, e.g. [win] + Esc. "win" draws a four-pane
-+/// logo and "shift" a bold arrow, so they read clearly next to the text.
-+fn shortcut_label<'a>(keys: &[&'static str]) -> Element<'a, Message> {
-+    fn pane<'a>() -> Element<'a, Message> {
-+        widget::container(Space::new().width(Length::Fixed(6.0)).height(Length::Fixed(6.0)))
-+            .class(theme::Container::custom(|theme| widget::container::Style {
-+                background: Some(iced::Background::Color(
-+                    theme.cosmic().background(theme.transparent).on.into(),
-+                )),
-+                ..Default::default()
-+            }))
-+            .into()
-+    }
-+    let mut r = row![].spacing(4).align_y(Alignment::Center);
-+    for (i, key) in keys.iter().enumerate() {
-+        if i > 0 {
-+            r = r.push(text::body("+"));
-+        }
-+        r = r.push(match *key {
-+            "win" => Element::from(
-+                column![
-+                    row![pane(), pane()].spacing(1),
-+                    row![pane(), pane()].spacing(1),
-+                ]
-+                .spacing(1),
-+            ),
-+            // Outlined shift arrow, same height as the logo.
-+            "shift" => icon::from_svg_bytes(SHIFT_SVG)
-+                .symbolic(true)
-+                .icon()
-+                .size(14)
-+                .into(),
-+            k => text::body(k).into(),
-+        });
-+    }
-+    r.into()
-+}
++/// Four rounded squares, the app-grid Start icon (one a little faded).
++const GRID_SVG: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="black"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5" opacity=".55"/></svg>"#;
 +
 +impl Power {
++    /// Reload the apps and what is pinned and most used.
++    fn reload(&mut self) {
++        self.apps = start::all_apps();
++        self.pinned = start::pinned(&self.apps);
++        self.most_used = start::most_used(&self.apps, 4);
++        self.pinned_ids = start::read_pinned();
++    }
++
++    /// Apps matching the search, or the picked letter, or all of them.
++    fn filtered(&self) -> Vec<usize> {
++        let q = self.query.trim().to_lowercase();
++        (0..self.apps.len())
++            .filter(|&i| {
++                let name = self.apps[i].name.to_lowercase();
++                if !q.is_empty() {
++                    name.contains(&q) || self.apps[i].id.to_lowercase().contains(&q)
++                } else if let Some(l) = self.letter {
++                    name.starts_with(l.to_ascii_lowercase())
++                } else {
++                    true
++                }
++            })
++            .collect()
++    }
++
++    /// The Windows 11 style Start menu: search, Pinned / All apps, and a footer
++    /// with you, Settings, Lock and Power.
++    fn start_menu(&self) -> Element<'_, Message> {
++        let Spacing { space_xs, space_s, space_m, .. } = theme::active().cosmic().spacing;
++
++        let search = widget::container(
++            cosmic::widget::search_input("Search apps", &self.query)
++                .id(SEARCH_ID.clone())
++                .on_input(Message::Query)
++                .on_submit(|_| Message::LaunchFirst)
++                .width(Length::Fill),
++        );
++
++        let seg = |label: &'static str, tab: Tab| {
++            button::custom(text::body(label).font(cosmic::font::semibold()))
++                .padding([6, 16])
++                .class(segment(self.tab == tab))
++                .on_press(Message::SetTab(tab))
++        };
++        let tabs = row![
++            widget::container(row![seg("Pinned", Tab::Pinned), seg("All apps", Tab::All)].spacing(2))
++                .padding(3)
++                .class(pill()),
++            space::horizontal().width(Length::Fill),
++            text::caption(format!("{} apps", self.apps.len())),
++        ]
++        .align_y(Alignment::Center);
++
++        let searching = !self.query.trim().is_empty();
++        let body: Element<'_, Message> = if searching || self.tab == Tab::All {
++            let list = self.app_list(!searching);
++            if searching {
++                list
++            } else {
++                row![list, self.letters()].spacing(space_xs).into()
++            }
++        } else {
++            self.pinned_view()
++        };
++        let body = cosmic::widget::mouse_area(widget::container(body).height(Length::Fill))
++            .on_enter(Message::ClosePowerSubmenu);
++
++        let avatar: Element<'_, Message> = match start::avatar() {
++            Some(face) => widget::image(face)
++                .width(Length::Fixed(34.0))
++                .height(Length::Fixed(34.0))
++                .content_fit(iced::ContentFit::Cover)
++                .border_radius(17.0)
++                .into(),
++            None => widget::container(text::body(
++                start::user_name().chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default(),
++            ).font(cosmic::font::bold()))
++            .center_x(Length::Fixed(34.0))
++            .center_y(Length::Fixed(34.0))
++            .class(avatar_circle())
++            .into(),
++        };
++        let footer_button = |icon_name: &'static str, tip: &'static str, msg: Message| {
++            cosmic::widget::tooltip(
++                button::icon(icon::from_name(icon_name).symbolic(true)).on_press(msg),
++                text::caption(tip),
++                cosmic::widget::tooltip::Position::Top,
++            )
++        };
++        let tracked = |id: u32, b: Element<'static, Message>| -> Element<'static, Message> {
++            match self.rectangle_tracker.as_ref() {
++                Some(tracker) => tracker.container(id, b).into(),
++                None => b,
++            }
++        };
++        let footer = row![
++            avatar,
++            text::body(start::user_name()).font(cosmic::font::semibold()),
++            space::horizontal().width(Length::Fill),
++            footer_button("preferences-system-symbolic", "Settings", Message::OpenSettings),
++            tracked(1, footer_button("system-lock-screen-symbolic", "Lock or log out", Message::OpenSubmenu(SubMenu::Lock)).into()),
++            tracked(0, footer_button("system-shutdown-symbolic", "Power", Message::OpenSubmenu(SubMenu::Power)).into()),
++        ]
++        .spacing(space_s)
++        .align_y(Alignment::Center);
++
++        let content = column![search, tabs, body, divider::horizontal::light(), footer]
++            .spacing(space_s)
++            .padding([space_m, space_m, space_s, space_m])
++            .width(Length::Fixed(START_WIDTH))
++            .height(Length::Fixed(START_HEIGHT));
++        self.core
++            .applet
++            .popup_container(content)
++            .limits(iced::Limits::NONE.min_width(1.0).min_height(1.0).max_width(START_WIDTH))
++            .into()
++    }
++
++    /// Pinned apps in a grid of six, then the most used apps.
++    fn pinned_view(&self) -> Element<'_, Message> {
++        let Spacing { space_xxs, space_s, .. } = theme::active().cosmic().spacing;
++        let mut grid = column![].spacing(space_xxs);
++        for chunk in self.pinned.chunks(GRID_COLUMNS) {
++            let mut r = row![].spacing(space_xxs);
++            for &i in chunk {
++                let app = &self.apps[i];
++                let tile = button::custom(
++                    column![
++                        icon(cosmic::desktop::IconSourceExt::as_cosmic_icon(&app.icon)).size(40),
++                        text::caption(app.name.as_str()).ellipsize(cosmic::iced::advanced::text::Ellipsize::End(
++                            cosmic::iced::advanced::text::EllipsizeHeightLimit::Lines(1),
++                        )),
++                    ]
++                    .spacing(8)
++                    .align_x(Alignment::Center),
++                )
++                .padding([12, 4, 10, 4])
++                .width(Length::Fill)
++                .class(ghost())
++                .on_press(Message::Launch(i));
++                r = r.push(cosmic::widget::mouse_area(tile).on_right_press(Message::TogglePin(i)));
++            }
++            for _ in chunk.len()..GRID_COLUMNS {
++                r = r.push(Space::new().width(Length::Fill));
++            }
++            grid = grid.push(r);
++        }
++        let pinned: Element<'_, Message> = if self.pinned.is_empty() {
++            text::body("Right-click an app in All apps to pin it here").into()
++        } else {
++            grid.into()
++        };
++
++        let mut most = column![].spacing(space_xxs);
++        for pair in self.most_used.chunks(2) {
++            let mut r = row![].spacing(space_xxs);
++            for &i in pair {
++                let app = &self.apps[i];
++                r = r.push(
++                    button::custom(
++                        row![
++                            icon(cosmic::desktop::IconSourceExt::as_cosmic_icon(&app.icon)).size(32),
++                            column![
++                                text::body(app.name.as_str()).font(cosmic::font::semibold()),
++                                text::caption(start::category(app)),
++                            ]
++                            .spacing(2),
++                        ]
++                        .spacing(space_s)
++                        .align_y(Alignment::Center),
++                    )
++                    .padding([8, 10])
++                    .width(Length::Fill)
++                    .class(ghost())
++                    .on_press(Message::Launch(i)),
++                );
++            }
++            if pair.len() < 2 {
++                r = r.push(Space::new().width(Length::Fill));
++            }
++            most = most.push(r);
++        }
++        let mut col = column![pinned].spacing(space_s);
++        if !self.most_used.is_empty() {
++            col = col.push(text::heading("Most used")).push(most);
++        }
++        cosmic::widget::scrollable(col).height(Length::Fill).into()
++    }
++
++    /// Every app (or the search results), A–Z with a heading per letter.
++    fn app_list(&self, headings: bool) -> Element<'_, Message> {
++        let Spacing { space_xxs, space_s, .. } = theme::active().cosmic().spacing;
++        let mut list = column![].spacing(2);
++        let mut letter = None;
++        let found = self.filtered();
++        if found.is_empty() {
++            list = list.push(text::body("No apps found"));
++        }
++        for i in found {
++            let app = &self.apps[i];
++            let first = app.name.chars().next().map(|c| c.to_ascii_uppercase());
++            if headings && first != letter {
++                letter = first;
++                let label = match first {
++                    Some(c) if c.is_alphabetic() => c.to_string(),
++                    _ => "#".to_string(),
++                };
++                list = list.push(
++                    widget::container(text::caption(label).font(cosmic::font::mono()).class(theme::Text::Accent))
++                        .padding([space_xxs, 10]),
++                );
++            }
++            let pin: Element<'_, Message> = if self.pinned_ids.contains(&app.id) {
++                text_icon("pin-symbolic", 14).into()
++            } else {
++                Space::new().into()
++            };
++            let item = button::custom(
++                row![
++                    icon(cosmic::desktop::IconSourceExt::as_cosmic_icon(&app.icon)).size(28),
++                    text::body(app.name.as_str()).width(Length::Fill),
++                    text::caption(start::category(app)),
++                    pin,
++                ]
++                .spacing(space_s)
++                .align_y(Alignment::Center),
++            )
++            .padding([8, 10])
++            .width(Length::Fill)
++            .class(ghost())
++            .on_press(Message::Launch(i));
++            list = list.push(cosmic::widget::mouse_area(item).on_right_press(Message::TogglePin(i)));
++        }
++        column![
++            cosmic::widget::scrollable(list).height(Length::Fill),
++            text::caption("Right-click an app to pin it to Start"),
++        ]
++        .spacing(space_xxs)
++        .width(Length::Fill)
++        .into()
++    }
++
++    /// A–Z strip: click a letter to show only its apps, again to show all.
++    fn letters(&self) -> Element<'_, Message> {
++        let mut col = column![].spacing(0).align_x(Alignment::Center);
++        for c in 'A'..='Z' {
++            let has = self.apps.iter().any(|a| a.name.to_uppercase().starts_with(c));
++            let picked = self.letter == Some(c);
++            let label = text::caption(c.to_string()).font(cosmic::font::mono());
++            let label = if picked {
++                label.class(theme::Text::Accent)
++            } else if has {
++                label
++            } else {
++                label.class(theme::Text::Custom(faded))
++            };
++            let mut b = button::custom(label).padding([1, 4]).class(ghost());
++            if has {
++                b = b.on_press(Message::Letter(if picked { None } else { Some(c) }));
++            }
++            col = col.push(b);
++        }
++        col.into()
++    }
++
 +    fn close_power_submenu(&mut self) -> app::Task<Message> {
 +        match self.power_submenu.take() {
 +            Some(id) => destroy_popup(id),
@@ -2199,25 +2201,105 @@ index c75d3e0..c2739e9 100644
  fn power_buttons(name: &str, on_press: Message) -> button::Button<'_, Message> {
      button::custom(
          widget::container(text_icon(name, 40))
+@@ -381,3 +820,83 @@ async fn log_out() -> zbus::Result<()> {
+     }
+     Ok(())
+ }
++
++// ### Start menu look
++
++fn on_color(theme: &cosmic::Theme, a: f32) -> iced::Color {
++    let c: iced::Color = theme.cosmic().background(false).on.into();
++    iced::Color { a, ..c }
++}
++
++/// Letters without apps on the A–Z strip.
++fn faded(theme: &cosmic::Theme) -> iced::widget::text::Style {
++    iced::widget::text::Style { color: Some(on_color(theme, 0.3)), ..Default::default() }
++}
++
++/// Transparent until hovered, then a soft highlight (tiles and rows).
++fn ghost() -> theme::Button {
++    fn style(theme: &cosmic::Theme, hover: f32) -> button::Style {
++        let mut s = button::Style::new();
++        if hover > 0.0 {
++            s.background = Some(on_color(theme, hover).into());
++        }
++        s.border_radius = 12.0.into();
++        s.text_color = Some(on_color(theme, 1.0));
++        s.icon_color = s.text_color;
++        s
++    }
++    theme::Button::Custom {
++        active: Box::new(|_, t| style(t, 0.0)),
++        disabled: Box::new(|t| style(t, 0.0)),
++        hovered: Box::new(|_, t| style(t, 0.07)),
++        pressed: Box::new(|_, t| style(t, 0.11)),
++    }
++}
++
++/// One half of the Pinned / All apps switch.
++fn segment(active: bool) -> theme::Button {
++    let style = move |theme: &cosmic::Theme, hover: bool| {
++        let mut s = button::Style::new();
++        let fill = if active { 0.13 } else if hover { 0.06 } else { 0.0 };
++        if fill > 0.0 {
++            s.background = Some(on_color(theme, fill).into());
++        }
++        s.border_radius = 15.0.into();
++        s.text_color = Some(on_color(theme, if active { 1.0 } else { 0.7 }));
++        s
++    };
++    theme::Button::Custom {
++        active: Box::new(move |_, t| style(t, false)),
++        disabled: Box::new(move |t| style(t, false)),
++        hovered: Box::new(move |_, t| style(t, true)),
++        pressed: Box::new(move |_, t| style(t, true)),
++    }
++}
++
++/// The track behind the Pinned / All apps switch.
++fn pill() -> theme::Container<'static> {
++    theme::Container::custom(|theme| widget::container::Style {
++        background: Some(on_color(theme, 0.05).into()),
++        border: iced::Border { radius: 18.0.into(), width: 1.0, color: on_color(theme, 0.07) },
++        ..Default::default()
++    })
++}
++
++/// The soft square behind the Start button's logo; brighter while Start is open.
++fn start_button(open: bool) -> theme::Container<'static> {
++    theme::Container::custom(move |theme| widget::container::Style {
++        background: Some(on_color(theme, if open { 0.14 } else { 0.07 }).into()),
++        border: iced::Border { radius: 10.0.into(), width: 1.0, color: on_color(theme, 0.08) },
++        ..Default::default()
++    })
++}
++
++/// Your initial in an accent circle, when there is no ~/.face picture.
++fn avatar_circle() -> theme::Container<'static> {
++    theme::Container::custom(|theme| widget::container::Style {
++        text_color: Some(theme.cosmic().accent_color().into()),
++        background: Some(on_color(theme, 0.1).into()),
++        border: iced::Border { radius: 17.0.into(), ..Default::default() },
++        ..Default::default()
++    })
++}
 diff --git a/cosmic-applet-power/src/start.rs b/cosmic-applet-power/src/start.rs
 new file mode 100644
-index 0000000..589e8d9
+index 0000000..df244e4
 --- /dev/null
 +++ b/cosmic-applet-power/src/start.rs
-@@ -0,0 +1,206 @@
+@@ -0,0 +1,214 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
-+//! Tiles for the Windows 10 style Start menu.
-+//!
-+//! Pinned tiles come first (right-click a tile or a search result to pin or
-+//! unpin); the remaining slots show the most used apps. COSMIC keeps no app
-+//! usage statistics, so launches from the taskbar, the search popup and these
-+//! tiles are counted in a small shared file.
++//! Apps for the Start menu: pinned apps (right-click an app to pin or unpin
++//! it), the most used ones, and every app with a short category label.
++//! COSMIC keeps no app usage statistics, so launches from the taskbar, the
++//! search popup and Start are counted in a small shared file.
 +
 +use cosmic::desktop::{DesktopEntryData, fde::get_languages_from_env};
 +use std::{collections::HashMap, fs, path::PathBuf};
-+
-+pub const MAX_TILES: usize = 9;
 +
 +fn state_dir() -> Option<PathBuf> {
 +    std::env::var_os("XDG_STATE_HOME")
@@ -2284,42 +2366,7 @@ index 0000000..589e8d9
 +    let _ = fs::write(path, pinned.iter().map(|id| format!("{id}\n")).collect::<String>());
 +}
 +
-+/// Which tiles Start shows, picked from the dropdown above the grid.
-+#[derive(Debug, Clone, Copy, PartialEq)]
-+pub enum TileView {
-+    Pinned,
-+    MostUsed,
-+}
-+
-+fn view_path() -> Option<PathBuf> {
-+    Some(state_dir()?.join("windows-like-ui/start-view"))
-+}
-+
-+/// Last chosen view; the first time, Pinned if anything is pinned.
-+pub fn read_view() -> TileView {
-+    match view_path().and_then(|p| fs::read_to_string(p).ok()).as_deref().map(str::trim) {
-+        Some("pinned") => TileView::Pinned,
-+        Some("most-used") => TileView::MostUsed,
-+        _ if !read_pinned().is_empty() => TileView::Pinned,
-+        _ => TileView::MostUsed,
-+    }
-+}
-+
-+pub fn write_view(view: TileView) {
-+    let Some(path) = view_path() else {
-+        return;
-+    };
-+    if let Some(dir) = path.parent() {
-+        let _ = fs::create_dir_all(dir);
-+    }
-+    let name = match view {
-+        TileView::Pinned => "pinned",
-+        TileView::MostUsed => "most-used",
-+    };
-+    let _ = fs::write(path, name);
-+}
-+
-+/// Pinned taskbar apps, used to fill the tiles until there is usage data.
++/// Pinned taskbar apps: what Start shows as pinned until you pin something.
 +fn taskbar_favorites() -> Vec<String> {
 +    let base = std::env::var_os("XDG_CONFIG_HOME")
 +        .map(PathBuf::from)
@@ -2336,43 +2383,55 @@ index 0000000..589e8d9
 +        .collect()
 +}
 +
-+/// Start tiles with a "pinned" flag. Pinned view: the pinned apps, in pin
-+/// order. Most used view: the most launched apps, topped up with pinned
-+/// taskbar apps, up to `MAX_TILES`.
-+pub fn tiles(view: TileView) -> Vec<(DesktopEntryData, bool)> {
-+    let apps = all_apps();
-+    let find = |id: &str| apps.iter().find(|a| a.id == id || a.id == format!("{id}.desktop"));
++fn find(apps: &[DesktopEntryData], id: &str) -> Option<usize> {
++    apps.iter().position(|a| a.id == id || a.id == format!("{id}.desktop"))
++}
 +
++/// Positions in `apps` of the pinned apps, in pin order. Nothing pinned yet:
++/// the apps pinned to the taskbar.
++pub fn pinned(apps: &[DesktopEntryData]) -> Vec<usize> {
++    let mut ids = read_pinned();
++    if ids.is_empty() {
++        ids = taskbar_favorites();
++    }
++    let mut out: Vec<usize> = Vec::new();
++    for i in ids.iter().filter_map(|id| find(apps, id)) {
++        if !out.contains(&i) {
++            out.push(i);
++        }
++    }
++    out
++}
++
++/// Positions in `apps` of the `n` most launched apps.
++pub fn most_used(apps: &[DesktopEntryData], n: usize) -> Vec<usize> {
 +    let mut usage: Vec<(String, u32)> = read_usage().into_iter().collect();
 +    usage.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
++    usage.iter().filter_map(|(id, _)| find(apps, id)).take(n).collect()
++}
 +
-+    let pinned = read_pinned();
-+    let mut tiles: Vec<(DesktopEntryData, bool)> = Vec::new();
-+    if view == TileView::Pinned {
-+        for id in &pinned {
-+            if let Some(app) = find(id)
-+                && !tiles.iter().any(|(t, _)| t.id == app.id)
-+            {
-+                tiles.push((app.clone(), true));
-+            }
-+        }
-+        return tiles;
++/// A short, readable category for an app.
++pub fn category(app: &DesktopEntryData) -> &'static str {
++    let has = |c: &str| app.categories.iter().any(|x| x == c);
++    if has("Game") {
++        "Games"
++    } else if has("Development") || has("IDE") {
++        "Development"
++    } else if has("WebBrowser") || has("Network") || has("Chat") {
++        "Internet"
++    } else if has("TerminalEmulator") {
++        "Terminal"
++    } else if has("AudioVideo") || has("Audio") || has("Video") {
++        "Music and video"
++    } else if has("Graphics") {
++        "Graphics"
++    } else if has("Office") {
++        "Office"
++    } else if has("Settings") || has("System") {
++        "System"
++    } else {
++        "Utilities"
 +    }
-+    for id in usage
-+        .into_iter()
-+        .map(|(id, _)| id)
-+        .chain(taskbar_favorites())
-+    {
-+        if tiles.len() >= MAX_TILES {
-+            break;
-+        }
-+        if let Some(app) = find(&id)
-+            && !tiles.iter().any(|(t, _)| t.id == app.id)
-+        {
-+            tiles.push((app.clone(), pinned.contains(&app.id)));
-+        }
-+    }
-+    tiles
 +}
 +
 +/// Every launchable app, sorted by name (Start's "All apps" list).
@@ -2410,6 +2469,41 @@ index 0000000..589e8d9
 +        terminal,
 +    )
 +    .await;
++}
++
++/// The Start button's icon: an icon name from your theme, or "grid" for the
++/// app-grid icon. Set in ~/.config/windows-like-ui/start-icon; the Pop!_OS
++/// logo by default.
++pub fn start_icon() -> String {
++    std::env::var_os("HOME")
++        .map(|h| PathBuf::from(h).join(".config/windows-like-ui/start-icon"))
++        .and_then(|p| fs::read_to_string(p).ok())
++        .map(|s| s.trim().to_owned())
++        .filter(|s| !s.is_empty())
++        .unwrap_or_else(|| "distributor-logo-pop-os".to_owned())
++}
++
++/// Your name for the Start menu footer: the full name from the user
++/// database, or the login name.
++pub fn user_name() -> String {
++    let login = std::env::var("USER").unwrap_or_default();
++    fs::read_to_string("/etc/passwd")
++        .ok()
++        .and_then(|passwd| {
++            passwd.lines().find_map(|l| {
++                let f: Vec<&str> = l.split(':').collect();
++                (f.first() == Some(&login.as_str()))
++                    .then(|| f.get(4).and_then(|g| g.split(',').next()).unwrap_or("").trim().to_owned())
++            })
++        })
++        .filter(|n| !n.is_empty())
++        .unwrap_or(login)
++}
++
++/// Your picture (~/.face), if you set one.
++pub fn avatar() -> Option<PathBuf> {
++    let face = PathBuf::from(std::env::var_os("HOME")?).join(".face");
++    face.is_file().then_some(face)
 +}
 diff --git a/cosmic-panel-button/Cargo.toml b/cosmic-panel-button/Cargo.toml
 index 9e8e266..b71d87d 100644
@@ -6115,10 +6209,10 @@ index 0000000..1ae3567
 +}
 diff --git a/wlui-nowplaying/src/main.rs b/wlui-nowplaying/src/main.rs
 new file mode 100644
-index 0000000..b75f2ca
+index 0000000..95e78e8
 --- /dev/null
 +++ b/wlui-nowplaying/src/main.rs
-@@ -0,0 +1,461 @@
+@@ -0,0 +1,591 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Now playing: a song chip on the taskbar that opens a glass music card with
@@ -6201,6 +6295,8 @@ index 0000000..b75f2ca
 +    Polled(Option<Track>),
 +    Art(String, Option<PathBuf>),
 +    Command(&'static str),
++    Shuffle,
++    Repeat,
 +    SeekDrag(u32),
 +    SeekRelease,
 +    SeekTo(u32),
@@ -6327,6 +6423,28 @@ index 0000000..b75f2ca
 +                    });
 +                }
 +            }
++            Message::Shuffle => {
++                if let Some(t) = &mut self.track {
++                    t.shuffle = !t.shuffle;
++                    return Task::perform(mpris::set_shuffle(t.bus.clone(), t.shuffle), |()| {
++                        cosmic::Action::App(Message::Noop)
++                    });
++                }
++            }
++            Message::Repeat => {
++                if let Some(t) = &mut self.track {
++                    // Off → whole list → this song → off, like most players.
++                    let next = match t.repeat.as_str() {
++                        "None" => "Playlist",
++                        "Playlist" => "Track",
++                        _ => "None",
++                    };
++                    t.repeat = next.to_owned();
++                    return Task::perform(mpris::set_repeat(t.bus.clone(), next), |()| {
++                        cosmic::Action::App(Message::Noop)
++                    });
++                }
++            }
 +            Message::SeekDrag(s) => self.dragging = Some(s),
 +            Message::SeekRelease => {
 +                if let Some(s) = self.dragging.take() {
@@ -6386,19 +6504,23 @@ index 0000000..b75f2ca
 +        let Some(t) = &self.track else {
 +            return autosize::autosize(widget::Space::new().width(1).height(1), AUTOSIZE_MAIN_ID.clone()).into();
 +        };
-+        let (pad, _) = self.core.applet.suggested_padding(true);
-+        let label = format!("{} · {}", short(&t.title, 26), short(&t.artist, 18));
++        // A pill with the cover, title over artist, and accent bars while it plays.
++        let text = widget::column::with_capacity(2)
++            .push(widget::text(short(&t.title, 24)).size(12).font(cosmic::font::semibold()))
++            .push(widget::text(short(&t.artist, 24)).size(11).class(theme::Text::Custom(muted)));
++        let mut pill = widget::row::with_capacity(3)
++            .push(self.cover(28.0, 7.0))
++            .push(text)
++            .spacing(10)
++            .align_y(Alignment::Center);
++        if t.playing {
++            pill = pill.push(bars());
++        }
 +        autosize::autosize(
-+            button::custom(
-+                widget::row::with_capacity(2)
-+                    .push(icon::from_name("audio-x-generic-symbolic").size(16).symbolic(true))
-+                    .push(self.core.applet.text(label))
-+                    .spacing(8)
-+                    .align_y(Alignment::Center),
-+            )
-+            .padding([0, pad])
-+            .on_press_down(Message::TogglePopup)
-+            .class(theme::Button::AppletIcon),
++            button::custom(widget::container(pill).padding([3, 12, 3, 3]).class(chip()))
++                .padding([2, 4])
++                .on_press_down(Message::TogglePopup)
++                .class(theme::Button::AppletIcon),
 +            AUTOSIZE_MAIN_ID.clone(),
 +        )
 +        .into()
@@ -6432,42 +6554,61 @@ index 0000000..b75f2ca
 +}
 +
 +impl NowPlaying {
++    /// The cover art at `size`, or a music note while there is none.
++    fn cover(&self, size: f32, radius: f32) -> Element<'_, Message> {
++        match &self.art {
++            Some(path) => widget::image(path.clone())
++                .width(Length::Fixed(size))
++                .height(Length::Fixed(size))
++                .content_fit(iced::ContentFit::Cover)
++                .border_radius(radius)
++                .into(),
++            None => widget::container(icon::from_name("audio-x-generic-symbolic").size((size / 2.5) as u16).symbolic(true))
++                .center_x(Length::Fixed(size))
++                .center_y(Length::Fixed(size))
++                .class(card())
++                .into(),
++        }
++    }
++
 +    fn player_card(&self) -> Element<'_, Message> {
 +        let spacing = theme::active().cosmic().spacing;
 +        let Some(t) = &self.track else {
 +            return widget::text::body("Nothing is playing").into();
 +        };
-+        let cover: Element<'_, Message> = match &self.art {
-+            Some(path) => icon(icon::from_path(path.clone())).size(88).into(),
-+            None => widget::container(icon::from_name("audio-x-generic-symbolic").size(36).symbolic(true))
-+                .center_x(Length::Fixed(88.0))
-+                .center_y(Length::Fixed(88.0))
-+                .class(card())
-+                .into(),
-+        };
-+        let active = |on: bool| if on { theme::Button::Suggested } else { theme::Button::Icon };
-+        let round = |svg: &'static [u8], on: bool, msg: Message, tip: &'static str| {
++        // Icon-only buttons: a round highlight on hover, accent while switched on.
++        let toggle = |svg: &'static [u8], on: bool, msg: Message, tip: &'static str| {
 +            widget::tooltip(
-+                button::icon(icon::from_svg_bytes(svg).symbolic(true))
-+                    .extra_small()
-+                    .class(active(on))
-+                    .on_press(msg),
++                button::icon(icon::from_svg_bytes(svg).symbolic(true)).selected(on).on_press(msg),
 +                widget::text::caption(tip),
 +                widget::tooltip::Position::Top,
 +            )
 +        };
-+        let header = widget::row::with_capacity(4)
-+            .push(cover)
++        let named = |name: &'static str, on: bool, msg: Message| {
++            button::icon(icon::from_name(name).symbolic(true)).selected(on).on_press(msg)
++        };
++
++        let header = widget::row::with_capacity(3)
++            .push(widget::text::body("Now playing").font(cosmic::font::semibold()))
++            .push(widget::container(widget::text::caption(t.player.clone())).padding([2, 8]).class(accent_chip()))
++            .spacing(spacing.space_xs)
++            .align_y(Alignment::Center);
++
++        let song = widget::row::with_capacity(3)
++            .push(self.cover(96.0, 12.0))
 +            .push(
 +                widget::column::with_capacity(3)
-+                    .push(widget::text::title4(t.title.clone()))
++                    .push(widget::text(t.title.clone()).size(19).font(cosmic::font::bold()))
 +                    .push(widget::text::body(t.artist.clone()))
-+                    .push(widget::text::caption(if t.album.is_empty() { t.player.clone() } else { format!("{} · {}", t.album, t.player) }))
-+                    .spacing(2)
++                    .push(widget::text::caption(t.album.clone()).class(theme::Text::Custom(muted)))
++                    .spacing(4)
 +                    .width(Length::Fill),
 +            )
-+            .push(round(MIC_SVG, self.lyrics != Lyrics::Hidden, Message::ToggleLyrics, "Lyrics"))
-+            .push(round(IDENTIFY_SVG, self.identify != Identify::Hidden, Message::ToggleIdentify, "What song is this?"))
++            .push(
++                widget::row::with_capacity(2)
++                    .push(toggle(MIC_SVG, self.lyrics != Lyrics::Hidden, Message::ToggleLyrics, "Lyrics"))
++                    .push(toggle(IDENTIFY_SVG, self.identify != Identify::Hidden, Message::ToggleIdentify, "What song is this?")),
++            )
 +            .spacing(spacing.space_s)
 +            .align_y(Alignment::Center);
 +
@@ -6486,21 +6627,28 @@ index 0000000..b75f2ca
 +            )
 +            .spacing(2);
 +
-+        let play = if t.playing { "media-playback-pause-symbolic" } else { "media-playback-start-symbolic" };
-+        let controls = widget::row::with_capacity(3)
-+            .push(button::icon(icon::from_name("media-skip-backward-symbolic")).on_press(Message::Command("Previous")))
-+            .push(
-+                button::icon(icon::from_name(play))
-+                    .large()
-+                    .class(theme::Button::Suggested)
-+                    .on_press(Message::Command("PlayPause")),
-+            )
-+            .push(button::icon(icon::from_name("media-skip-forward-symbolic")).on_press(Message::Command("Next")))
-+            .spacing(spacing.space_m)
++        let play_icon = if t.playing { "media-playback-pause-symbolic" } else { "media-playback-start-symbolic" };
++        let play = button::custom(
++            widget::container(icon::from_name(play_icon).size(22).symbolic(true))
++                .center_x(Length::Fixed(56.0))
++                .center_y(Length::Fixed(56.0)),
++        )
++        .padding(0)
++        .class(round_accent())
++        .on_press(Message::Command("PlayPause"));
++        let repeat_icon = if t.repeat == "Track" { "media-playlist-repeat-song-symbolic" } else { "media-playlist-repeat-symbolic" };
++        let controls = widget::row::with_capacity(5)
++            .push(named("media-playlist-shuffle-symbolic", t.shuffle, Message::Shuffle))
++            .push(named("media-skip-backward-symbolic", false, Message::Command("Previous")))
++            .push(play)
++            .push(named("media-skip-forward-symbolic", false, Message::Command("Next")))
++            .push(named(repeat_icon, t.repeat != "None", Message::Repeat))
++            .spacing(spacing.space_s)
 +            .align_y(Alignment::Center);
 +
-+        widget::column::with_capacity(3)
++        widget::column::with_capacity(4)
 +            .push(header)
++            .push(song)
 +            .push(seek)
 +            .push(widget::container(controls).center_x(Length::Fill))
 +            .spacing(spacing.space_s)
@@ -6580,12 +6728,88 @@ index 0000000..b75f2ca
 +    let cut: String = s.chars().take(max - 1).collect();
 +    format!("{}…", cut.trim_end())
 +}
++
++/// Secondary text: the normal text colour, a little faded.
++fn muted(theme: &cosmic::Theme) -> iced::widget::text::Style {
++    let mut c: iced::Color = theme.cosmic().background(false).on.into();
++    c.a = 0.7;
++    iced::widget::text::Style { color: Some(c), ..Default::default() }
++}
++
++/// The song pill on the taskbar: a faint fill and hairline border.
++fn chip() -> theme::Container<'static> {
++    theme::Container::custom(|theme| {
++        let on: iced::Color = theme.cosmic().background(false).on.into();
++        widget::container::Style {
++            background: Some(iced::Color { a: 0.06, ..on }.into()),
++            border: iced::Border { radius: 10.0.into(), width: 1.0, color: iced::Color { a: 0.09, ..on } },
++            ..Default::default()
++        }
++    })
++}
++
++/// Small label tinted with the accent colour (the player's name).
++fn accent_chip() -> theme::Container<'static> {
++    theme::Container::custom(|theme| {
++        let accent: iced::Color = theme.cosmic().accent_color().into();
++        widget::container::Style {
++            text_color: Some(accent),
++            background: Some(iced::Color { a: 0.14, ..accent }.into()),
++            border: iced::Border { radius: 6.0.into(), ..Default::default() },
++            ..Default::default()
++        }
++    })
++}
++
++/// Four short accent bars, the "playing" sign on the chip.
++fn bars<'a>() -> Element<'a, Message> {
++    let bar = |h: f32| {
++        widget::container(widget::Space::new().width(Length::Fixed(3.0)).height(Length::Fixed(h))).class(
++            theme::Container::custom(|theme| widget::container::Style {
++                background: Some(iced::Color::from(theme.cosmic().accent_color()).into()),
++                border: iced::Border { radius: 1.0.into(), ..Default::default() },
++                ..Default::default()
++            }),
++        )
++    };
++    widget::row::with_capacity(4)
++        .push(bar(8.0))
++        .push(bar(14.0))
++        .push(bar(5.0))
++        .push(bar(11.0))
++        .spacing(2)
++        .align_y(Alignment::End)
++        .into()
++}
++
++/// A round accent button (play / pause).
++fn round_accent() -> theme::Button {
++    fn style(theme: &cosmic::Theme, hover: bool) -> button::Style {
++        let c = theme.cosmic();
++        let mut bg: iced::Color = c.accent_color().into();
++        if hover {
++            bg = iced::Color { a: 0.85, ..bg };
++        }
++        let mut s = button::Style::new();
++        s.background = Some(bg.into());
++        s.border_radius = 28.0.into();
++        s.icon_color = Some(c.on_accent_color().into());
++        s.text_color = s.icon_color;
++        s
++    }
++    theme::Button::Custom {
++        active: Box::new(|_, t| style(t, false)),
++        disabled: Box::new(|t| style(t, false)),
++        hovered: Box::new(|_, t| style(t, true)),
++        pressed: Box::new(|_, t| style(t, true)),
++    }
++}
 diff --git a/wlui-nowplaying/src/mpris.rs b/wlui-nowplaying/src/mpris.rs
 new file mode 100644
-index 0000000..a8aafab
+index 0000000..426ceb8
 --- /dev/null
 +++ b/wlui-nowplaying/src/mpris.rs
-@@ -0,0 +1,141 @@
+@@ -0,0 +1,160 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! What's playing, read from MPRIS over the session bus. Spotify, browsers and
@@ -6625,6 +6849,9 @@ index 0000000..a8aafab
 +    pub art_url: String,
 +    pub track_id: String,
 +    pub playing: bool,
++    pub shuffle: bool,
++    /// "None", "Track" or "Playlist".
++    pub repeat: String,
 +}
 +
 +impl Track {
@@ -6679,6 +6906,8 @@ index 0000000..a8aafab
 +        art_url: meta.get("mpris:artUrl").map(text).unwrap_or_default(),
 +        track_id: meta.get("mpris:trackid").map(text).unwrap_or_default(),
 +        playing: status == "Playing",
++        shuffle: matches!(all.get("Shuffle").map(|v| &**v), Some(Value::Bool(true))),
++        repeat: all.get("LoopStatus").map(text).unwrap_or_else(|| "None".to_owned()),
 +    })
 +}
 +
@@ -6726,4 +6955,18 @@ index 0000000..a8aafab
 +pub async fn seek(bus: String, track_id: String, seconds: u32) {
 +    let (Some(p), Ok(id)) = (player(&bus).await, ObjectPath::try_from(track_id.as_str())) else { return };
 +    let _: zbus::Result<()> = p.call("SetPosition", &(id, i64::from(seconds) * 1_000_000)).await;
++}
++
++/// Turn shuffle on or off.
++pub async fn set_shuffle(bus: String, on: bool) {
++    if let Some(p) = player(&bus).await {
++        let _: zbus::Result<()> = p.set_property("Shuffle", on).await.map_err(Into::into);
++    }
++}
++
++/// Repeat: "None", "Track" or "Playlist".
++pub async fn set_repeat(bus: String, mode: &'static str) {
++    if let Some(p) = player(&bus).await {
++        let _: zbus::Result<()> = p.set_property("LoopStatus", mode).await.map_err(Into::into);
++    }
 +}

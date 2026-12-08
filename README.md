@@ -13,7 +13,7 @@ All applets come in one Flatpak.
 - **Search sums and commands**: type `12 * 8 + 4` and Enter copies the answer; type `> flatpak update` to run it in a terminal
 
 - **One bottom taskbar** that hides until you hover the screen edge (right-click an app icon to switch auto-hide off), so windows use the whole screen
-- **Start menu** (Pop!_OS logo) in Windows 10 style: app tiles you can pin, a Most used view, an All apps list, and buttons for Task view, Settings, Lock/Log out and Power
+- **Start menu** in Windows 11 style: type to search your apps, your pinned apps in a grid with your most used apps below, an All apps list from A to Z (click a letter to jump), and you, Settings, Lock/Log out and Power at the bottom. The Start button shows the Pop!_OS logo; `echo grid > ~/.config/windows-like-ui/start-icon` switches it to an app-grid icon (or put any icon name from your theme there)
 - **Search panel** on `Super+R`: a compact, high-contrast panel centered above the taskbar, with app results and your recent apps. Show a search box on the taskbar too, or leave it out (`--search box|shortcut`)
 - **Taskbar** that shows window previews on hover, or the app name when it has no windows
 - **Keyboard layout** shown in two lines, like `EN` / `US`
@@ -41,8 +41,6 @@ All applets come in one Flatpak.
 ### Start menu
 <img width="387" height="445" alt="image" src="https://github.com/user-attachments/assets/0da5ec37-ef43-4f67-b963-5f7e61bd936e" />
 
-> Note: You can swap between pinned and most used apps on the top.
-
 <hr>
 
 ### All apps
@@ -57,8 +55,8 @@ All applets come in one Flatpak.
 
 ## Using it
 
-- **Pin tiles:** right-click an app in Start (Most used tiles or All apps) or in the searchbar to pin or unpin it.
-- **Switch tile view:** use the dropdown above the tiles to pick Pinned or Most used.
+- **Pin apps:** right-click an app in Start (Pinned or All apps) or in the searchbar to pin or unpin it. Until you pin something, Start shows the apps pinned to your taskbar.
+- **Find an app:** open Start and start typing; Enter opens the first match.
 - **Search:** press `Super+R` and type. Results are grouped into Apps, Settings and Folders; Enter opens the selected one (a settings page opens in COSMIC Settings, a folder in your file manager). Use the arrow keys to move, Esc or a click outside to close.
 - **Clipboard history:** press `Super+V`, then click an item (or use the arrow keys and Enter) to paste it into the window you were in. Pin items to keep them after logging out; Delete removes the selected item. Copies that password managers mark as secret are never recorded, and the rest is kept in memory only.
 
