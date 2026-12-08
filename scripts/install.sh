@@ -176,6 +176,19 @@ add_shortcut '(modifiers: [Super, Shift], key: "l"): System(LogOut),'
 sed -i '/modifiers: \[Ctrl, Super\], key: "f"): Spawn("gdbus emit/d' "$sc/custom"
 add_shortcut "(modifiers: [Super], key: \"r\"): Spawn(\"gdbus emit --session \
 --object-path /$(echo "$APP.Search" | tr . /) --signal $APP.Search.Open\"),"
+# Super+. emoji and Super+/ shortcuts open the same search panel in those modes.
+for mode in "period:Emoji" "slash:Shortcuts"; do
+    add_shortcut "(modifiers: [Super], key: \"${mode%%:*}\"): Spawn(\"gdbus emit --session \
+--object-path /$(echo "$APP.Search" | tr . /) --signal $APP.Search.${mode#*:}\"),"
+done
+# Drop-down terminal on Super+`: kitty's quick-access terminal (kitty 0.42 or newer).
+kitty_version=$(kitty --version 2>/dev/null | awk '{print $2}')
+case "$kitty_version" in
+    0.4[2-9]*|0.[5-9][0-9]*|[1-9]*)
+        add_shortcut '(modifiers: [Super], key: "grave"): Spawn("kitten quick-access-terminal"),' ;;
+    '') ;;
+    *) echo "Note: the drop-down terminal (Super+\`) needs kitty 0.42 or newer; you have $kitty_version." ;;
+esac
 # Real monitor brightness over DDC/CI (used by these keys and the bar's slider).
 install -D -m 755 "$HERE/scripts/wlui-brightness" "$HOME/.local/share/windows-like-ui/brightness"
 add_shortcut '(modifiers: [Super], key: "Page_Up"): Spawn("sh -c '"'"'exec sh ~/.local/share/windows-like-ui/brightness up'"'"'"),'

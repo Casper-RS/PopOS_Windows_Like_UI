@@ -2831,11 +2831,1448 @@ index 0000000..f0880ca
 +        assert_eq!(format(1.0 / 3.0), "0.3333333333");
 +    }
 +}
+diff --git a/cosmic-panel-button/src/emoji_data.rs b/cosmic-panel-button/src/emoji_data.rs
+new file mode 100644
+index 0000000..1b806d8
+--- /dev/null
++++ b/cosmic-panel-button/src/emoji_data.rs
+@@ -0,0 +1,1431 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! Emoji and their Unicode names, smileys first. Generated from Python's
++//! unicodedata (Unicode 15.1.0); single code points only.
++
++pub const EMOJI: &[(&str, &str)] = &[
++    ("😀", "grinning face"),
++    ("😁", "grinning face with smiling eyes"),
++    ("😂", "face with tears of joy"),
++    ("😃", "smiling face with open mouth"),
++    ("😄", "smiling face with open mouth and smiling eyes"),
++    ("😅", "smiling face with open mouth and cold sweat"),
++    ("😆", "smiling face with open mouth and tightly-closed eyes"),
++    ("😇", "smiling face with halo"),
++    ("😈", "smiling face with horns"),
++    ("😉", "winking face"),
++    ("😊", "smiling face with smiling eyes"),
++    ("😋", "face savouring delicious food"),
++    ("😌", "relieved face"),
++    ("😍", "smiling face with heart-shaped eyes"),
++    ("😎", "smiling face with sunglasses"),
++    ("😏", "smirking face"),
++    ("😐", "neutral face"),
++    ("😑", "expressionless face"),
++    ("😒", "unamused face"),
++    ("😓", "face with cold sweat"),
++    ("😔", "pensive face"),
++    ("😕", "confused face"),
++    ("😖", "confounded face"),
++    ("😗", "kissing face"),
++    ("😘", "face throwing a kiss"),
++    ("😙", "kissing face with smiling eyes"),
++    ("😚", "kissing face with closed eyes"),
++    ("😛", "face with stuck-out tongue"),
++    ("😜", "face with stuck-out tongue and winking eye"),
++    ("😝", "face with stuck-out tongue and tightly-closed eyes"),
++    ("😞", "disappointed face"),
++    ("😟", "worried face"),
++    ("😠", "angry face"),
++    ("😡", "pouting face"),
++    ("😢", "crying face"),
++    ("😣", "persevering face"),
++    ("😤", "face with look of triumph"),
++    ("😥", "disappointed but relieved face"),
++    ("😦", "frowning face with open mouth"),
++    ("😧", "anguished face"),
++    ("😨", "fearful face"),
++    ("😩", "weary face"),
++    ("😪", "sleepy face"),
++    ("😫", "tired face"),
++    ("😬", "grimacing face"),
++    ("😭", "loudly crying face"),
++    ("😮", "face with open mouth"),
++    ("😯", "hushed face"),
++    ("😰", "face with open mouth and cold sweat"),
++    ("😱", "face screaming in fear"),
++    ("😲", "astonished face"),
++    ("😳", "flushed face"),
++    ("😴", "sleeping face"),
++    ("😵", "dizzy face"),
++    ("😶", "face without mouth"),
++    ("😷", "face with medical mask"),
++    ("😸", "grinning cat face with smiling eyes"),
++    ("😹", "cat face with tears of joy"),
++    ("😺", "smiling cat face with open mouth"),
++    ("😻", "smiling cat face with heart-shaped eyes"),
++    ("😼", "cat face with wry smile"),
++    ("😽", "kissing cat face with closed eyes"),
++    ("😾", "pouting cat face"),
++    ("😿", "crying cat face"),
++    ("🙀", "weary cat face"),
++    ("🙁", "slightly frowning face"),
++    ("🙂", "slightly smiling face"),
++    ("🙃", "upside-down face"),
++    ("🙄", "face with rolling eyes"),
++    ("🙅", "face with no good gesture"),
++    ("🙆", "face with ok gesture"),
++    ("🙇", "person bowing deeply"),
++    ("🙈", "see-no-evil monkey"),
++    ("🙉", "hear-no-evil monkey"),
++    ("🙊", "speak-no-evil monkey"),
++    ("🙋", "happy person raising one hand"),
++    ("🙌", "person raising both hands in celebration"),
++    ("🙍", "person frowning"),
++    ("🙎", "person with pouting face"),
++    ("🙏", "person with folded hands"),
++    ("🤐", "zipper-mouth face"),
++    ("🤑", "money-mouth face"),
++    ("🤒", "face with thermometer"),
++    ("🤓", "nerd face"),
++    ("🤔", "thinking face"),
++    ("🤕", "face with head-bandage"),
++    ("🤖", "robot face"),
++    ("🤗", "hugging face"),
++    ("🤘", "sign of the horns"),
++    ("🤙", "call me hand"),
++    ("🤚", "raised back of hand"),
++    ("🤛", "left-facing fist"),
++    ("🤜", "right-facing fist"),
++    ("🤝", "handshake"),
++    ("🤞", "hand with index and middle fingers crossed"),
++    ("🤟", "i love you hand sign"),
++    ("🤠", "face with cowboy hat"),
++    ("🤡", "clown face"),
++    ("🤢", "nauseated face"),
++    ("🤣", "rolling on the floor laughing"),
++    ("🤤", "drooling face"),
++    ("🤥", "lying face"),
++    ("🤦", "face palm"),
++    ("🤧", "sneezing face"),
++    ("🤨", "face with one eyebrow raised"),
++    ("🤩", "grinning face with star eyes"),
++    ("🤪", "grinning face with one large and one small eye"),
++    ("🤫", "face with finger covering closed lips"),
++    ("🤬", "serious face with symbols covering mouth"),
++    ("🤭", "smiling face with smiling eyes and hand covering mouth"),
++    ("🤮", "face with open mouth vomiting"),
++    ("🤯", "shocked face with exploding head"),
++    ("🤰", "pregnant woman"),
++    ("🤱", "breast-feeding"),
++    ("🤲", "palms up together"),
++    ("🤳", "selfie"),
++    ("🤴", "prince"),
++    ("🤵", "man in tuxedo"),
++    ("🤶", "mother christmas"),
++    ("🤷", "shrug"),
++    ("🤸", "person doing cartwheel"),
++    ("🤹", "juggling"),
++    ("🤺", "fencer"),
++    ("🤻", "modern pentathlon"),
++    ("🤼", "wrestlers"),
++    ("🤽", "water polo"),
++    ("🤾", "handball"),
++    ("🤿", "diving mask"),
++    ("🥀", "wilted flower"),
++    ("🥁", "drum with drumsticks"),
++    ("🥂", "clinking glasses"),
++    ("🥃", "tumbler glass"),
++    ("🥄", "spoon"),
++    ("🥅", "goal net"),
++    ("🥆", "rifle"),
++    ("🥇", "first place medal"),
++    ("🥈", "second place medal"),
++    ("🥉", "third place medal"),
++    ("🥊", "boxing glove"),
++    ("🥋", "martial arts uniform"),
++    ("🥌", "curling stone"),
++    ("🥍", "lacrosse stick and ball"),
++    ("🥎", "softball"),
++    ("🥏", "flying disc"),
++    ("🥐", "croissant"),
++    ("🥑", "avocado"),
++    ("🥒", "cucumber"),
++    ("🥓", "bacon"),
++    ("🥔", "potato"),
++    ("🥕", "carrot"),
++    ("🥖", "baguette bread"),
++    ("🥗", "green salad"),
++    ("🥘", "shallow pan of food"),
++    ("🥙", "stuffed flatbread"),
++    ("🥚", "egg"),
++    ("🥛", "glass of milk"),
++    ("🥜", "peanuts"),
++    ("🥝", "kiwifruit"),
++    ("🥞", "pancakes"),
++    ("🥟", "dumpling"),
++    ("🥠", "fortune cookie"),
++    ("🥡", "takeout box"),
++    ("🥢", "chopsticks"),
++    ("🥣", "bowl with spoon"),
++    ("🥤", "cup with straw"),
++    ("🥥", "coconut"),
++    ("🥦", "broccoli"),
++    ("🥧", "pie"),
++    ("🥨", "pretzel"),
++    ("🥩", "cut of meat"),
++    ("🥪", "sandwich"),
++    ("🥫", "canned food"),
++    ("🥬", "leafy green"),
++    ("🥭", "mango"),
++    ("🥮", "moon cake"),
++    ("🥯", "bagel"),
++    ("🥰", "smiling face with smiling eyes and three hearts"),
++    ("🥱", "yawning face"),
++    ("🥲", "smiling face with tear"),
++    ("🥳", "face with party horn and party hat"),
++    ("🥴", "face with uneven eyes and wavy mouth"),
++    ("🥵", "overheated face"),
++    ("🥶", "freezing face"),
++    ("🥷", "ninja"),
++    ("🥸", "disguised face"),
++    ("🥹", "face holding back tears"),
++    ("🥺", "face with pleading eyes"),
++    ("🥻", "sari"),
++    ("🥼", "lab coat"),
++    ("🥽", "goggles"),
++    ("🥾", "hiking boot"),
++    ("🥿", "flat shoe"),
++    ("🦀", "crab"),
++    ("🦁", "lion face"),
++    ("🦂", "scorpion"),
++    ("🦃", "turkey"),
++    ("🦄", "unicorn face"),
++    ("🦅", "eagle"),
++    ("🦆", "duck"),
++    ("🦇", "bat"),
++    ("🦈", "shark"),
++    ("🦉", "owl"),
++    ("🦊", "fox face"),
++    ("🦋", "butterfly"),
++    ("🦌", "deer"),
++    ("🦍", "gorilla"),
++    ("🦎", "lizard"),
++    ("🦏", "rhinoceros"),
++    ("🦐", "shrimp"),
++    ("🦑", "squid"),
++    ("🦒", "giraffe face"),
++    ("🦓", "zebra face"),
++    ("🦔", "hedgehog"),
++    ("🦕", "sauropod"),
++    ("🦖", "t-rex"),
++    ("🦗", "cricket"),
++    ("🦘", "kangaroo"),
++    ("🦙", "llama"),
++    ("🦚", "peacock"),
++    ("🦛", "hippopotamus"),
++    ("🦜", "parrot"),
++    ("🦝", "raccoon"),
++    ("🦞", "lobster"),
++    ("🦟", "mosquito"),
++    ("🦠", "microbe"),
++    ("🦡", "badger"),
++    ("🦢", "swan"),
++    ("🦣", "mammoth"),
++    ("🦤", "dodo"),
++    ("🦥", "sloth"),
++    ("🦦", "otter"),
++    ("🦧", "orangutan"),
++    ("🦨", "skunk"),
++    ("🦩", "flamingo"),
++    ("🦪", "oyster"),
++    ("🦫", "beaver"),
++    ("🦬", "bison"),
++    ("🦭", "seal"),
++    ("🦮", "guide dog"),
++    ("🦯", "probing cane"),
++    ("🦰", "emoji component red hair"),
++    ("🦱", "emoji component curly hair"),
++    ("🦲", "emoji component bald"),
++    ("🦳", "emoji component white hair"),
++    ("🦴", "bone"),
++    ("🦵", "leg"),
++    ("🦶", "foot"),
++    ("🦷", "tooth"),
++    ("🦸", "superhero"),
++    ("🦹", "supervillain"),
++    ("🦺", "safety vest"),
++    ("🦻", "ear with hearing aid"),
++    ("🦼", "motorized wheelchair"),
++    ("🦽", "manual wheelchair"),
++    ("🦾", "mechanical arm"),
++    ("🦿", "mechanical leg"),
++    ("🧀", "cheese wedge"),
++    ("🧁", "cupcake"),
++    ("🧂", "salt shaker"),
++    ("🧃", "beverage box"),
++    ("🧄", "garlic"),
++    ("🧅", "onion"),
++    ("🧆", "falafel"),
++    ("🧇", "waffle"),
++    ("🧈", "butter"),
++    ("🧉", "mate drink"),
++    ("🧊", "ice cube"),
++    ("🧋", "bubble tea"),
++    ("🧌", "troll"),
++    ("🧍", "standing person"),
++    ("🧎", "kneeling person"),
++    ("🧏", "deaf person"),
++    ("🧐", "face with monocle"),
++    ("🧑", "adult"),
++    ("🧒", "child"),
++    ("🧓", "older adult"),
++    ("🧔", "bearded person"),
++    ("🧕", "person with headscarf"),
++    ("🧖", "person in steamy room"),
++    ("🧗", "person climbing"),
++    ("🧘", "person in lotus position"),
++    ("🧙", "mage"),
++    ("🧚", "fairy"),
++    ("🧛", "vampire"),
++    ("🧜", "merperson"),
++    ("🧝", "elf"),
++    ("🧞", "genie"),
++    ("🧟", "zombie"),
++    ("🧠", "brain"),
++    ("🧡", "orange heart"),
++    ("🧢", "billed cap"),
++    ("🧣", "scarf"),
++    ("🧤", "gloves"),
++    ("🧥", "coat"),
++    ("🧦", "socks"),
++    ("🧧", "red gift envelope"),
++    ("🧨", "firecracker"),
++    ("🧩", "jigsaw puzzle piece"),
++    ("🧪", "test tube"),
++    ("🧫", "petri dish"),
++    ("🧬", "dna double helix"),
++    ("🧭", "compass"),
++    ("🧮", "abacus"),
++    ("🧯", "fire extinguisher"),
++    ("🧰", "toolbox"),
++    ("🧱", "brick"),
++    ("🧲", "magnet"),
++    ("🧳", "luggage"),
++    ("🧴", "lotion bottle"),
++    ("🧵", "spool of thread"),
++    ("🧶", "ball of yarn"),
++    ("🧷", "safety pin"),
++    ("🧸", "teddy bear"),
++    ("🧹", "broom"),
++    ("🧺", "basket"),
++    ("🧻", "roll of paper"),
++    ("🧼", "bar of soap"),
++    ("🧽", "sponge"),
++    ("🧾", "receipt"),
++    ("🧿", "nazar amulet"),
++    ("🌀", "cyclone"),
++    ("🌁", "foggy"),
++    ("🌂", "closed umbrella"),
++    ("🌃", "night with stars"),
++    ("🌄", "sunrise over mountains"),
++    ("🌅", "sunrise"),
++    ("🌆", "cityscape at dusk"),
++    ("🌇", "sunset over buildings"),
++    ("🌈", "rainbow"),
++    ("🌉", "bridge at night"),
++    ("🌊", "water wave"),
++    ("🌋", "volcano"),
++    ("🌌", "milky way"),
++    ("🌍", "earth globe europe-africa"),
++    ("🌎", "earth globe americas"),
++    ("🌏", "earth globe asia-australia"),
++    ("🌐", "globe with meridians"),
++    ("🌑", "new moon symbol"),
++    ("🌒", "waxing crescent moon symbol"),
++    ("🌓", "first quarter moon symbol"),
++    ("🌔", "waxing gibbous moon symbol"),
++    ("🌕", "full moon symbol"),
++    ("🌖", "waning gibbous moon symbol"),
++    ("🌗", "last quarter moon symbol"),
++    ("🌘", "waning crescent moon symbol"),
++    ("🌙", "crescent moon"),
++    ("🌚", "new moon with face"),
++    ("🌛", "first quarter moon with face"),
++    ("🌜", "last quarter moon with face"),
++    ("🌝", "full moon with face"),
++    ("🌞", "sun with face"),
++    ("🌟", "glowing star"),
++    ("🌠", "shooting star"),
++    ("🌡", "thermometer"),
++    ("🌢", "black droplet"),
++    ("🌣", "white sun"),
++    ("🌤", "white sun with small cloud"),
++    ("🌥", "white sun behind cloud"),
++    ("🌦", "white sun behind cloud with rain"),
++    ("🌧", "cloud with rain"),
++    ("🌨", "cloud with snow"),
++    ("🌩", "cloud with lightning"),
++    ("🌪", "cloud with tornado"),
++    ("🌫", "fog"),
++    ("🌬", "wind blowing face"),
++    ("🌭", "hot dog"),
++    ("🌮", "taco"),
++    ("🌯", "burrito"),
++    ("🌰", "chestnut"),
++    ("🌱", "seedling"),
++    ("🌲", "evergreen tree"),
++    ("🌳", "deciduous tree"),
++    ("🌴", "palm tree"),
++    ("🌵", "cactus"),
++    ("🌶", "hot pepper"),
++    ("🌷", "tulip"),
++    ("🌸", "cherry blossom"),
++    ("🌹", "rose"),
++    ("🌺", "hibiscus"),
++    ("🌻", "sunflower"),
++    ("🌼", "blossom"),
++    ("🌽", "ear of maize"),
++    ("🌾", "ear of rice"),
++    ("🌿", "herb"),
++    ("🍀", "four leaf clover"),
++    ("🍁", "maple leaf"),
++    ("🍂", "fallen leaf"),
++    ("🍃", "leaf fluttering in wind"),
++    ("🍄", "mushroom"),
++    ("🍅", "tomato"),
++    ("🍆", "aubergine"),
++    ("🍇", "grapes"),
++    ("🍈", "melon"),
++    ("🍉", "watermelon"),
++    ("🍊", "tangerine"),
++    ("🍋", "lemon"),
++    ("🍌", "banana"),
++    ("🍍", "pineapple"),
++    ("🍎", "red apple"),
++    ("🍏", "green apple"),
++    ("🍐", "pear"),
++    ("🍑", "peach"),
++    ("🍒", "cherries"),
++    ("🍓", "strawberry"),
++    ("🍔", "hamburger"),
++    ("🍕", "slice of pizza"),
++    ("🍖", "meat on bone"),
++    ("🍗", "poultry leg"),
++    ("🍘", "rice cracker"),
++    ("🍙", "rice ball"),
++    ("🍚", "cooked rice"),
++    ("🍛", "curry and rice"),
++    ("🍜", "steaming bowl"),
++    ("🍝", "spaghetti"),
++    ("🍞", "bread"),
++    ("🍟", "french fries"),
++    ("🍠", "roasted sweet potato"),
++    ("🍡", "dango"),
++    ("🍢", "oden"),
++    ("🍣", "sushi"),
++    ("🍤", "fried shrimp"),
++    ("🍥", "fish cake with swirl design"),
++    ("🍦", "soft ice cream"),
++    ("🍧", "shaved ice"),
++    ("🍨", "ice cream"),
++    ("🍩", "doughnut"),
++    ("🍪", "cookie"),
++    ("🍫", "chocolate bar"),
++    ("🍬", "candy"),
++    ("🍭", "lollipop"),
++    ("🍮", "custard"),
++    ("🍯", "honey pot"),
++    ("🍰", "shortcake"),
++    ("🍱", "bento box"),
++    ("🍲", "pot of food"),
++    ("🍳", "cooking"),
++    ("🍴", "fork and knife"),
++    ("🍵", "teacup without handle"),
++    ("🍶", "sake bottle and cup"),
++    ("🍷", "wine glass"),
++    ("🍸", "cocktail glass"),
++    ("🍹", "tropical drink"),
++    ("🍺", "beer mug"),
++    ("🍻", "clinking beer mugs"),
++    ("🍼", "baby bottle"),
++    ("🍽", "fork and knife with plate"),
++    ("🍾", "bottle with popping cork"),
++    ("🍿", "popcorn"),
++    ("🎀", "ribbon"),
++    ("🎁", "wrapped present"),
++    ("🎂", "birthday cake"),
++    ("🎃", "jack-o-lantern"),
++    ("🎄", "christmas tree"),
++    ("🎅", "father christmas"),
++    ("🎆", "fireworks"),
++    ("🎇", "firework sparkler"),
++    ("🎈", "balloon"),
++    ("🎉", "party popper"),
++    ("🎊", "confetti ball"),
++    ("🎋", "tanabata tree"),
++    ("🎌", "crossed flags"),
++    ("🎍", "pine decoration"),
++    ("🎎", "japanese dolls"),
++    ("🎏", "carp streamer"),
++    ("🎐", "wind chime"),
++    ("🎑", "moon viewing ceremony"),
++    ("🎒", "school satchel"),
++    ("🎓", "graduation cap"),
++    ("🎔", "heart with tip on the left"),
++    ("🎕", "bouquet of flowers"),
++    ("🎖", "military medal"),
++    ("🎗", "reminder ribbon"),
++    ("🎘", "musical keyboard with jacks"),
++    ("🎙", "studio microphone"),
++    ("🎚", "level slider"),
++    ("🎛", "control knobs"),
++    ("🎜", "beamed ascending musical notes"),
++    ("🎝", "beamed descending musical notes"),
++    ("🎞", "film frames"),
++    ("🎟", "admission tickets"),
++    ("🎠", "carousel horse"),
++    ("🎡", "ferris wheel"),
++    ("🎢", "roller coaster"),
++    ("🎣", "fishing pole and fish"),
++    ("🎤", "microphone"),
++    ("🎥", "movie camera"),
++    ("🎦", "cinema"),
++    ("🎧", "headphone"),
++    ("🎨", "artist palette"),
++    ("🎩", "top hat"),
++    ("🎪", "circus tent"),
++    ("🎫", "ticket"),
++    ("🎬", "clapper board"),
++    ("🎭", "performing arts"),
++    ("🎮", "video game"),
++    ("🎯", "direct hit"),
++    ("🎰", "slot machine"),
++    ("🎱", "billiards"),
++    ("🎲", "game die"),
++    ("🎳", "bowling"),
++    ("🎴", "flower playing cards"),
++    ("🎵", "musical note"),
++    ("🎶", "multiple musical notes"),
++    ("🎷", "saxophone"),
++    ("🎸", "guitar"),
++    ("🎹", "musical keyboard"),
++    ("🎺", "trumpet"),
++    ("🎻", "violin"),
++    ("🎼", "musical score"),
++    ("🎽", "running shirt with sash"),
++    ("🎾", "tennis racquet and ball"),
++    ("🎿", "ski and ski boot"),
++    ("🏀", "basketball and hoop"),
++    ("🏁", "chequered flag"),
++    ("🏂", "snowboarder"),
++    ("🏃", "runner"),
++    ("🏄", "surfer"),
++    ("🏅", "sports medal"),
++    ("🏆", "trophy"),
++    ("🏇", "horse racing"),
++    ("🏈", "american football"),
++    ("🏉", "rugby football"),
++    ("🏊", "swimmer"),
++    ("🏋", "weight lifter"),
++    ("🏌", "golfer"),
++    ("🏍", "racing motorcycle"),
++    ("🏎", "racing car"),
++    ("🏏", "cricket bat and ball"),
++    ("🏐", "volleyball"),
++    ("🏑", "field hockey stick and ball"),
++    ("🏒", "ice hockey stick and puck"),
++    ("🏓", "table tennis paddle and ball"),
++    ("🏔", "snow capped mountain"),
++    ("🏕", "camping"),
++    ("🏖", "beach with umbrella"),
++    ("🏗", "building construction"),
++    ("🏘", "house buildings"),
++    ("🏙", "cityscape"),
++    ("🏚", "derelict house building"),
++    ("🏛", "classical building"),
++    ("🏜", "desert"),
++    ("🏝", "desert island"),
++    ("🏞", "national park"),
++    ("🏟", "stadium"),
++    ("🏠", "house building"),
++    ("🏡", "house with garden"),
++    ("🏢", "office building"),
++    ("🏣", "japanese post office"),
++    ("🏤", "european post office"),
++    ("🏥", "hospital"),
++    ("🏦", "bank"),
++    ("🏧", "automated teller machine"),
++    ("🏨", "hotel"),
++    ("🏩", "love hotel"),
++    ("🏪", "convenience store"),
++    ("🏫", "school"),
++    ("🏬", "department store"),
++    ("🏭", "factory"),
++    ("🏮", "izakaya lantern"),
++    ("🏯", "japanese castle"),
++    ("🏰", "european castle"),
++    ("🏱", "white pennant"),
++    ("🏲", "black pennant"),
++    ("🏳", "waving white flag"),
++    ("🏴", "waving black flag"),
++    ("🏵", "rosette"),
++    ("🏶", "black rosette"),
++    ("🏷", "label"),
++    ("🏸", "badminton racquet and shuttlecock"),
++    ("🏹", "bow and arrow"),
++    ("🏺", "amphora"),
++    ("🐀", "rat"),
++    ("🐁", "mouse"),
++    ("🐂", "ox"),
++    ("🐃", "water buffalo"),
++    ("🐄", "cow"),
++    ("🐅", "tiger"),
++    ("🐆", "leopard"),
++    ("🐇", "rabbit"),
++    ("🐈", "cat"),
++    ("🐉", "dragon"),
++    ("🐊", "crocodile"),
++    ("🐋", "whale"),
++    ("🐌", "snail"),
++    ("🐍", "snake"),
++    ("🐎", "horse"),
++    ("🐏", "ram"),
++    ("🐐", "goat"),
++    ("🐑", "sheep"),
++    ("🐒", "monkey"),
++    ("🐓", "rooster"),
++    ("🐔", "chicken"),
++    ("🐕", "dog"),
++    ("🐖", "pig"),
++    ("🐗", "boar"),
++    ("🐘", "elephant"),
++    ("🐙", "octopus"),
++    ("🐚", "spiral shell"),
++    ("🐛", "bug"),
++    ("🐜", "ant"),
++    ("🐝", "honeybee"),
++    ("🐞", "lady beetle"),
++    ("🐟", "fish"),
++    ("🐠", "tropical fish"),
++    ("🐡", "blowfish"),
++    ("🐢", "turtle"),
++    ("🐣", "hatching chick"),
++    ("🐤", "baby chick"),
++    ("🐥", "front-facing baby chick"),
++    ("🐦", "bird"),
++    ("🐧", "penguin"),
++    ("🐨", "koala"),
++    ("🐩", "poodle"),
++    ("🐪", "dromedary camel"),
++    ("🐫", "bactrian camel"),
++    ("🐬", "dolphin"),
++    ("🐭", "mouse face"),
++    ("🐮", "cow face"),
++    ("🐯", "tiger face"),
++    ("🐰", "rabbit face"),
++    ("🐱", "cat face"),
++    ("🐲", "dragon face"),
++    ("🐳", "spouting whale"),
++    ("🐴", "horse face"),
++    ("🐵", "monkey face"),
++    ("🐶", "dog face"),
++    ("🐷", "pig face"),
++    ("🐸", "frog face"),
++    ("🐹", "hamster face"),
++    ("🐺", "wolf face"),
++    ("🐻", "bear face"),
++    ("🐼", "panda face"),
++    ("🐽", "pig nose"),
++    ("🐾", "paw prints"),
++    ("🐿", "chipmunk"),
++    ("👀", "eyes"),
++    ("👁", "eye"),
++    ("👂", "ear"),
++    ("👃", "nose"),
++    ("👄", "mouth"),
++    ("👅", "tongue"),
++    ("👆", "white up pointing backhand index"),
++    ("👇", "white down pointing backhand index"),
++    ("👈", "white left pointing backhand index"),
++    ("👉", "white right pointing backhand index"),
++    ("👊", "fisted hand sign"),
++    ("👋", "waving hand sign"),
++    ("👌", "ok hand sign"),
++    ("👍", "thumbs up sign"),
++    ("👎", "thumbs down sign"),
++    ("👏", "clapping hands sign"),
++    ("👐", "open hands sign"),
++    ("👑", "crown"),
++    ("👒", "womans hat"),
++    ("👓", "eyeglasses"),
++    ("👔", "necktie"),
++    ("👕", "t-shirt"),
++    ("👖", "jeans"),
++    ("👗", "dress"),
++    ("👘", "kimono"),
++    ("👙", "bikini"),
++    ("👚", "womans clothes"),
++    ("👛", "purse"),
++    ("👜", "handbag"),
++    ("👝", "pouch"),
++    ("👞", "mans shoe"),
++    ("👟", "athletic shoe"),
++    ("👠", "high-heeled shoe"),
++    ("👡", "womans sandal"),
++    ("👢", "womans boots"),
++    ("👣", "footprints"),
++    ("👤", "bust in silhouette"),
++    ("👥", "busts in silhouette"),
++    ("👦", "boy"),
++    ("👧", "girl"),
++    ("👨", "man"),
++    ("👩", "woman"),
++    ("👪", "family"),
++    ("👫", "man and woman holding hands"),
++    ("👬", "two men holding hands"),
++    ("👭", "two women holding hands"),
++    ("👮", "police officer"),
++    ("👯", "woman with bunny ears"),
++    ("👰", "bride with veil"),
++    ("👱", "person with blond hair"),
++    ("👲", "man with gua pi mao"),
++    ("👳", "man with turban"),
++    ("👴", "older man"),
++    ("👵", "older woman"),
++    ("👶", "baby"),
++    ("👷", "construction worker"),
++    ("👸", "princess"),
++    ("👹", "japanese ogre"),
++    ("👺", "japanese goblin"),
++    ("👻", "ghost"),
++    ("👼", "baby angel"),
++    ("👽", "extraterrestrial alien"),
++    ("👾", "alien monster"),
++    ("👿", "imp"),
++    ("💀", "skull"),
++    ("💁", "information desk person"),
++    ("💂", "guardsman"),
++    ("💃", "dancer"),
++    ("💄", "lipstick"),
++    ("💅", "nail polish"),
++    ("💆", "face massage"),
++    ("💇", "haircut"),
++    ("💈", "barber pole"),
++    ("💉", "syringe"),
++    ("💊", "pill"),
++    ("💋", "kiss mark"),
++    ("💌", "love letter"),
++    ("💍", "ring"),
++    ("💎", "gem stone"),
++    ("💏", "kiss"),
++    ("💐", "bouquet"),
++    ("💑", "couple with heart"),
++    ("💒", "wedding"),
++    ("💓", "beating heart"),
++    ("💔", "broken heart"),
++    ("💕", "two hearts"),
++    ("💖", "sparkling heart"),
++    ("💗", "growing heart"),
++    ("💘", "heart with arrow"),
++    ("💙", "blue heart"),
++    ("💚", "green heart"),
++    ("💛", "yellow heart"),
++    ("💜", "purple heart"),
++    ("💝", "heart with ribbon"),
++    ("💞", "revolving hearts"),
++    ("💟", "heart decoration"),
++    ("💠", "diamond shape with a dot inside"),
++    ("💡", "electric light bulb"),
++    ("💢", "anger symbol"),
++    ("💣", "bomb"),
++    ("💤", "sleeping symbol"),
++    ("💥", "collision symbol"),
++    ("💦", "splashing sweat symbol"),
++    ("💧", "droplet"),
++    ("💨", "dash symbol"),
++    ("💩", "pile of poo"),
++    ("💪", "flexed biceps"),
++    ("💫", "dizzy symbol"),
++    ("💬", "speech balloon"),
++    ("💭", "thought balloon"),
++    ("💮", "white flower"),
++    ("💯", "hundred points symbol"),
++    ("💰", "money bag"),
++    ("💱", "currency exchange"),
++    ("💲", "heavy dollar sign"),
++    ("💳", "credit card"),
++    ("💴", "banknote with yen sign"),
++    ("💵", "banknote with dollar sign"),
++    ("💶", "banknote with euro sign"),
++    ("💷", "banknote with pound sign"),
++    ("💸", "money with wings"),
++    ("💹", "chart with upwards trend and yen sign"),
++    ("💺", "seat"),
++    ("💻", "personal computer"),
++    ("💼", "briefcase"),
++    ("💽", "minidisc"),
++    ("💾", "floppy disk"),
++    ("💿", "optical disc"),
++    ("📀", "dvd"),
++    ("📁", "file folder"),
++    ("📂", "open file folder"),
++    ("📃", "page with curl"),
++    ("📄", "page facing up"),
++    ("📅", "calendar"),
++    ("📆", "tear-off calendar"),
++    ("📇", "card index"),
++    ("📈", "chart with upwards trend"),
++    ("📉", "chart with downwards trend"),
++    ("📊", "bar chart"),
++    ("📋", "clipboard"),
++    ("📌", "pushpin"),
++    ("📍", "round pushpin"),
++    ("📎", "paperclip"),
++    ("📏", "straight ruler"),
++    ("📐", "triangular ruler"),
++    ("📑", "bookmark tabs"),
++    ("📒", "ledger"),
++    ("📓", "notebook"),
++    ("📔", "notebook with decorative cover"),
++    ("📕", "closed book"),
++    ("📖", "open book"),
++    ("📗", "green book"),
++    ("📘", "blue book"),
++    ("📙", "orange book"),
++    ("📚", "books"),
++    ("📛", "name badge"),
++    ("📜", "scroll"),
++    ("📝", "memo"),
++    ("📞", "telephone receiver"),
++    ("📟", "pager"),
++    ("📠", "fax machine"),
++    ("📡", "satellite antenna"),
++    ("📢", "public address loudspeaker"),
++    ("📣", "cheering megaphone"),
++    ("📤", "outbox tray"),
++    ("📥", "inbox tray"),
++    ("📦", "package"),
++    ("📧", "e-mail symbol"),
++    ("📨", "incoming envelope"),
++    ("📩", "envelope with downwards arrow above"),
++    ("📪", "closed mailbox with lowered flag"),
++    ("📫", "closed mailbox with raised flag"),
++    ("📬", "open mailbox with raised flag"),
++    ("📭", "open mailbox with lowered flag"),
++    ("📮", "postbox"),
++    ("📯", "postal horn"),
++    ("📰", "newspaper"),
++    ("📱", "mobile phone"),
++    ("📲", "mobile phone with rightwards arrow at left"),
++    ("📳", "vibration mode"),
++    ("📴", "mobile phone off"),
++    ("📵", "no mobile phones"),
++    ("📶", "antenna with bars"),
++    ("📷", "camera"),
++    ("📸", "camera with flash"),
++    ("📹", "video camera"),
++    ("📺", "television"),
++    ("📻", "radio"),
++    ("📼", "videocassette"),
++    ("📽", "film projector"),
++    ("📾", "portable stereo"),
++    ("📿", "prayer beads"),
++    ("🔀", "twisted rightwards arrows"),
++    ("🔁", "clockwise rightwards and leftwards open circle arrows"),
++    ("🔂", "clockwise rightwards and leftwards open circle arrows with circled one overlay"),
++    ("🔃", "clockwise downwards and upwards open circle arrows"),
++    ("🔄", "anticlockwise downwards and upwards open circle arrows"),
++    ("🔅", "low brightness symbol"),
++    ("🔆", "high brightness symbol"),
++    ("🔇", "speaker with cancellation stroke"),
++    ("🔈", "speaker"),
++    ("🔉", "speaker with one sound wave"),
++    ("🔊", "speaker with three sound waves"),
++    ("🔋", "battery"),
++    ("🔌", "electric plug"),
++    ("🔍", "left-pointing magnifying glass"),
++    ("🔎", "right-pointing magnifying glass"),
++    ("🔏", "lock with ink pen"),
++    ("🔐", "closed lock with key"),
++    ("🔑", "key"),
++    ("🔒", "lock"),
++    ("🔓", "open lock"),
++    ("🔔", "bell"),
++    ("🔕", "bell with cancellation stroke"),
++    ("🔖", "bookmark"),
++    ("🔗", "link symbol"),
++    ("🔘", "radio button"),
++    ("🔙", "back with leftwards arrow above"),
++    ("🔚", "end with leftwards arrow above"),
++    ("🔛", "on with exclamation mark with left right arrow above"),
++    ("🔜", "soon with rightwards arrow above"),
++    ("🔝", "top with upwards arrow above"),
++    ("🔞", "no one under eighteen symbol"),
++    ("🔟", "keycap ten"),
++    ("🔠", "input symbol for latin capital letters"),
++    ("🔡", "input symbol for latin small letters"),
++    ("🔢", "input symbol for numbers"),
++    ("🔣", "input symbol for symbols"),
++    ("🔤", "input symbol for latin letters"),
++    ("🔥", "fire"),
++    ("🔦", "electric torch"),
++    ("🔧", "wrench"),
++    ("🔨", "hammer"),
++    ("🔩", "nut and bolt"),
++    ("🔪", "hocho"),
++    ("🔫", "pistol"),
++    ("🔬", "microscope"),
++    ("🔭", "telescope"),
++    ("🔮", "crystal ball"),
++    ("🔯", "six pointed star with middle dot"),
++    ("🔰", "japanese symbol for beginner"),
++    ("🔱", "trident emblem"),
++    ("🔲", "black square button"),
++    ("🔳", "white square button"),
++    ("🔴", "large red circle"),
++    ("🔵", "large blue circle"),
++    ("🔶", "large orange diamond"),
++    ("🔷", "large blue diamond"),
++    ("🔸", "small orange diamond"),
++    ("🔹", "small blue diamond"),
++    ("🔺", "up-pointing red triangle"),
++    ("🔻", "down-pointing red triangle"),
++    ("🔼", "up-pointing small red triangle"),
++    ("🔽", "down-pointing small red triangle"),
++    ("🔾", "lower right shadowed white circle"),
++    ("🔿", "upper right shadowed white circle"),
++    ("🕀", "circled cross pommee"),
++    ("🕁", "cross pommee with half-circle below"),
++    ("🕂", "cross pommee"),
++    ("🕃", "notched left semicircle with three dots"),
++    ("🕄", "notched right semicircle with three dots"),
++    ("🕅", "symbol for marks chapter"),
++    ("🕆", "white latin cross"),
++    ("🕇", "heavy latin cross"),
++    ("🕈", "celtic cross"),
++    ("🕉", "om symbol"),
++    ("🕊", "dove of peace"),
++    ("🕋", "kaaba"),
++    ("🕌", "mosque"),
++    ("🕍", "synagogue"),
++    ("🕎", "menorah with nine branches"),
++    ("🕏", "bowl of hygieia"),
++    ("🕐", "clock face one oclock"),
++    ("🕑", "clock face two oclock"),
++    ("🕒", "clock face three oclock"),
++    ("🕓", "clock face four oclock"),
++    ("🕔", "clock face five oclock"),
++    ("🕕", "clock face six oclock"),
++    ("🕖", "clock face seven oclock"),
++    ("🕗", "clock face eight oclock"),
++    ("🕘", "clock face nine oclock"),
++    ("🕙", "clock face ten oclock"),
++    ("🕚", "clock face eleven oclock"),
++    ("🕛", "clock face twelve oclock"),
++    ("🕜", "clock face one-thirty"),
++    ("🕝", "clock face two-thirty"),
++    ("🕞", "clock face three-thirty"),
++    ("🕟", "clock face four-thirty"),
++    ("🕠", "clock face five-thirty"),
++    ("🕡", "clock face six-thirty"),
++    ("🕢", "clock face seven-thirty"),
++    ("🕣", "clock face eight-thirty"),
++    ("🕤", "clock face nine-thirty"),
++    ("🕥", "clock face ten-thirty"),
++    ("🕦", "clock face eleven-thirty"),
++    ("🕧", "clock face twelve-thirty"),
++    ("🕨", "right speaker"),
++    ("🕩", "right speaker with one sound wave"),
++    ("🕪", "right speaker with three sound waves"),
++    ("🕫", "bullhorn"),
++    ("🕬", "bullhorn with sound waves"),
++    ("🕭", "ringing bell"),
++    ("🕮", "book"),
++    ("🕯", "candle"),
++    ("🕰", "mantelpiece clock"),
++    ("🕱", "black skull and crossbones"),
++    ("🕲", "no piracy"),
++    ("🕳", "hole"),
++    ("🕴", "man in business suit levitating"),
++    ("🕵", "sleuth or spy"),
++    ("🕶", "dark sunglasses"),
++    ("🕷", "spider"),
++    ("🕸", "spider web"),
++    ("🕹", "joystick"),
++    ("🕺", "man dancing"),
++    ("🕻", "left hand telephone receiver"),
++    ("🕼", "telephone receiver with page"),
++    ("🕽", "right hand telephone receiver"),
++    ("🕾", "white touchtone telephone"),
++    ("🕿", "black touchtone telephone"),
++    ("🖀", "telephone on top of modem"),
++    ("🖁", "clamshell mobile phone"),
++    ("🖂", "back of envelope"),
++    ("🖃", "stamped envelope"),
++    ("🖄", "envelope with lightning"),
++    ("🖅", "flying envelope"),
++    ("🖆", "pen over stamped envelope"),
++    ("🖇", "linked paperclips"),
++    ("🖈", "black pushpin"),
++    ("🖉", "lower left pencil"),
++    ("🖊", "lower left ballpoint pen"),
++    ("🖋", "lower left fountain pen"),
++    ("🖌", "lower left paintbrush"),
++    ("🖍", "lower left crayon"),
++    ("🖎", "left writing hand"),
++    ("🖏", "turned ok hand sign"),
++    ("🖐", "raised hand with fingers splayed"),
++    ("🖑", "reversed raised hand with fingers splayed"),
++    ("🖒", "reversed thumbs up sign"),
++    ("🖓", "reversed thumbs down sign"),
++    ("🖔", "reversed victory hand"),
++    ("🖕", "reversed hand with middle finger extended"),
++    ("🖖", "raised hand with part between middle and ring fingers"),
++    ("🖗", "white down pointing left hand index"),
++    ("🖘", "sideways white left pointing index"),
++    ("🖙", "sideways white right pointing index"),
++    ("🖚", "sideways black left pointing index"),
++    ("🖛", "sideways black right pointing index"),
++    ("🖜", "black left pointing backhand index"),
++    ("🖝", "black right pointing backhand index"),
++    ("🖞", "sideways white up pointing index"),
++    ("🖟", "sideways white down pointing index"),
++    ("🖠", "sideways black up pointing index"),
++    ("🖡", "sideways black down pointing index"),
++    ("🖢", "black up pointing backhand index"),
++    ("🖣", "black down pointing backhand index"),
++    ("🖤", "black heart"),
++    ("🖥", "desktop computer"),
++    ("🖦", "keyboard and mouse"),
++    ("🖧", "three networked computers"),
++    ("🖨", "printer"),
++    ("🖩", "pocket calculator"),
++    ("🖪", "black hard shell floppy disk"),
++    ("🖫", "white hard shell floppy disk"),
++    ("🖬", "soft shell floppy disk"),
++    ("🖭", "tape cartridge"),
++    ("🖮", "wired keyboard"),
++    ("🖯", "one button mouse"),
++    ("🖰", "two button mouse"),
++    ("🖱", "three button mouse"),
++    ("🖲", "trackball"),
++    ("🖳", "old personal computer"),
++    ("🖴", "hard disk"),
++    ("🖵", "screen"),
++    ("🖶", "printer icon"),
++    ("🖷", "fax icon"),
++    ("🖸", "optical disc icon"),
++    ("🖹", "document with text"),
++    ("🖺", "document with text and picture"),
++    ("🖻", "document with picture"),
++    ("🖼", "frame with picture"),
++    ("🖽", "frame with tiles"),
++    ("🖾", "frame with an x"),
++    ("🖿", "black folder"),
++    ("🗀", "folder"),
++    ("🗁", "open folder"),
++    ("🗂", "card index dividers"),
++    ("🗃", "card file box"),
++    ("🗄", "file cabinet"),
++    ("🗅", "empty note"),
++    ("🗆", "empty note page"),
++    ("🗇", "empty note pad"),
++    ("🗈", "note"),
++    ("🗉", "note page"),
++    ("🗊", "note pad"),
++    ("🗋", "empty document"),
++    ("🗌", "empty page"),
++    ("🗍", "empty pages"),
++    ("🗎", "document"),
++    ("🗏", "page"),
++    ("🗐", "pages"),
++    ("🗑", "wastebasket"),
++    ("🗒", "spiral note pad"),
++    ("🗓", "spiral calendar pad"),
++    ("🗔", "desktop window"),
++    ("🗕", "minimize"),
++    ("🗖", "maximize"),
++    ("🗗", "overlap"),
++    ("🗘", "clockwise right and left semicircle arrows"),
++    ("🗙", "cancellation x"),
++    ("🗚", "increase font size symbol"),
++    ("🗛", "decrease font size symbol"),
++    ("🗜", "compression"),
++    ("🗝", "old key"),
++    ("🗞", "rolled-up newspaper"),
++    ("🗟", "page with circled text"),
++    ("🗠", "stock chart"),
++    ("🗡", "dagger knife"),
++    ("🗢", "lips"),
++    ("🗣", "speaking head in silhouette"),
++    ("🗤", "three rays above"),
++    ("🗥", "three rays below"),
++    ("🗦", "three rays left"),
++    ("🗧", "three rays right"),
++    ("🗨", "left speech bubble"),
++    ("🗩", "right speech bubble"),
++    ("🗪", "two speech bubbles"),
++    ("🗫", "three speech bubbles"),
++    ("🗬", "left thought bubble"),
++    ("🗭", "right thought bubble"),
++    ("🗮", "left anger bubble"),
++    ("🗯", "right anger bubble"),
++    ("🗰", "mood bubble"),
++    ("🗱", "lightning mood bubble"),
++    ("🗲", "lightning mood"),
++    ("🗳", "ballot box with ballot"),
++    ("🗴", "ballot script x"),
++    ("🗵", "ballot box with script x"),
++    ("🗶", "ballot bold script x"),
++    ("🗷", "ballot box with bold script x"),
++    ("🗸", "light check mark"),
++    ("🗹", "ballot box with bold check"),
++    ("🗺", "world map"),
++    ("🗻", "mount fuji"),
++    ("🗼", "tokyo tower"),
++    ("🗽", "statue of liberty"),
++    ("🗾", "silhouette of japan"),
++    ("🗿", "moyai"),
++    ("🚀", "rocket"),
++    ("🚁", "helicopter"),
++    ("🚂", "steam locomotive"),
++    ("🚃", "railway car"),
++    ("🚄", "high-speed train"),
++    ("🚅", "high-speed train with bullet nose"),
++    ("🚆", "train"),
++    ("🚇", "metro"),
++    ("🚈", "light rail"),
++    ("🚉", "station"),
++    ("🚊", "tram"),
++    ("🚋", "tram car"),
++    ("🚌", "bus"),
++    ("🚍", "oncoming bus"),
++    ("🚎", "trolleybus"),
++    ("🚏", "bus stop"),
++    ("🚐", "minibus"),
++    ("🚑", "ambulance"),
++    ("🚒", "fire engine"),
++    ("🚓", "police car"),
++    ("🚔", "oncoming police car"),
++    ("🚕", "taxi"),
++    ("🚖", "oncoming taxi"),
++    ("🚗", "automobile"),
++    ("🚘", "oncoming automobile"),
++    ("🚙", "recreational vehicle"),
++    ("🚚", "delivery truck"),
++    ("🚛", "articulated lorry"),
++    ("🚜", "tractor"),
++    ("🚝", "monorail"),
++    ("🚞", "mountain railway"),
++    ("🚟", "suspension railway"),
++    ("🚠", "mountain cableway"),
++    ("🚡", "aerial tramway"),
++    ("🚢", "ship"),
++    ("🚣", "rowboat"),
++    ("🚤", "speedboat"),
++    ("🚥", "horizontal traffic light"),
++    ("🚦", "vertical traffic light"),
++    ("🚧", "construction sign"),
++    ("🚨", "police cars revolving light"),
++    ("🚩", "triangular flag on post"),
++    ("🚪", "door"),
++    ("🚫", "no entry sign"),
++    ("🚬", "smoking symbol"),
++    ("🚭", "no smoking symbol"),
++    ("🚮", "put litter in its place symbol"),
++    ("🚯", "do not litter symbol"),
++    ("🚰", "potable water symbol"),
++    ("🚱", "non-potable water symbol"),
++    ("🚲", "bicycle"),
++    ("🚳", "no bicycles"),
++    ("🚴", "bicyclist"),
++    ("🚵", "mountain bicyclist"),
++    ("🚶", "pedestrian"),
++    ("🚷", "no pedestrians"),
++    ("🚸", "children crossing"),
++    ("🚹", "mens symbol"),
++    ("🚺", "womens symbol"),
++    ("🚻", "restroom"),
++    ("🚼", "baby symbol"),
++    ("🚽", "toilet"),
++    ("🚾", "water closet"),
++    ("🚿", "shower"),
++    ("🛀", "bath"),
++    ("🛁", "bathtub"),
++    ("🛂", "passport control"),
++    ("🛃", "customs"),
++    ("🛄", "baggage claim"),
++    ("🛅", "left luggage"),
++    ("🛆", "triangle with rounded corners"),
++    ("🛇", "prohibited sign"),
++    ("🛈", "circled information source"),
++    ("🛉", "boys symbol"),
++    ("🛊", "girls symbol"),
++    ("🛋", "couch and lamp"),
++    ("🛌", "sleeping accommodation"),
++    ("🛍", "shopping bags"),
++    ("🛎", "bellhop bell"),
++    ("🛏", "bed"),
++    ("🛐", "place of worship"),
++    ("🛑", "octagonal sign"),
++    ("🛒", "shopping trolley"),
++    ("🛓", "stupa"),
++    ("🛔", "pagoda"),
++    ("🛕", "hindu temple"),
++    ("🛖", "hut"),
++    ("🛗", "elevator"),
++    ("🛜", "wireless"),
++    ("🛝", "playground slide"),
++    ("🛞", "wheel"),
++    ("🛟", "ring buoy"),
++    ("🛠", "hammer and wrench"),
++    ("🛡", "shield"),
++    ("🛢", "oil drum"),
++    ("🛣", "motorway"),
++    ("🛤", "railway track"),
++    ("🛥", "motor boat"),
++    ("🛦", "up-pointing military airplane"),
++    ("🛧", "up-pointing airplane"),
++    ("🛨", "up-pointing small airplane"),
++    ("🛩", "small airplane"),
++    ("🛪", "northeast-pointing airplane"),
++    ("🛫", "airplane departure"),
++    ("🛬", "airplane arriving"),
++    ("🛰", "satellite"),
++    ("🛱", "oncoming fire engine"),
++    ("🛲", "diesel locomotive"),
++    ("🛳", "passenger ship"),
++    ("🛴", "scooter"),
++    ("🛵", "motor scooter"),
++    ("🛶", "canoe"),
++    ("🛷", "sled"),
++    ("🛸", "flying saucer"),
++    ("🛹", "skateboard"),
++    ("🛺", "auto rickshaw"),
++    ("🛻", "pickup truck"),
++    ("🛼", "roller skate"),
++    ("🩰", "ballet shoes"),
++    ("🩱", "one-piece swimsuit"),
++    ("🩲", "briefs"),
++    ("🩳", "shorts"),
++    ("🩴", "thong sandal"),
++    ("🩵", "light blue heart"),
++    ("🩶", "grey heart"),
++    ("🩷", "pink heart"),
++    ("🩸", "drop of blood"),
++    ("🩹", "adhesive bandage"),
++    ("🩺", "stethoscope"),
++    ("🩻", "x-ray"),
++    ("🩼", "crutch"),
++    ("🪀", "yo-yo"),
++    ("🪁", "kite"),
++    ("🪂", "parachute"),
++    ("🪃", "boomerang"),
++    ("🪄", "magic wand"),
++    ("🪅", "pinata"),
++    ("🪆", "nesting dolls"),
++    ("🪇", "maracas"),
++    ("🪈", "flute"),
++    ("🪐", "ringed planet"),
++    ("🪑", "chair"),
++    ("🪒", "razor"),
++    ("🪓", "axe"),
++    ("🪔", "diya lamp"),
++    ("🪕", "banjo"),
++    ("🪖", "military helmet"),
++    ("🪗", "accordion"),
++    ("🪘", "long drum"),
++    ("🪙", "coin"),
++    ("🪚", "carpentry saw"),
++    ("🪛", "screwdriver"),
++    ("🪜", "ladder"),
++    ("🪝", "hook"),
++    ("🪞", "mirror"),
++    ("🪟", "window"),
++    ("🪠", "plunger"),
++    ("🪡", "sewing needle"),
++    ("🪢", "knot"),
++    ("🪣", "bucket"),
++    ("🪤", "mouse trap"),
++    ("🪥", "toothbrush"),
++    ("🪦", "headstone"),
++    ("🪧", "placard"),
++    ("🪨", "rock"),
++    ("🪩", "mirror ball"),
++    ("🪪", "identification card"),
++    ("🪫", "low battery"),
++    ("🪬", "hamsa"),
++    ("🪭", "folding hand fan"),
++    ("🪮", "hair pick"),
++    ("🪯", "khanda"),
++    ("🪰", "fly"),
++    ("🪱", "worm"),
++    ("🪲", "beetle"),
++    ("🪳", "cockroach"),
++    ("🪴", "potted plant"),
++    ("🪵", "wood"),
++    ("🪶", "feather"),
++    ("🪷", "lotus"),
++    ("🪸", "coral"),
++    ("🪹", "empty nest"),
++    ("🪺", "nest with eggs"),
++    ("🪻", "hyacinth"),
++    ("🪼", "jellyfish"),
++    ("🪽", "wing"),
++    ("🪿", "goose"),
++    ("🫀", "anatomical heart"),
++    ("🫁", "lungs"),
++    ("🫂", "people hugging"),
++    ("🫃", "pregnant man"),
++    ("🫄", "pregnant person"),
++    ("🫅", "person with crown"),
++    ("🫎", "moose"),
++    ("🫏", "donkey"),
++    ("🫐", "blueberries"),
++    ("🫑", "bell pepper"),
++    ("🫒", "olive"),
++    ("🫓", "flatbread"),
++    ("🫔", "tamale"),
++    ("🫕", "fondue"),
++    ("🫖", "teapot"),
++    ("🫗", "pouring liquid"),
++    ("🫘", "beans"),
++    ("🫙", "jar"),
++    ("🫚", "ginger root"),
++    ("🫛", "pea pod"),
++    ("🫠", "melting face"),
++    ("🫡", "saluting face"),
++    ("🫢", "face with open eyes and hand over mouth"),
++    ("🫣", "face with peeking eye"),
++    ("🫤", "face with diagonal mouth"),
++    ("🫥", "dotted line face"),
++    ("🫦", "biting lip"),
++    ("🫧", "bubbles"),
++    ("🫨", "shaking face"),
++    ("🫰", "hand with index finger and thumb crossed"),
++    ("🫱", "rightwards hand"),
++    ("🫲", "leftwards hand"),
++    ("🫳", "palm down hand"),
++    ("🫴", "palm up hand"),
++    ("🫵", "index pointing at the viewer"),
++    ("🫶", "heart hands"),
++    ("🫷", "leftwards pushing hand"),
++    ("🫸", "rightwards pushing hand"),
++    ("☀️", "black sun with rays"),
++    ("☁️", "cloud"),
++    ("☂️", "umbrella"),
++    ("☃️", "snowman"),
++    ("☄️", "comet"),
++    ("☎️", "black telephone"),
++    ("☑️", "ballot box with check"),
++    ("☔️", "umbrella with rain drops"),
++    ("☕️", "hot beverage"),
++    ("☘️", "shamrock"),
++    ("☝️", "white up pointing index"),
++    ("☠️", "skull and crossbones"),
++    ("☢️", "radioactive sign"),
++    ("☣️", "biohazard sign"),
++    ("☦️", "orthodox cross"),
++    ("☪️", "star and crescent"),
++    ("☮️", "peace symbol"),
++    ("☯️", "yin yang"),
++    ("☸️", "wheel of dharma"),
++    ("☹️", "white frowning face"),
++    ("☺️", "white smiling face"),
++    ("♀️", "female sign"),
++    ("♂️", "male sign"),
++    ("♈️", "aries"),
++    ("♉️", "taurus"),
++    ("♊️", "gemini"),
++    ("♋️", "cancer"),
++    ("♌️", "leo"),
++    ("♍️", "virgo"),
++    ("♎️", "libra"),
++    ("♏️", "scorpius"),
++    ("♐️", "sagittarius"),
++    ("♑️", "capricorn"),
++    ("♒️", "aquarius"),
++    ("♓️", "pisces"),
++    ("♟️", "black chess pawn"),
++    ("♠️", "black spade suit"),
++    ("♣️", "black club suit"),
++    ("♥️", "black heart suit"),
++    ("♦️", "black diamond suit"),
++    ("♨️", "hot springs"),
++    ("♻️", "black universal recycling symbol"),
++    ("♾️", "permanent paper sign"),
++    ("♿️", "wheelchair symbol"),
++    ("⚒️", "hammer and pick"),
++    ("⚓️", "anchor"),
++    ("⚔️", "crossed swords"),
++    ("⚕️", "staff of aesculapius"),
++    ("⚖️", "scales"),
++    ("⚗️", "alembic"),
++    ("⚙️", "gear"),
++    ("⚛️", "atom symbol"),
++    ("⚜️", "fleur-de-lis"),
++    ("⚠️", "warning sign"),
++    ("⚡️", "high voltage sign"),
++    ("⚧️", "male with stroke and male and female sign"),
++    ("⚪️", "medium white circle"),
++    ("⚫️", "medium black circle"),
++    ("⚰️", "coffin"),
++    ("⚱️", "funeral urn"),
++    ("⚽️", "soccer ball"),
++    ("⚾️", "baseball"),
++    ("⛄️", "snowman without snow"),
++    ("⛅️", "sun behind cloud"),
++    ("⛈️", "thunder cloud and rain"),
++    ("⛎️", "ophiuchus"),
++    ("⛏️", "pick"),
++    ("⛑️", "helmet with white cross"),
++    ("⛓️", "chains"),
++    ("⛔️", "no entry"),
++    ("⛩️", "shinto shrine"),
++    ("⛪️", "church"),
++    ("⛰️", "mountain"),
++    ("⛱️", "umbrella on ground"),
++    ("⛲️", "fountain"),
++    ("⛳️", "flag in hole"),
++    ("⛴️", "ferry"),
++    ("⛵️", "sailboat"),
++    ("⛷️", "skier"),
++    ("⛸️", "ice skate"),
++    ("⛹️", "person with ball"),
++    ("⛺️", "tent"),
++    ("⛽️", "fuel pump"),
++    ("✂️", "black scissors"),
++    ("✅️", "white heavy check mark"),
++    ("✈️", "airplane"),
++    ("✉️", "envelope"),
++    ("✊️", "raised fist"),
++    ("✋️", "raised hand"),
++    ("✌️", "victory hand"),
++    ("✍️", "writing hand"),
++    ("✏️", "pencil"),
++    ("✒️", "black nib"),
++    ("✔️", "heavy check mark"),
++    ("✖️", "heavy multiplication x"),
++    ("✝️", "latin cross"),
++    ("✡️", "star of david"),
++    ("✨️", "sparkles"),
++    ("✳️", "eight spoked asterisk"),
++    ("✴️", "eight pointed black star"),
++    ("❄️", "snowflake"),
++    ("❇️", "sparkle"),
++    ("❌️", "cross mark"),
++    ("❎️", "negative squared cross mark"),
++    ("❓️", "black question mark ornament"),
++    ("❔️", "white question mark ornament"),
++    ("❕️", "white exclamation mark ornament"),
++    ("❗️", "heavy exclamation mark symbol"),
++    ("❣️", "heavy heart exclamation mark ornament"),
++    ("❤️", "heavy black heart"),
++    ("➕️", "heavy plus sign"),
++    ("➖️", "heavy minus sign"),
++    ("➗️", "heavy division sign"),
++    ("➡️", "black rightwards arrow"),
++    ("➰️", "curly loop"),
++    ("➿️", "double curly loop"),
++];
 diff --git a/cosmic-panel-button/src/lib.rs b/cosmic-panel-button/src/lib.rs
-index 68c55af..b4a2140 100644
+index 68c55af..fc548f9 100644
 --- a/cosmic-panel-button/src/lib.rs
 +++ b/cosmic-panel-button/src/lib.rs
-@@ -15,10 +15,18 @@ use cosmic::{
+@@ -15,10 +15,20 @@ use cosmic::{
      surface,
      widget::{Id, autosize},
  };
@@ -2850,12 +4287,14 @@ index 68c55af..b4a2140 100644
  
 +mod calc;
  mod config;
++mod emoji_data;
 +mod search;
 +mod shortcut;
++mod units;
  
  static AUTOSIZE_MAIN_ID: LazyLock<Id> = LazyLock::new(|| Id::new("autosize-main"));
  
-@@ -33,11 +41,85 @@ struct Button {
+@@ -33,11 +43,87 @@ struct Button {
      core: cosmic::app::Core,
      desktop: Desktop,
      config: IndividualConfig,
@@ -2863,6 +4302,7 @@ index 68c55af..b4a2140 100644
 +    // rather than a popup, because a popup only gets the keyboard when a click
 +    // opened it, and Ctrl+Super+F has no click.
 +    popup: Option<iced::window::Id>,
++    reveal: wlui_common::Reveal,
 +    // The monitor this search box is on, so the panel opens there.
 +    output: Option<WlOutput>,
 +    caret_visible: bool,
@@ -2928,7 +4368,8 @@ index 68c55af..b4a2140 100644
  enum Msg {
      Press,
 +    ToggleSearch,
-+    ShortcutPressed,
++    /// Super+R (empty), Super+. (":") or Super+/ ("?").
++    ShortcutPressed(String),
 +    OutputSeen(String, WlOutput),
 +    BlinkCaret,
 +    Copy,
@@ -2941,11 +4382,12 @@ index 68c55af..b4a2140 100644
      ConfigUpdated(CosmicPanelButtonConfig),
      Surface(surface::Action<Msg>),
  }
-@@ -103,6 +185,11 @@ impl cosmic::Application for Button {
+@@ -103,6 +189,12 @@ impl cosmic::Application for Button {
                  core,
                  desktop,
                  config,
 +                popup: None,
++                reveal: wlui_common::Reveal::default(),
 +                output: None,
 +                caret_visible: true,
 +                search: search::Search::default(),
@@ -2953,7 +4395,7 @@ index 68c55af..b4a2140 100644
              },
              Task::none(),
          )
-@@ -123,15 +210,7 @@ impl cosmic::Application for Button {
+@@ -123,15 +215,7 @@ impl cosmic::Application for Button {
      fn update(&mut self, message: Msg) -> app::Task<Msg> {
          match message {
              Msg::Press => {
@@ -2970,7 +4412,7 @@ index 68c55af..b4a2140 100644
              }
              Msg::ConfigUpdated(conf) => {
                  self.config = conf
-@@ -143,11 +222,281 @@ impl cosmic::Application for Button {
+@@ -143,11 +227,294 @@ impl cosmic::Application for Button {
              Msg::Surface(a) => {
                  return cosmic::task::message(cosmic::Action::Surface(a));
              }
@@ -2985,12 +4427,23 @@ index 68c55af..b4a2140 100644
 +                    self.output = Some(output);
 +                }
 +            }
-+            Msg::ShortcutPressed => {
++            Msg::ShortcutPressed(prefix) => {
++                // The same shortcut again closes it; another one switches mode.
 +                if self.popup.is_some() {
-+                    return self.close_search();
++                    let current = self.search.query.chars().next().filter(|c| matches!(c, ':' | '?')).map(String::from).unwrap_or_default();
++                    if current == prefix {
++                        return self.close_search();
++                    }
++                    self.search.clear_query();
++                    self.search.update(search::SearchMsg::Insert(prefix));
++                    return Task::none();
 +                }
 +                if self.focus.opens_on(&self.core.applet.output_name) {
-+                    return self.open_search();
++                    let open = self.open_search();
++                    if !prefix.is_empty() {
++                        self.search.update(search::SearchMsg::Insert(prefix));
++                    }
++                    return open;
 +                }
 +            }
 +            Msg::BlinkCaret => self.caret_visible = !self.caret_visible,
@@ -3071,11 +4524,13 @@ index 68c55af..b4a2140 100644
 +            // corner, just above the panel. Sizes follow the monitor's logical size.
 +            // Flush with the left screen edge, a few pixels above the taskbar.
 +            let edge = self.panel_thickness() + 4.0;
++            // Rises into place as it opens.
++            let shift = (1.0 - self.reveal.progress()) * 18.0;
 +            let top = self.core.applet.anchor == PanelAnchor::Top;
 +            let padding = if top {
-+                iced::Padding { top: edge, ..Default::default() }
++                iced::Padding { top: (edge - shift).max(0.0), ..Default::default() }
 +            } else {
-+                iced::Padding { bottom: edge, ..Default::default() }
++                iced::Padding { bottom: (edge - shift).max(0.0), ..Default::default() }
 +            };
 +            return iced::widget::responsive(move |size| {
 +                // The shared glass panel, like the clock flyout and the music card.
@@ -3252,7 +4707,7 @@ index 68c55af..b4a2140 100644
          // currently, panel being anchored to the left or right is a hard
          // override for icon, later if text is updated to wrap, we may
          // use Override::Text to override this behavior
-@@ -201,15 +550,160 @@ impl cosmic::Application for Button {
+@@ -201,15 +568,162 @@ impl cosmic::Application for Button {
      }
  
      fn subscription(&self) -> iced::Subscription<Self::Message> {
@@ -3266,7 +4721,7 @@ index 68c55af..b4a2140 100644
 +        let config = if *SEARCH_MODE {
 +            iced::Subscription::batch([
 +                config,
-+                shortcut::open_requests().map(|()| Msg::ShortcutPressed),
++                shortcut::open_requests().map(Msg::ShortcutPressed),
 +                iced::event::listen_with(|event, _, _| {
 +                    use iced::event::{PlatformSpecific, wayland};
 +                    let iced::Event::PlatformSpecific(PlatformSpecific::Wayland(
@@ -3292,6 +4747,7 @@ index 68c55af..b4a2140 100644
 +        let config = iced::Subscription::batch([
 +            config,
 +            iced::time::every(std::time::Duration::from_millis(530)).map(|_| Msg::BlinkCaret),
++            wlui_common::frames(self.reveal.running()).map(|_| Msg::Noop),
 +        ]);
 +        // The popup has the keyboard while open: typed text goes into the
 +        // panel's search box, arrow keys move through the results, Enter
@@ -3369,6 +4825,7 @@ index 68c55af..b4a2140 100644
 +        self.caret_visible = true;
 +        let id = iced::window::Id::unique();
 +        self.popup = Some(id);
++        self.reveal.start();
 +        layer_surface::get_layer_surface(SctkLayerSurfaceSettings {
 +            id,
 +            layer: layer_surface::Layer::Overlay,
@@ -3414,7 +4871,7 @@ index 68c55af..b4a2140 100644
  pub fn run() -> iced::Result {
      let id = env::args()
          .nth(1)
-@@ -242,3 +736,39 @@ pub fn run() -> iced::Result {
+@@ -242,3 +756,39 @@ pub fn run() -> iced::Result {
      });
      cosmic::applet::run::<Button>(desktop)
  }
@@ -3456,10 +4913,10 @@ index 68c55af..b4a2140 100644
 +}
 diff --git a/cosmic-panel-button/src/search.rs b/cosmic-panel-button/src/search.rs
 new file mode 100644
-index 0000000..bf800d2
+index 0000000..d5c199d
 --- /dev/null
 +++ b/cosmic-panel-button/src/search.rs
-@@ -0,0 +1,662 @@
+@@ -0,0 +1,769 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-style search popup for the taskbar search box: apps, settings
@@ -3569,7 +5026,36 @@ index 0000000..bf800d2
 +    App(usize),
 +    Setting(usize),
 +    Folder(PathBuf),
++    /// `:smile`: an emoji from the table.
++    Emoji(usize),
++    /// `?`: one of the shortcuts Windows-like UI adds.
++    Shortcut(usize),
 +}
++
++/// Shown for `?` (and Super+/): what each shortcut does.
++pub const SHORTCUTS: &[(&str, &str)] = &[
++    ("Super", "Start menu"),
++    ("Super R", "Search"),
++    ("Super .", "Emoji"),
++    ("Super /", "This list of shortcuts"),
++    ("Super V", "Clipboard history"),
++    ("Super I", "Settings"),
++    ("Super L", "Lock"),
++    ("Super Shift L", "Log out"),
++    ("Super PgUp / PgDn", "Brightness up / down"),
++    ("Super `", "Drop-down terminal (kitty 0.42 or newer)"),
++    ("Super ← → ↑ ↓", "Move focus between windows"),
++    ("Super Shift ← →", "Move a window"),
++    ("Super 1…9", "Switch workspace"),
++    ("Super Q", "Close window"),
++    ("Super M", "Maximize"),
++    ("Super T", "Terminal"),
++    ("Super F", "Files"),
++    ("Super B", "Browser"),
++];
++
++/// Emoji shown for `:` before anything is typed.
++const EMOJI_LIMIT: usize = 64;
 +
 +#[derive(Default)]
 +pub struct Search {
@@ -3712,9 +5198,35 @@ index 0000000..bf800d2
 +            }
 +            return;
 +        }
++        if let Some(term) = q.strip_prefix(':') {
++            // Every word typed must be in the emoji's name.
++            let words: Vec<&str> = term.split_whitespace().collect();
++            self.results.extend(
++                crate::emoji_data::EMOJI
++                    .iter()
++                    .enumerate()
++                    .filter(|(_, (_, name))| words.iter().all(|w| name.contains(w)))
++                    .take(EMOJI_LIMIT)
++                    .map(|(i, _)| Hit::Emoji(i)),
++            );
++            return;
++        }
++        if let Some(term) = q.strip_prefix('?') {
++            let term = term.trim();
++            self.results.extend(
++                SHORTCUTS
++                    .iter()
++                    .enumerate()
++                    .filter(|(_, (k, what))| term.is_empty() || k.to_lowercase().contains(term) || what.to_lowercase().contains(term))
++                    .map(|(i, _)| Hit::Shortcut(i)),
++            );
++            return;
++        }
 +        if let Some(v) = crate::calc::eval(&q) {
 +            self.results.push(Hit::Answer(crate::calc::format(v)));
 +        }
++        // "5 ft to cm": the answer, then the same in a few other units.
++        self.results.extend(crate::units::convert(&q).into_iter().map(Hit::Answer));
 +
 +        let mut apps: Vec<(u8, usize)> = self
 +            .apps
@@ -3780,7 +5292,8 @@ index 0000000..bf800d2
 +            Some(Hit::App(i)) => self.launch(i),
 +            Some(Hit::Setting(i)) => Outcome::OpenSetting(SETTINGS[i].0),
 +            Some(Hit::Folder(path)) => Outcome::OpenFolder(path),
-+            None => Outcome::None,
++            Some(Hit::Emoji(i)) => Outcome::Copy(crate::emoji_data::EMOJI[i].0.to_string()),
++            Some(Hit::Shortcut(_)) | None => Outcome::None,
 +        }
 +    }
 +
@@ -3866,6 +5379,30 @@ index 0000000..bf800d2
 +            }
 +        } else if self.results.is_empty() {
 +            list = list.push(heading("No results"));
++        } else if matches!(self.results.first(), Some(Hit::Emoji(_))) {
++            // Emoji in a grid, eight to a row.
++            list = list.push(heading("Emoji"));
++            let mut grid = column::with_capacity(self.results.len() / 8 + 1).spacing(4);
++            for (r, chunk) in self.results.chunks(8).enumerate() {
++                let mut line = widget::row::with_capacity(8).spacing(4);
++                for (c, hit) in chunk.iter().enumerate() {
++                    let n = r * 8 + c;
++                    let Hit::Emoji(i) = hit else { continue };
++                    let (ch, name) = crate::emoji_data::EMOJI[*i];
++                    line = line.push(widget::tooltip(
++                        widget::button::custom(
++                            widget::container(text(ch).size(24.0)).center_x(Length::Fixed(44.0)).center_y(Length::Fixed(44.0)),
++                        )
++                        .padding(0)
++                        .class(if n == self.selected { cosmic::theme::Button::Suggested } else { cosmic::theme::Button::MenuItem })
++                        .on_press(SearchMsg::Open(n)),
++                        text::caption(name.to_string()),
++                        widget::tooltip::Position::Top,
++                    ));
++                }
++                grid = grid.push(line);
++            }
++            list = list.push(widget::container(grid).padding([0, spacing.space_xs]));
 +        } else {
 +            let mut group = "";
 +            for (n, hit) in self.results.iter().enumerate() {
@@ -3876,6 +5413,8 @@ index 0000000..bf800d2
 +                    Hit::App(_) => "Apps",
 +                    Hit::Setting(_) => "Settings",
 +                    Hit::Folder(_) => "Folders",
++                    Hit::Emoji(_) => "Emoji",
++                    Hit::Shortcut(_) => "Shortcuts",
 +                };
 +                if title != group {
 +                    group = title;
@@ -3922,11 +5461,36 @@ index 0000000..bf800d2
 +                    )
 +                    .on_press(SearchMsg::Open(n))
 +                    .into(),
++                    Hit::Emoji(_) => widget::Space::new().into(),
++                    Hit::Shortcut(i) => {
++                        let (keys, what) = SHORTCUTS[*i];
++                        let mut chips = widget::row::with_capacity(4).spacing(4);
++                        for k in keys.split(' ') {
++                            chips = chips.push(
++                                widget::container(text::caption(k.to_string()).font(cosmic::font::mono()))
++                                    .padding([2, 8])
++                                    .class(cosmic::theme::Container::Card),
++                            );
++                        }
++                        widget::container(
++                            widget::row::with_capacity(2)
++                                .push(text::body(what.to_string()).width(Length::Fill))
++                                .push(chips)
++                                .align_y(cosmic::iced::Alignment::Center),
++                        )
++                        .padding([6, spacing.space_s])
++                        .into()
++                    }
 +                });
 +            }
 +        }
 +
-+        let footer = text::caption("Right-click an app to pin it · type a sum to calculate · > to run a command").size(13.0)
++        let hint = match self.query.trim().chars().next() {
++            Some(':') => "Click or Enter copies the emoji · paste it with Ctrl+V",
++            Some('?') => "Super / shows this list · Super . opens emoji",
++            _ => "Right-click an app to pin it · sums and 5 ft to cm · : emoji · ? shortcuts · > run",
++        };
++        let footer = text::caption(hint).size(13.0)
 +            .apply_padding([spacing.space_xxs, spacing.space_s]);
 +
 +        let list = widget::container(
@@ -4124,10 +5688,10 @@ index 0000000..bf800d2
 +}
 diff --git a/cosmic-panel-button/src/shortcut.rs b/cosmic-panel-button/src/shortcut.rs
 new file mode 100644
-index 0000000..ddffb52
+index 0000000..959b203
 --- /dev/null
 +++ b/cosmic-panel-button/src/shortcut.rs
-@@ -0,0 +1,192 @@
+@@ -0,0 +1,199 @@
 +//! Keyboard shortcut for the search box: the shortcut emits a D-Bus signal that
 +//! every search box hears, and only the one on the monitor with the focused
 +//! window opens.
@@ -4164,11 +5728,12 @@ index 0000000..ddffb52
 +
 +const INTERFACE: &str = "io.github.casper_rs.PopOSWindowsLikeUI.Search";
 +
-+/// Fires once per `Open` signal on the session bus.
-+pub fn open_requests() -> Subscription<()> {
++/// Fires once per signal on the session bus, with the mode it asks for:
++/// `Open` → "" (search), `Emoji` → ":" and `Shortcuts` → "?".
++pub fn open_requests() -> Subscription<String> {
 +    struct OpenRequests;
 +    Subscription::run_with(std::any::TypeId::of::<OpenRequests>(), |_| {
-+        stream::channel(4, |mut output: Sender<()>| async move {
++        stream::channel(4, |mut output: Sender<String>| async move {
 +            if let Err(err) = listen(&mut output).await {
 +                tracing::error!("search shortcut: {err}");
 +            }
@@ -4177,16 +5742,22 @@ index 0000000..ddffb52
 +    })
 +}
 +
-+async fn listen(output: &mut Sender<()>) -> zbus::Result<()> {
++async fn listen(output: &mut Sender<String>) -> zbus::Result<()> {
 +    let conn = zbus::Connection::session().await?;
 +    let rule = zbus::MatchRule::builder()
 +        .msg_type(zbus::message::Type::Signal)
 +        .interface(INTERFACE)?
-+        .member("Open")?
 +        .build();
 +    let mut signals = zbus::MessageStream::for_match_rule(rule, &conn, None).await?;
-+    while signals.next().await.is_some() {
-+        let _ = output.send(()).await;
++    while let Some(msg) = signals.next().await {
++        let Ok(msg) = msg else { continue };
++        let mode = match msg.header().member().map(|m| m.as_str()) {
++            Some("Open") => "",
++            Some("Emoji") => ":",
++            Some("Shortcuts") => "?",
++            _ => continue,
++        };
++        let _ = output.send(mode.to_string()).await;
 +    }
 +    Ok(())
 +}
@@ -4320,6 +5891,172 @@ index 0000000..ddffb52
 +sctk::delegate_registry!(State);
 +sctk::delegate_output!(State);
 +cctk::delegate_toplevel_info!(State);
+diff --git a/cosmic-panel-button/src/units.rs b/cosmic-panel-button/src/units.rs
+new file mode 100644
+index 0000000..4af2688
+--- /dev/null
++++ b/cosmic-panel-button/src/units.rs
+@@ -0,0 +1,160 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! Unit conversions typed into search: `5 ft to cm`, `70 f in c`, `2.5 kg lb`,
++//! `1 gb to mb`. Answers the conversion asked for and a few other units of
++//! the same kind.
++
++#[derive(Clone, Copy, PartialEq, Debug)]
++enum Kind {
++    Length,
++    Mass,
++    Volume,
++    Data,
++    Time,
++    Speed,
++    Temperature,
++}
++
++/// Names (first is shown), kind, and size in the kind's base unit.
++const UNITS: &[(&[&str], Kind, f64)] = &[
++    (&["mm", "millimeter", "millimeters", "millimetre"], Kind::Length, 0.001),
++    (&["cm", "centimeter", "centimeters", "centimetre"], Kind::Length, 0.01),
++    (&["m", "meter", "meters", "metre", "metres"], Kind::Length, 1.0),
++    (&["km", "kilometer", "kilometers", "kilometre"], Kind::Length, 1000.0),
++    (&["in", "inch", "inches", "\""], Kind::Length, 0.0254),
++    (&["ft", "foot", "feet", "'"], Kind::Length, 0.3048),
++    (&["yd", "yard", "yards"], Kind::Length, 0.9144),
++    (&["mi", "mile", "miles"], Kind::Length, 1609.344),
++    (&["mg", "milligram", "milligrams"], Kind::Mass, 0.001),
++    (&["g", "gram", "grams"], Kind::Mass, 1.0),
++    (&["kg", "kilo", "kilos", "kilogram", "kilograms"], Kind::Mass, 1000.0),
++    (&["t", "ton", "tonne", "tonnes"], Kind::Mass, 1_000_000.0),
++    (&["oz", "ounce", "ounces"], Kind::Mass, 28.349523125),
++    (&["lb", "lbs", "pound", "pounds"], Kind::Mass, 453.59237),
++    (&["st", "stone"], Kind::Mass, 6350.29318),
++    (&["ml", "milliliter", "milliliters"], Kind::Volume, 0.001),
++    (&["cl", "centiliter"], Kind::Volume, 0.01),
++    (&["dl", "deciliter"], Kind::Volume, 0.1),
++    (&["l", "liter", "liters", "litre", "litres"], Kind::Volume, 1.0),
++    (&["tsp", "teaspoon", "teaspoons"], Kind::Volume, 0.00492892),
++    (&["tbsp", "tablespoon", "tablespoons"], Kind::Volume, 0.0147868),
++    (&["cup", "cups"], Kind::Volume, 0.24),
++    (&["floz", "fl oz"], Kind::Volume, 0.0295735),
++    (&["gal", "gallon", "gallons"], Kind::Volume, 3.785411784),
++    (&["b", "byte", "bytes"], Kind::Data, 1.0),
++    (&["kb", "kilobyte", "kilobytes"], Kind::Data, 1e3),
++    (&["mb", "megabyte", "megabytes"], Kind::Data, 1e6),
++    (&["gb", "gigabyte", "gigabytes"], Kind::Data, 1e9),
++    (&["tb", "terabyte", "terabytes"], Kind::Data, 1e12),
++    (&["kib", "kibibyte"], Kind::Data, 1024.0),
++    (&["mib", "mebibyte"], Kind::Data, 1_048_576.0),
++    (&["gib", "gibibyte"], Kind::Data, 1_073_741_824.0),
++    (&["tib", "tebibyte"], Kind::Data, 1_099_511_627_776.0),
++    (&["ms", "millisecond", "milliseconds"], Kind::Time, 0.001),
++    (&["s", "sec", "second", "seconds"], Kind::Time, 1.0),
++    (&["min", "minute", "minutes"], Kind::Time, 60.0),
++    (&["h", "hr", "hour", "hours"], Kind::Time, 3600.0),
++    (&["d", "day", "days"], Kind::Time, 86400.0),
++    (&["wk", "week", "weeks"], Kind::Time, 604_800.0),
++    (&["km/h", "kmh", "kph"], Kind::Speed, 1.0 / 3.6),
++    (&["m/s", "mps"], Kind::Speed, 1.0),
++    (&["mph"], Kind::Speed, 0.44704),
++    (&["kn", "knot", "knots"], Kind::Speed, 0.514444),
++    (&["°c", "c", "celsius"], Kind::Temperature, 0.0),
++    (&["°f", "f", "fahrenheit"], Kind::Temperature, 1.0),
++    (&["k", "kelvin"], Kind::Temperature, 2.0),
++];
++
++fn find(name: &str) -> Option<usize> {
++    let name = name.trim().to_lowercase();
++    UNITS.iter().position(|(names, ..)| names.contains(&name.as_str()))
++}
++
++fn to_base(v: f64, unit: usize) -> f64 {
++    let (_, kind, size) = UNITS[unit];
++    if kind != Kind::Temperature {
++        return v * size;
++    }
++    // Base for temperatures is Celsius.
++    match size as u8 {
++        1 => (v - 32.0) * 5.0 / 9.0,
++        2 => v - 273.15,
++        _ => v,
++    }
++}
++
++fn from_base(v: f64, unit: usize) -> f64 {
++    let (_, kind, size) = UNITS[unit];
++    if kind != Kind::Temperature {
++        return v / size;
++    }
++    match size as u8 {
++        1 => v * 9.0 / 5.0 + 32.0,
++        2 => v + 273.15,
++        _ => v,
++    }
++}
++
++/// A number with up to four significant decimals, no trailing zeros.
++fn tidy(v: f64) -> String {
++    let digits = if v.abs() >= 100.0 { 2 } else { 4 };
++    let s = format!("{v:.digits$}");
++    let s = if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').to_string() } else { s };
++    if s == "-0" { "0".into() } else { s }
++}
++
++/// `5 ft to cm` → ["152.4 cm", "60 in", "1.67 yd", ...]: the answer first.
++pub fn convert(q: &str) -> Vec<String> {
++    let q = q.trim().to_lowercase().replace(',', ".");
++    // Number first, then "<unit> [to|in|as] <unit>".
++    let num_end = q.find(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-')).unwrap_or(q.len());
++    let Ok(value) = q[..num_end].parse::<f64>() else { return Vec::new() };
++    let rest = q[num_end..].trim();
++    let (from, to) = match [" to ", " in ", " as ", " → ", " -> "].iter().find_map(|sep| rest.split_once(sep)) {
++        Some((a, b)) => (a.trim(), Some(b.trim())),
++        None => match rest.rsplit_once(' ') {
++            Some((a, b)) => (a.trim(), Some(b.trim())),
++            None => (rest, None),
++        },
++    };
++    let Some(from) = find(from) else { return Vec::new() };
++    let kind = UNITS[from].1;
++    let base = to_base(value, from);
++    let mut out = Vec::new();
++    if let Some(to) = to.and_then(find).filter(|&t| UNITS[t].1 == kind && t != from) {
++        out.push(format!("{} {}", tidy(from_base(base, to)), UNITS[to].0[0]));
++    } else if to.is_some() {
++        return Vec::new();
++    }
++    // A few other units of the same kind, skipping tiny or huge results.
++    for (i, (names, k, _)) in UNITS.iter().enumerate() {
++        if *k != kind || i == from || out.iter().any(|o: &String| o.ends_with(&format!(" {}", names[0]))) {
++            continue;
++        }
++        let v = from_base(base, i);
++        if kind == Kind::Temperature || (0.01..1e7).contains(&v.abs()) {
++            out.push(format!("{} {}", tidy(v), names[0]));
++        }
++        if out.len() >= 4 {
++            break;
++        }
++    }
++    out
++}
++
++#[cfg(test)]
++mod tests {
++    use super::convert;
++
++    #[test]
++    fn conversions() {
++        assert_eq!(convert("5 ft to cm")[0], "152.4 cm");
++        assert_eq!(convert("100 f in c")[0], "37.7778 °c");
++        assert_eq!(convert("2.5 kg lb")[0], "5.5116 lb");
++        assert_eq!(convert("1 gb to mb")[0], "1000 mb");
++        assert!(convert("5 ft").len() >= 2);
++        assert!(convert("5 apples to pears").is_empty());
++        assert!(convert("5 kg to cm").is_empty());
++        assert!(convert("hello").is_empty());
++    }
++}
 diff --git a/wlui-clipboard/Cargo.toml b/wlui-clipboard/Cargo.toml
 new file mode 100644
 index 0000000..a6d8623
@@ -5388,10 +7125,10 @@ index 0000000..a4f4704
 +libcosmic.workspace = true
 diff --git a/wlui-common/src/lib.rs b/wlui-common/src/lib.rs
 new file mode 100644
-index 0000000..18f2a50
+index 0000000..481bc71
 --- /dev/null
 +++ b/wlui-common/src/lib.rs
-@@ -0,0 +1,314 @@
+@@ -0,0 +1,321 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The pieces every Windows-like UI applet shares: the glass panel look, the
@@ -5597,8 +7334,15 @@ index 0000000..18f2a50
 +    } else {
 +        iced::Padding { bottom: edge, left: 8.0, right: 8.0, top: 0.0 }
 +    };
++    // On a short screen the panel scrolls instead of running off the edge.
++    let panel = widget::scrollable(widget::mouse_area(panel).on_press(inside))
++        .width(Length::Shrink)
++        .height(Length::Shrink)
++        .direction(cosmic::iced::widget::scrollable::Direction::Vertical(
++            cosmic::iced::widget::scrollable::Scrollbar::new().width(4).scroller_width(4).margin(2),
++        ));
 +    widget::mouse_area(
-+        widget::container(widget::mouse_area(panel).on_press(inside))
++        widget::container(panel)
 +            .width(Length::Fill)
 +            .height(Length::Fill)
 +            .align_x(align_x)
@@ -8900,7 +10644,7 @@ index 0000000..eda971b
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-settings/src/main.rs b/wlui-settings/src/main.rs
 new file mode 100644
-index 0000000..df5050a
+index 0000000..2732459
 --- /dev/null
 +++ b/wlui-settings/src/main.rs
 @@ -0,0 +1,714 @@
@@ -8930,7 +10674,7 @@ index 0000000..df5050a
 +
 +fn main() -> iced::Result {
 +    tracing_subscriber::fmt::init();
-+    let settings = app::Settings::default().size(Size::new(1060.0, 720.0)).transparent(true);
++    let settings = app::Settings::default().size(Size::new(980.0, 680.0)).transparent(true);
 +    app::run::<SettingsApp>(settings, ())
 +}
 +
@@ -10474,16 +12218,18 @@ index 0000000..bc6be2e
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-software/src/main.rs b/wlui-software/src/main.rs
 new file mode 100644
-index 0000000..8dc2f39
+index 0000000..22aaabc
 --- /dev/null
 +++ b/wlui-software/src/main.rs
-@@ -0,0 +1,907 @@
+@@ -0,0 +1,1367 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Software: every installed app in one list, whichever way it was installed
 +//! (Flatpak, apt, Snap, AppImage or into your home folder), with its size and
-+//! an Uninstall button; and every update (system, Flatpak, Snap, firmware)
-+//! behind one Update all.
++//! an Uninstall button; every update (system, Flatpak, Snap, firmware) behind
++//! one Update all; and a Storage tab showing what takes the most space.
++//! Anything that needs your password asks for it here, in the same style,
++//! and runs through sudo on the host.
 +
 +mod sources;
 +
@@ -10494,8 +12240,11 @@ index 0000000..8dc2f39
 +    theme,
 +    widget::{self, button, icon},
 +};
-+use sources::{App, Installed, Pending, Source, Updates, format_size};
-+use std::time::{Duration, Instant};
++use sources::{App, Category, Installed, Pending, Source, Updates, format_size};
++use std::{
++    collections::{HashMap, HashSet},
++    time::{Duration, Instant},
++};
 +use wlui_common::blocking;
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.Software";
@@ -10503,10 +12252,14 @@ index 0000000..8dc2f39
 +const WARM: Color = Color::from_rgb(0xf0 as f32 / 255.0, 0xc0 as f32 / 255.0, 0x6a as f32 / 255.0);
 +/// How long Undo stays available before the app is really removed.
 +const UNDO: Duration = Duration::from_secs(6);
++/// Apps listed on the Storage tab.
++const BIGGEST: usize = 25;
++
++const SORTS: &[&str] = &["Size", "Name", "Source"];
 +
 +fn main() -> iced::Result {
 +    tracing_subscriber::fmt::init();
-+    let settings = app::Settings::default().size(Size::new(1140.0, 770.0)).transparent(true);
++    let settings = app::Settings::default().size(Size::new(1040.0, 700.0)).transparent(true);
 +    app::run::<Software>(settings, ())
 +}
 +
@@ -10529,6 +12282,7 @@ index 0000000..8dc2f39
 +enum Tab {
 +    Updates,
 +    Installed,
++    Storage,
 +}
 +
 +#[derive(Debug, Clone, PartialEq)]
@@ -10538,45 +12292,93 @@ index 0000000..8dc2f39
 +    Done(Result<(), String>),
 +}
 +
++/// Something that runs as root: it asks for your password first when sudo
++/// doesn't remember it.
++#[derive(Debug, Clone)]
++enum Admin {
++    Remove(App, bool),
++    Update(Vec<Pending>),
++    Keep(Pending, bool),
++    CleanRuntimes,
++    CleanApt,
++}
++
++impl Admin {
++    fn describe(&self) -> String {
++        match self {
++            Admin::Remove(a, _) => format!("Removing {} needs your password.", a.name),
++            Admin::Update(_) => "Installing system updates needs your password.".into(),
++            Admin::Keep(p, _) => format!("Changing how {} updates needs your password.", p.name),
++            Admin::CleanRuntimes => "Removing system runtimes needs your password.".into(),
++            Admin::CleanApt => "Deleting downloaded packages needs your password.".into(),
++        }
++    }
++}
++
 +struct Software {
 +    core: Core,
 +    tab: Tab,
 +    installed: Option<Installed>,
++    /// Source filter: None for all.
 +    filter: Option<Source>,
 +    query: String,
-+    by_name: bool,
++    sort: usize,
 +    /// Row asking "Remove …?", and whether to delete its data too.
 +    ask: Option<String>,
 +    delete_data: bool,
 +    /// Removed from the list, really removed once Undo runs out.
 +    pending: Option<(App, bool, Instant)>,
-+    cleaning: bool,
++    /// Being removed (or just removed): hidden until the list reloads.
++    removing: Vec<String>,
++    busy: Option<&'static str>,
++    /// Waiting for your password, what you typed, and the last error.
++    auth: Option<Admin>,
++    password: String,
++    auth_error: Option<String>,
++    /// Size of each app's settings and data folder (Storage tab).
++    data_sizes: HashMap<String, u64>,
 +    updates: Option<Updates>,
 +    checked: Option<Instant>,
 +    state: UpdateState,
++    /// Updates ticked for installing (kind + id).
++    selected: HashSet<String>,
++    /// Safe updates: new major versions, games and drivers wait for you.
++    safe: bool,
++    keep_pending: Option<(Pending, bool)>,
 +    auto: bool,
 +    error: Option<String>,
++    notice: Option<(String, Instant)>,
 +}
 +
 +#[derive(Debug, Clone)]
 +enum Message {
 +    Tab(Tab),
 +    Loaded(Box<Installed>),
-+    Filter(Option<Source>),
++    Filter(usize),
++    Sort(usize),
 +    Query(String),
-+    Sort,
 +    Ask(String),
 +    DeleteData(bool),
 +    Remove(String),
 +    Undo,
 +    Tick,
-+    Removed(Result<(), String>),
++    Removed(String, Result<(), String>),
 +    Clean,
++    CleanApt,
 +    Cleaned(Result<(), String>),
++    DataSizes(HashMap<String, u64>),
++    Password(String),
++    SubmitPassword,
++    CancelPassword,
 +    Check(bool),
 +    Checked(Box<Updates>),
 +    UpdateAll,
 +    UpdatedAll(Result<(), String>),
++    Toggle(String),
++    SelectCategory(Category, bool),
++    Safe(bool),
++    Keep(String, bool),
++    Kept(Result<(), String>),
 +    Restart,
 +    Auto(bool),
 +    AutoState(bool),
@@ -10595,18 +12397,84 @@ index 0000000..8dc2f39
 +        })
 +    }
 +
++    /// Run `action`; without a password sudo uses what it remembers, and a
++    /// "wrong password" answer opens the password sheet.
++    fn run_admin(&mut self, action: Admin, password: Option<String>) -> app::Task<Message> {
++        let unused = self.installed.as_ref().map(|i| i.unused.clone()).unwrap_or_default();
++        match action {
++            Admin::Remove(app, data) => {
++                let id = app.id.clone();
++                cosmic::Task::perform(
++                    blocking(move || sources::remove(&app, data, password.as_deref())),
++                    move |r| cosmic::Action::App(Message::Removed(id.clone(), r.unwrap_or_else(|| Err("Failed".into())))),
++                )
++            }
++            Admin::Update(items) => {
++                self.state = UpdateState::Running;
++                cosmic::Task::perform(blocking(move || sources::update_selected(&items, password.as_deref())), |r| {
++                    cosmic::Action::App(Message::UpdatedAll(r.unwrap_or_else(|| Err("Failed".into()))))
++                })
++            }
++            Admin::Keep(p, keep) => cosmic::Task::perform(blocking(move || sources::set_held(&p, keep, password.as_deref())), |r| {
++                cosmic::Action::App(Message::Kept(r.unwrap_or_else(|| Err("Failed".into()))))
++            }),
++            Admin::CleanRuntimes => {
++                self.busy = Some("runtimes");
++                cosmic::Task::perform(blocking(move || sources::clean_runtimes(&unused, password.as_deref())), |r| {
++                    cosmic::Action::App(Message::Cleaned(r.unwrap_or_else(|| Err("Failed".into()))))
++                })
++            }
++            Admin::CleanApt => {
++                self.busy = Some("apt");
++                cosmic::Task::perform(blocking(move || sources::clean_apt_cache(password.as_deref())), |r| {
++                    cosmic::Action::App(Message::Cleaned(r.unwrap_or_else(|| Err("Failed".into()))))
++                })
++            }
++        }
++    }
++
++    /// The result of something that ran as root: a wrong password opens (or
++    /// keeps) the sheet; anything else closes it. Returns true when handled.
++    fn wrong_password(&mut self, r: &Result<(), String>, action: Admin) -> bool {
++        if r.as_ref().err().map(String::as_str) == Some(sources::WRONG_PASSWORD) {
++            self.auth_error = self.auth.is_some().then(|| sources::WRONG_PASSWORD.to_string());
++            self.auth = Some(action);
++            self.password.clear();
++            return true;
++        }
++        self.auth = None;
++        self.auth_error = None;
++        false
++    }
++
 +    /// Remove the app waiting behind the Undo toast.
 +    fn flush(&mut self) -> app::Task<Message> {
 +        let Some((app, data, _)) = self.pending.take() else { return cosmic::Task::none() };
-+        cosmic::Task::perform(blocking(move || sources::remove(&app, data)), |r| {
-+            cosmic::Action::App(Message::Removed(r.unwrap_or_else(|| Err("Failed".into()))))
-+        })
++        self.removing.push(app.id.clone());
++        self.run_admin(Admin::Remove(app, data), None)
 +    }
 +
 +    fn apps(&self) -> Vec<&App> {
 +        let Some(i) = &self.installed else { return Vec::new() };
 +        let gone = self.pending.as_ref().map(|p| p.0.id.as_str());
-+        i.apps.iter().filter(|a| Some(a.id.as_str()) != gone).collect()
++        i.apps.iter().filter(|a| Some(a.id.as_str()) != gone && !self.removing.contains(&a.id)).collect()
++    }
++
++    fn notify(&mut self, text: String) {
++        self.notice = Some((text, Instant::now()));
++    }
++
++    fn load_data_sizes(&self) -> app::Task<Message> {
++        let dirs: Vec<(String, String)> = self
++            .apps()
++            .iter()
++            .take(BIGGEST)
++            .filter_map(|a| a.data.as_ref().filter(|d| d.starts_with('~')).map(|d| (a.id.clone(), d.clone())))
++            .collect();
++        cosmic::Task::perform(
++            blocking(move || dirs.into_iter().map(|(id, d)| (id, sources::folder_size(&d))).collect::<HashMap<_, _>>()),
++            |m| cosmic::Action::App(Message::DataSizes(m.unwrap_or_default())),
++        )
 +    }
 +}
 +
@@ -10631,16 +12499,25 @@ index 0000000..8dc2f39
 +            installed: None,
 +            filter: None,
 +            query: String::new(),
-+            by_name: false,
++            sort: 0,
 +            ask: None,
 +            delete_data: false,
 +            pending: None,
-+            cleaning: false,
++            removing: Vec::new(),
++            busy: None,
++            auth: None,
++            password: String::new(),
++            auth_error: None,
++            data_sizes: HashMap::new(),
 +            updates: None,
 +            checked: None,
 +            state: UpdateState::Ready,
++            selected: HashSet::new(),
++            safe: wlui_common::flag("software-safe", true),
++            keep_pending: None,
 +            auto: false,
 +            error: None,
++            notice: None,
 +        };
 +        let tasks = cosmic::Task::batch([
 +            app.load(),
@@ -10671,17 +12548,26 @@ index 0000000..8dc2f39
 +
 +    fn update(&mut self, message: Message) -> app::Task<Message> {
 +        match message {
-+            Message::Tab(t) => self.tab = t,
++            Message::Tab(t) => {
++                self.tab = t;
++                if t == Tab::Storage && self.data_sizes.is_empty() && self.installed.is_some() {
++                    return self.load_data_sizes();
++                }
++            }
 +            Message::Loaded(i) => {
 +                self.installed = Some(*i);
-+                self.cleaning = false;
++                self.removing.clear();
++                self.busy = None;
++                if self.tab == Tab::Storage {
++                    return self.load_data_sizes();
++                }
 +            }
-+            Message::Filter(f) => {
-+                self.filter = f;
++            Message::Filter(i) => {
++                self.filter = i.checked_sub(1).and_then(|i| Source::ALL.get(i).copied());
 +                self.ask = None;
 +            }
++            Message::Sort(i) => self.sort = i,
 +            Message::Query(q) => self.query = q,
-+            Message::Sort => self.by_name = !self.by_name,
 +            Message::Ask(id) => {
 +                self.ask = if self.ask.as_ref() == Some(&id) { None } else { Some(id) };
 +                self.delete_data = false;
@@ -10699,25 +12585,63 @@ index 0000000..8dc2f39
 +            }
 +            Message::Undo => self.pending = None,
 +            Message::Tick => {
++                if self.notice.as_ref().is_some_and(|n| n.1.elapsed() > Duration::from_secs(5)) {
++                    self.notice = None;
++                }
 +                if self.pending.as_ref().is_some_and(|p| p.2.elapsed() >= UNDO) {
 +                    return self.flush();
 +                }
 +            }
-+            Message::Removed(r) => {
-+                if let Err(e) = r {
-+                    self.error = Some(format!("Couldn't remove it: {e}"));
++            Message::Removed(id, r) => {
++                let app = self.installed.as_ref().and_then(|i| i.apps.iter().find(|a| a.id == id)).cloned();
++                if let Some(app) = app.clone()
++                    && self.wrong_password(&r, Admin::Remove(app, self.delete_data))
++                {
++                    return cosmic::Task::none();
++                }
++                match r {
++                    Ok(()) => self.notify(format!("{} was uninstalled", app.map_or(id.clone(), |a| a.name))),
++                    Err(e) => {
++                        // Show it again: it's still installed.
++                        self.removing.retain(|r| r != &id);
++                        self.error = Some(format!("Couldn't remove it: {e}"));
++                    }
 +                }
 +                return self.load();
 +            }
-+            Message::Clean => {
-+                self.cleaning = true;
-+                return cosmic::Task::perform(blocking(sources::clean_runtimes), |r| {
-+                    cosmic::Action::App(Message::Cleaned(r.unwrap_or_else(|| Err("Failed".into()))))
-+                });
-+            }
++            Message::Clean => return self.run_admin(Admin::CleanRuntimes, None),
++            Message::CleanApt => return self.run_admin(Admin::CleanApt, None),
 +            Message::Cleaned(r) => {
-+                self.error = r.err();
++                let action = if self.busy == Some("apt") { Admin::CleanApt } else { Admin::CleanRuntimes };
++                if self.wrong_password(&r, action) {
++                    self.busy = None;
++                    return cosmic::Task::none();
++                }
++                match r {
++                    Ok(()) => self.notify("Cleaned up".into()),
++                    Err(e) => self.error = Some(e),
++                }
 +                return self.load();
++            }
++            Message::DataSizes(m) => self.data_sizes = m,
++            Message::Password(p) => self.password = p,
++            Message::SubmitPassword => {
++                if let Some(action) = self.auth.clone() {
++                    let pw = std::mem::take(&mut self.password);
++                    return self.run_admin(action, Some(pw));
++                }
++            }
++            Message::CancelPassword => {
++                if let Some(Admin::Remove(app, _)) = &self.auth {
++                    self.removing.retain(|r| r != &app.id);
++                }
++                if matches!(self.auth, Some(Admin::Update(_))) {
++                    self.state = UpdateState::Ready;
++                }
++                self.auth = None;
++                self.auth_error = None;
++                self.password.clear();
++                self.busy = None;
 +            }
 +            Message::Check(refresh) => {
 +                self.updates = None;
@@ -10725,17 +12649,64 @@ index 0000000..8dc2f39
 +                return self.check(refresh);
 +            }
 +            Message::Checked(u) => {
++                self.selected = u.items.iter().filter(|p| self.default_pick(p)).map(key).collect();
 +                self.updates = Some(*u);
 +                self.checked = Some(Instant::now());
 +            }
 +            Message::UpdateAll => {
-+                let Some(u) = self.updates.clone() else { return cosmic::Task::none() };
-+                self.state = UpdateState::Running;
-+                return cosmic::Task::perform(blocking(move || sources::update_all(&u)), |r| {
-+                    cosmic::Action::App(Message::UpdatedAll(r.unwrap_or_else(|| Err("Failed".into()))))
-+                });
++                let items = self.picked();
++                if items.is_empty() {
++                    return cosmic::Task::none();
++                }
++                return self.run_admin(Admin::Update(items), None);
 +            }
-+            Message::UpdatedAll(r) => self.state = UpdateState::Done(r),
++            Message::UpdatedAll(r) => {
++                if self.wrong_password(&r, Admin::Update(self.picked())) {
++                    return cosmic::Task::none();
++                }
++                self.state = UpdateState::Done(r);
++            }
++            Message::Toggle(k) => {
++                if !self.selected.remove(&k) {
++                    self.selected.insert(k);
++                }
++            }
++            Message::SelectCategory(c, on) => {
++                for p in self.updates.iter().flat_map(|u| &u.items).filter(|p| p.category == c && !p.held) {
++                    if on {
++                        self.selected.insert(key(p));
++                    } else {
++                        self.selected.remove(&key(p));
++                    }
++                }
++            }
++            Message::Safe(on) => {
++                self.safe = on;
++                let _ = std::fs::create_dir_all(wlui_common::settings_dir());
++                let _ = std::fs::write(wlui_common::settings_dir().join("software-safe"), on.to_string());
++                if let Some(u) = &self.updates {
++                    self.selected = u.items.iter().filter(|p| self.default_pick(p)).map(key).collect();
++                }
++            }
++            Message::Keep(k, keep) => {
++                if let Some(p) = self.updates.iter().flat_map(|u| &u.items).find(|p| key(p) == k).cloned() {
++                    self.selected.remove(&k);
++                    self.keep_pending = Some((p.clone(), keep));
++                    return self.run_admin(Admin::Keep(p, keep), None);
++                }
++            }
++            Message::Kept(r) => {
++                if let Some((p, keep)) = self.keep_pending.clone()
++                    && self.wrong_password(&r, Admin::Keep(p, keep))
++                {
++                    return cosmic::Task::none();
++                }
++                self.keep_pending = None;
++                if let Err(e) = r {
++                    self.error = Some(e);
++                }
++                return self.check(false);
++            }
 +            Message::Restart => {
 +                let _ = sources::run(&["systemctl", "reboot"]);
 +            }
@@ -10755,7 +12726,7 @@ index 0000000..8dc2f39
 +            Message::Closing => {
 +                // Don't lose a removal that is still waiting for Undo.
 +                if let Some((app, data, _)) = self.pending.take() {
-+                    let _ = sources::remove(&app, data);
++                    let _ = sources::remove(&app, data, None);
 +                }
 +            }
 +        }
@@ -10763,7 +12734,7 @@ index 0000000..8dc2f39
 +    }
 +
 +    fn subscription(&self) -> cosmic::iced::Subscription<Message> {
-+        if self.pending.is_some() {
++        if self.pending.is_some() || self.notice.is_some() {
 +            iced::time::every(Duration::from_millis(500)).map(|_| Message::Tick)
 +        } else {
 +            cosmic::iced::Subscription::none()
@@ -10774,23 +12745,31 @@ index 0000000..8dc2f39
 +        let body = match self.tab {
 +            Tab::Installed => self.installed_view(),
 +            Tab::Updates => self.updates_view(),
++            Tab::Storage => self.storage_view(),
 +        };
-+        let mut col = widget::column::with_capacity(3).push(self.tabs()).push(body);
-+        if let Some((app, _, _)) = &self.pending {
++        let mut col = widget::column::with_capacity(4).push(self.tabs());
++        if let Some(action) = &self.auth {
++            col = col.push(self.password_sheet(action));
++        }
++        col = col.push(body);
++        let toast = match (&self.pending, &self.notice) {
++            (Some((app, _, _)), _) => Some((format!("{} will be removed", app.name), true)),
++            (None, Some((text, _))) => Some((text.clone(), false)),
++            _ => None,
++        };
++        if let Some((text, undo)) = toast {
++            let mut row = widget::row::with_capacity(2)
++                .push(widget::text::body(text).font(medium()).width(Length::Fill))
++                .align_y(Alignment::Center);
++            if undo {
++                row = row.push(text_button("Undo", true, Message::Undo));
++            }
 +            col = col.push(
 +                widget::container(
-+                    widget::container(
-+                        widget::row::with_capacity(2)
-+                            .push(widget::text::body(format!("{} was removed", app.name)).font(medium()).width(Length::Fill))
-+                            .push(text_button("Undo", true, Message::Undo))
-+                            .align_y(Alignment::Center),
-+                    )
-+                    .padding([8, 8, 8, 18])
-+                    .width(Length::Fixed(340.0))
-+                    .class(wlui_common::glass_popup_style(1.0)),
++                    widget::container(row).padding([8, 8, 8, 18]).width(Length::Fixed(360.0)).class(wlui_common::glass_popup_style(1.0)),
 +                )
 +                .center_x(Length::Fill)
-+                .padding([0, 0, 18, 0]),
++                .padding([0, 0, 16, 0]),
 +            );
 +        }
 +        col.into()
@@ -10798,45 +12777,84 @@ index 0000000..8dc2f39
 +}
 +
 +impl Software {
-+    /// Updates | Installed, at the top of the window.
++    /// Updates | Installed | Storage, at the top of the window.
 +    fn tabs(&self) -> Element<'_, Message> {
 +        let n_updates = self.updates.as_ref().map(Updates::count);
 +        let n_apps = self.installed.as_ref().map(|_| self.apps().len());
-+        let tab = |t: Tab, name: &'static str, count: Option<usize>| {
++        let used = self.installed.as_ref().map(|_| format_size(self.apps().iter().map(|a| a.size).sum()));
++        let tab = |t: Tab, name: &'static str, count: Option<String>, highlight: bool| {
 +            let on = self.tab == t;
-+            let highlight = t == Tab::Updates && count.is_some_and(|c| c > 0);
 +            button::custom(
 +                widget::row::with_capacity(2)
 +                    .push(widget::text::body(name).font(cosmic::font::semibold()))
 +                    .push(
-+                        widget::container(widget::text(count.map_or("…".into(), |c| c.to_string())).size(10).font(cosmic::font::mono()))
-+                            .padding([2, 6])
++                        widget::container(widget::text(count.unwrap_or_else(|| "…".into())).size(10).font(cosmic::font::mono()))
++                            .padding([2, 7])
 +                            .class(badge(highlight)),
 +                    )
 +                    .spacing(8)
 +                    .align_y(Alignment::Center),
 +            )
-+            .padding([5, 16])
++            .padding([6, 16])
 +            .class(segment(on))
 +            .on_press(Message::Tab(t))
 +        };
-+        widget::row::with_capacity(1)
++        widget::container(
++            widget::container(
++                widget::row::with_capacity(3)
++                    .push(tab(Tab::Updates, "Updates", n_updates.map(|n| n.to_string()), n_updates.is_some_and(|n| n > 0)))
++                    .push(tab(Tab::Installed, "Installed", n_apps.map(|n| n.to_string()), false))
++                    .push(tab(Tab::Storage, "Storage", used, false))
++                    .spacing(2),
++            )
++            .padding(3)
++            .class(surface(0.05, 0.07, 20.0)),
++        )
++        .padding([14, 24, 0, 24])
++        .into()
++    }
++
++    /// Asks for your password, in the app, for something that runs as root.
++    fn password_sheet<'a>(&'a self, action: &Admin) -> Element<'a, Message> {
++        let mut col = widget::column::with_capacity(4)
++            .push(
++                widget::row::with_capacity(2)
++                    .push(icon::from_name("dialog-password-symbolic").size(20).symbolic(true))
++                    .push(widget::text::body(action.describe()).font(cosmic::font::semibold()))
++                    .spacing(12)
++                    .align_y(Alignment::Center),
++            )
++            .spacing(12);
++        col = col.push(
++            widget::row::with_capacity(3)
 +                .push(
-+                    widget::container(
-+                        widget::row::with_capacity(2)
-+                            .push(tab(Tab::Updates, "Updates", n_updates))
-+                            .push(tab(Tab::Installed, "Installed", n_apps))
-+                            .spacing(2),
-+                    )
-+                    .padding(3)
-+                    .class(surface(0.05, 0.07, 18.0)),
++                    widget::text_input("Your password", self.password.as_str())
++                        .password()
++                        .on_input(Message::Password)
++                        .on_submit(|_| Message::SubmitPassword)
++                        .width(Length::Fill),
 +                )
-+                .padding([16, 26, 0, 26])
-+                .into()
++                .push(text_button("Cancel", false, Message::CancelPassword))
++                .push(
++                    button::custom(widget::text::body("Continue").font(cosmic::font::bold()))
++                        .padding([9, 20])
++                        .class(accent_fill())
++                        .on_press(Message::SubmitPassword),
++                )
++                .spacing(10)
++                .align_y(Alignment::Center),
++        );
++        if let Some(e) = &self.auth_error {
++            col = col.push(widget::text::caption(e.clone()).class(theme::Text::Color(HOT)));
++        }
++        col = col.push(widget::text::caption("It goes straight to sudo on this computer and isn't stored.").class(theme::Text::Custom(faint)));
++        widget::container(widget::container(col).padding([16, 18]).width(Length::Fill).class(surface(0.06, 0.12, 14.0)))
++            .padding([14, 24, 0, 24])
++            .into()
 +    }
 +
 +    fn installed_view(&self) -> Element<'_, Message> {
-+        let Some(inst) = &self.installed else {
++        let Some(_) = &self.installed else {
 +            return centered("Looking at what's installed…");
 +        };
 +        let all = self.apps();
@@ -10847,109 +12865,68 @@ index 0000000..8dc2f39
 +            .filter(|a| self.filter.is_none_or(|f| a.source == f))
 +            .filter(|a| q.is_empty() || a.name.to_lowercase().contains(&q) || a.id.to_lowercase().contains(&q))
 +            .collect();
-+        if self.by_name {
-+            shown.sort_by_key(|a| a.name.to_lowercase());
++        match self.sort {
++            1 => shown.sort_by_key(|a| a.name.to_lowercase()),
++            2 => shown.sort_by_key(|a| (a.source as u8, std::cmp::Reverse(a.size))),
++            _ => {}
 +        }
 +
-+        // Toolbar: search, source filters, sort.
-+        let mut bar = widget::row::with_capacity(9)
++        // Toolbar: search, source and sort.
++        let sources: Vec<String> = std::iter::once(format!("All sources ({})", all.len()))
++            .chain(Source::ALL.iter().map(|&s| format!("{} ({})", s.name(), all.iter().filter(|a| a.source == s).count())))
++            .collect();
++        let selected_source = Some(self.filter.and_then(|f| Source::ALL.iter().position(|s| *s == f)).map_or(0, |i| i + 1));
++        let bar = widget::row::with_capacity(6)
 +            .push(
 +                widget::search_input("Search installed apps", self.query.as_str())
 +                    .on_input(Message::Query)
 +                    .on_clear(Message::Query(String::new()))
-+                    .width(Length::Fixed(260.0)),
++                    .width(Length::Fixed(280.0)),
 +            )
++            .push(widget::space::horizontal())
++            .push(widget::text::caption("Source").class(theme::Text::Custom(faint)))
++            .push(widget::dropdown(sources, selected_source, Message::Filter))
++            .push(widget::text::caption("Sort by").class(theme::Text::Custom(faint)))
++            .push(widget::dropdown(SORTS, Some(self.sort), Message::Sort))
 +            .spacing(10)
 +            .align_y(Alignment::Center);
-+        bar = bar.push(chip("All", None, all.len(), self.filter.is_none()));
-+        for s in Source::ALL {
-+            let n = all.iter().filter(|a| a.source == s).count();
-+            if n > 0 {
-+                bar = bar.push(chip(s.name(), Some(s), n, self.filter == Some(s)));
-+            }
-+        }
-+        bar = bar
-+            .push(widget::space::horizontal())
-+            .push(outline_button(if self.by_name { "Sort: name" } else { "Sort: size" }, false, Some(Message::Sort)));
 +
-+        // Space used, by source.
-+        let total: u64 = all.iter().map(|a| a.size).sum();
-+        let groups: Vec<(&'static str, Color, u64)> = Source::ALL
-+            .iter()
-+            .map(|&s| (s.name(), source_color(Some(s)), all.iter().filter(|a| a.source == s && !a.system).map(|a| a.size).sum()))
-+            .chain(std::iter::once(("System", source_color(None), all.iter().filter(|a| a.system).map(|a| a.size).sum())))
-+            .filter(|g| g.2 > 0)
-+            .collect();
-+        let mut stacked = widget::row::with_capacity(groups.len()).height(Length::Fixed(8.0));
-+        let mut legend = widget::row::with_capacity(groups.len()).spacing(16);
-+        for &(name, color, size) in &groups {
-+            let portion = ((size as f64 / total.max(1) as f64) * 1000.0).round().max(1.0) as u16;
-+            stacked = stacked.push(widget::container(widget::Space::new()).width(Length::FillPortion(portion)).height(Length::Fill).class(fill(color, 0.0)));
-+            legend = legend.push(
-+                widget::row::with_capacity(3)
-+                    .push(widget::container(widget::Space::new().width(Length::Fixed(8.0)).height(Length::Fixed(8.0))).class(fill(color, 2.0)))
-+                    .push(widget::text(name).size(11).class(theme::Text::Custom(muted)))
-+                    .push(widget::text(format_size(size)).size(11).font(cosmic::font::mono()))
-+                    .spacing(6)
-+                    .align_y(Alignment::Center),
-+            );
-+        }
-+        let clean_label = if self.cleaning {
-+            "Cleaning…"
-+        } else if inst.unused_runtimes == 0 {
-+            "Cleaned"
-+        } else {
-+            "Clean up"
-+        };
-+        let storage = widget::container(
-+            widget::column::with_capacity(3)
-+                .push(
-+                    widget::row::with_capacity(5)
-+                        .push(widget::text::body(format_size(total)).font(cosmic::font::semibold()))
-+                        .push(widget::text::caption("used by installed apps").class(theme::Text::Custom(faint)))
-+                        .push(widget::space::horizontal())
-+                        .push(
-+                            widget::row::with_capacity(2)
-+                                .push(widget::text::caption("Unused Flatpak runtimes").class(theme::Text::Custom(muted)))
-+                                .push(widget::text::caption(format_size(inst.unused_runtimes)).font(cosmic::font::mono()))
-+                                .spacing(6),
-+                        )
-+                        .push(outline_button(clean_label, true, (inst.unused_runtimes > 0 && !self.cleaning).then_some(Message::Clean)))
-+                        .spacing(10)
-+                        .align_y(Alignment::Center),
-+                )
-+                .push(widget::container(stacked).width(Length::Fill).class(track(4.0)))
-+                .push(legend)
-+                .spacing(8),
-+        )
-+        .padding([14, 16])
-+        .class(surface(0.04, 0.06, 14.0));
-+
-+        // The table.
-+        let mut table = widget::column::with_capacity(shown.len() + 1).spacing(2);
++        // The table, in one card with hairlines between rows.
++        let mut table = widget::column::with_capacity(shown.len() * 2 + 1);
 +        table = table.push(
 +            widget::row::with_capacity(6)
-+                .push(widget::Space::new().width(Length::Fixed(40.0)))
++                .push(widget::Space::new().width(Length::Fixed(36.0)))
 +                .push(head("App", Length::Fill))
-+                .push(head("Source", Length::Fixed(96.0)))
-+                .push(head("Version", Length::Fixed(110.0)))
-+                .push(widget::text(String::from("Size")).size(11).font(cosmic::font::semibold()).width(Length::Fixed(80.0)).align_x(iced::alignment::Horizontal::Right).class(theme::Text::Custom(faint)))
-+                .push(widget::Space::new().width(Length::Fixed(120.0)))
-+                .spacing(12)
-+                .padding([0, 14, 6, 14]),
++                .push(head("Source", Length::Fixed(104.0)))
++                .push(head("Version", Length::Fixed(140.0)))
++                .push(
++                    widget::text(String::from("Size"))
++                        .size(11)
++                        .font(cosmic::font::semibold())
++                        .width(Length::Fixed(76.0))
++                        .align_x(iced::alignment::Horizontal::Right)
++                        .class(theme::Text::Custom(faint)),
++                )
++                .push(widget::Space::new().width(Length::Fixed(128.0)))
++                .spacing(14)
++                .padding([10, 16]),
 +        );
 +        for a in &shown {
-+            table = table.push(self.app_row(a));
++            table = table.push(hairline()).push(self.app_row(a));
 +        }
 +        if shown.is_empty() {
-+            table = table.push(widget::container(widget::text::body("No apps match").class(theme::Text::Custom(muted))).padding(14));
++            table = table.push(hairline()).push(widget::container(widget::text::body("No apps match").class(theme::Text::Custom(muted))).padding(16));
 +        }
 +
-+        let mut col = widget::column::with_capacity(4).push(bar).push(storage).spacing(14).padding([18, 26, 0, 26]);
++        let mut col = widget::column::with_capacity(4).push(bar).spacing(14).padding([16, 24, 0, 24]);
 +        if let Some(e) = &self.error {
 +            col = col.push(widget::text::body(e.clone()).class(theme::Text::Color(HOT)));
 +        }
-+        col.push(widget::scrollable(widget::container(table).padding([0, 0, 18, 0])).height(Length::Fill)).into()
++        col.push(
++            widget::scrollable(widget::container(widget::container(table).class(surface(0.03, 0.07, 14.0))).padding([0, 8, 18, 0]))
++                .height(Length::Fill),
++        )
++        .into()
 +    }
 +
 +    fn app_row<'a>(&'a self, a: &'a App) -> Element<'a, Message> {
@@ -10958,13 +12935,13 @@ index 0000000..8dc2f39
 +            widget::text(String::from("Part of the system")).size(11).class(theme::Text::Custom(faint)).into()
 +        } else {
 +            button::custom(widget::text::caption("Uninstall").font(cosmic::font::semibold()))
-+                .padding([7, 14])
++                .padding([6, 14])
 +                .class(danger_outline())
 +                .on_press(Message::Ask(a.id.clone()))
 +                .into()
 +        };
 +        let line = widget::row::with_capacity(6)
-+            .push(app_icon(&a.icon, &a.name, 32.0))
++            .push(app_icon(&a.icon, &a.name, 36.0))
 +            .push(
 +                widget::column::with_capacity(2)
 +                    .push(widget::text::body(a.name.clone()).font(cosmic::font::semibold()))
@@ -10972,18 +12949,24 @@ index 0000000..8dc2f39
 +                    .spacing(2)
 +                    .width(Length::Fill),
 +            )
-+            .push(widget::container(source_pill(a)).width(Length::Fixed(96.0)))
-+            .push(widget::text(a.version.clone()).size(11).font(cosmic::font::mono()).width(Length::Fixed(110.0)).class(theme::Text::Custom(muted)))
-+            .push(widget::text(format_size(a.size)).size(12).font(cosmic::font::mono()).width(Length::Fixed(80.0)).align_x(iced::alignment::Horizontal::Right))
-+            .push(widget::container(action).width(Length::Fixed(120.0)).align_x(Alignment::End))
-+            .spacing(12)
-+            .padding([10, 14])
++            .push(widget::container(source_pill(a)).width(Length::Fixed(104.0)))
++            .push(
++                widget::text(short_version(&a.version))
++                    .size(11)
++                    .font(cosmic::font::mono())
++                    .width(Length::Fixed(140.0))
++                    .class(theme::Text::Custom(muted)),
++            )
++            .push(widget::text(format_size(a.size)).size(12).font(cosmic::font::mono()).width(Length::Fixed(76.0)).align_x(iced::alignment::Horizontal::Right))
++            .push(widget::container(action).width(Length::Fixed(128.0)).align_x(Alignment::End))
++            .spacing(14)
++            .padding([10, 16])
 +            .align_y(Alignment::Center);
 +        let mut col = widget::column::with_capacity(2).push(line);
 +        if confirming {
-+            let mut ask = widget::column::with_capacity(2)
++            let mut ask = widget::column::with_capacity(3)
 +                .push(widget::text::body(format!("Remove {}? This frees {}.", a.name, format_size(a.size))).font(cosmic::font::semibold()))
-+                .spacing(6)
++                .spacing(8)
 +                .width(Length::Fill);
 +            if let Some(data) = &a.data {
 +                ask = ask.push(
@@ -10997,78 +12980,258 @@ index 0000000..8dc2f39
 +            } else if a.source == Source::Local || a.source == Source::AppImage {
 +                ask = ask.push(widget::text::caption("It goes to the trash, so you can still get it back.").class(theme::Text::Custom(muted)));
 +            }
++            if sources::needs_admin(a) {
++                ask = ask.push(widget::text::caption("Needs your password.").class(theme::Text::Custom(faint)));
++            }
 +            col = col.push(
-+                widget::row::with_capacity(3)
-+                    .push(ask)
-+                    .push(text_button("Cancel", false, Message::Ask(a.id.clone())))
++                widget::container(
++                    widget::row::with_capacity(3)
++                        .push(ask)
++                        .push(text_button("Cancel", false, Message::Ask(a.id.clone())))
++                        .push(
++                            button::custom(widget::text::caption("Remove").font(cosmic::font::semibold()))
++                                .padding([9, 18])
++                                .class(style_fn(|_, hover| {
++                                    let mut s = button::Style::new();
++                                    s.background = Some(Color { a: if hover { 0.9 } else { 1.0 }, ..HOT }.into());
++                                    s.border_radius = 17.0.into();
++                                    s.text_color = Some(rgb(0x1a0d0c));
++                                    s
++                                }))
++                                .on_press(Message::Remove(a.id.clone())),
++                        )
++                        .spacing(12)
++                        .align_y(Alignment::Center),
++                )
++                .padding([12, 16])
++                .class(theme::Container::custom(|_| widget::container::Style {
++                    background: Some(Color { a: 0.07, ..HOT }.into()),
++                    ..Default::default()
++                })),
++            );
++        }
++        col.into()
++    }
++
++    /// What takes the most space, where it is, and what can be cleaned up.
++    fn storage_view(&self) -> Element<'_, Message> {
++        let Some(inst) = &self.installed else {
++            return centered("Looking at what's installed…");
++        };
++        let all = self.apps();
++        let total: u64 = all.iter().map(|a| a.size).sum();
++        let groups: Vec<(&'static str, Color, u64, usize)> = Source::ALL
++            .iter()
++            .map(|&s| {
++                let apps: Vec<&&App> = all.iter().filter(|a| a.source == s && !a.system).collect();
++                (s.name(), source_color(Some(s)), apps.iter().map(|a| a.size).sum(), apps.len())
++            })
++            .chain(std::iter::once((
++                "System",
++                source_color(None),
++                all.iter().filter(|a| a.system).map(|a| a.size).sum(),
++                all.iter().filter(|a| a.system).count(),
++            )))
++            .filter(|g| g.2 > 0)
++            .collect();
++        let mut stacked = widget::row::with_capacity(groups.len()).height(Length::Fixed(10.0)).spacing(2);
++        let mut legend = widget::row::with_capacity(groups.len()).spacing(18);
++        for &(name, color, size, n) in &groups {
++            let portion = ((size as f64 / total.max(1) as f64) * 1000.0).round().max(1.0) as u16;
++            stacked = stacked.push(widget::container(widget::Space::new()).width(Length::FillPortion(portion)).height(Length::Fill).class(fill(color, 3.0)));
++            legend = legend.push(
++                widget::column::with_capacity(2)
 +                    .push(
-+                        button::custom(widget::text::caption("Remove").font(cosmic::font::semibold()))
-+                            .padding([9, 18])
-+                            .class(style_fn(|_, hover| {
-+                                let mut s = button::Style::new();
-+                                s.background = Some(Color { a: if hover { 0.9 } else { 1.0 }, ..HOT }.into());
-+                                s.border_radius = 17.0.into();
-+                                s.text_color = Some(rgb(0x1a0d0c));
-+                                s
-+                            }))
-+                            .on_press(Message::Remove(a.id.clone())),
++                        widget::row::with_capacity(2)
++                            .push(widget::container(widget::Space::new().width(Length::Fixed(8.0)).height(Length::Fixed(8.0))).class(fill(color, 2.0)))
++                            .push(widget::text(name).size(11).font(cosmic::font::semibold()))
++                            .spacing(6)
++                            .align_y(Alignment::Center),
++                    )
++                    .push(widget::text(format!("{} · {n} apps", format_size(size))).size(11).font(cosmic::font::mono()).class(theme::Text::Custom(muted)))
++                    .spacing(3),
++            );
++        }
++        let summary = widget::container(
++            widget::column::with_capacity(3)
++                .push(
++                    widget::row::with_capacity(2)
++                        .push(widget::text(format_size(total)).size(22).font(cosmic::font::bold()))
++                        .push(widget::text::body("used by installed apps").class(theme::Text::Custom(muted)))
++                        .spacing(10)
++                        .align_y(Alignment::Center),
++                )
++                .push(stacked)
++                .push(legend)
++                .spacing(12),
++        )
++        .padding([16, 18])
++        .width(Length::Fill)
++        .class(surface(0.04, 0.07, 14.0));
++
++        // Things that can go.
++        let clean_row = |title: &'static str, detail: String, size: u64, busy: bool, msg: Message| {
++            widget::row::with_capacity(4)
++                .push(
++                    widget::column::with_capacity(2)
++                        .push(widget::text::body(title).font(cosmic::font::semibold()))
++                        .push(widget::text::caption(detail).class(theme::Text::Custom(muted)))
++                        .spacing(2)
++                        .width(Length::Fill),
++                )
++                .push(widget::text(format_size(size)).size(13).font(cosmic::font::mono()))
++                .push(outline_button(
++                    if busy { "Cleaning…" } else if size == 0 { "Nothing to clean" } else { "Clean up" },
++                    true,
++                    (size > 0 && self.busy.is_none()).then_some(msg),
++                ))
++                .spacing(16)
++                .padding([12, 16])
++                .align_y(Alignment::Center)
++        };
++        let unused = inst.unused.len();
++        let cleanup = widget::container(
++            widget::column::with_capacity(3)
++                .push(clean_row(
++                    "Unused Flatpak runtimes",
++                    if unused == 0 { "Every runtime is still used by an app".into() } else { format!("{unused} runtimes no app needs any more") },
++                    inst.unused_size(),
++                    self.busy == Some("runtimes"),
++                    Message::Clean,
++                ))
++                .push(hairline())
++                .push(clean_row(
++                    "Downloaded packages",
++                    "Installers apt keeps in /var/cache/apt/archives after updates".into(),
++                    inst.apt_cache,
++                    self.busy == Some("apt"),
++                    Message::CleanApt,
++                )),
++        )
++        .class(surface(0.03, 0.07, 14.0));
++
++        // Biggest apps, with where they live and how much data they keep.
++        let mut biggest: Vec<&App> = all.clone();
++        biggest.sort_by_key(|a| std::cmp::Reverse(a.size + self.data_sizes.get(&a.id).copied().unwrap_or(0)));
++        let largest = biggest.first().map_or(1, |a| a.size + self.data_sizes.get(&a.id).copied().unwrap_or(0)).max(1);
++        let mut list = widget::column::with_capacity(BIGGEST * 2);
++        for (i, a) in biggest.iter().take(BIGGEST).enumerate() {
++            if i > 0 {
++                list = list.push(hairline());
++            }
++            let data = self.data_sizes.get(&a.id).copied().unwrap_or(0);
++            let color = source_color(if a.system { None } else { Some(a.source) });
++            let share = ((a.size + data) as f64 / largest as f64 * 1000.0).round().max(1.0) as u16;
++            let mut bar = widget::row::with_capacity(2).height(Length::Fixed(4.0));
++            bar = bar.push(widget::container(widget::Space::new()).width(Length::FillPortion(share)).height(Length::Fill).class(fill(color, 2.0)));
++            if share < 1000 {
++                bar = bar.push(widget::Space::new().width(Length::FillPortion(1000 - share)));
++            }
++            let mut where_ = widget::row::with_capacity(2)
++                .push(widget::text(a.location.clone()).size(10).font(cosmic::font::mono()).class(theme::Text::Custom(faint)))
++                .spacing(12);
++            if data > 0
++                && let Some(d) = &a.data
++            {
++                where_ = where_.push(widget::text(format!("data {} in {d}", format_size(data))).size(10).font(cosmic::font::mono()).class(theme::Text::Custom(faint)));
++            }
++            list = list.push(
++                widget::row::with_capacity(4)
++                    .push(app_icon(&a.icon, &a.name, 32.0))
++                    .push(
++                        widget::column::with_capacity(3)
++                            .push(
++                                widget::row::with_capacity(2)
++                                    .push(widget::text::body(a.name.clone()).font(cosmic::font::semibold()))
++                                    .push(source_pill(a))
++                                    .spacing(10)
++                                    .align_y(Alignment::Center),
++                            )
++                            .push(where_)
++                            .push(widget::container(bar).width(Length::Fill).class(track(2.0)))
++                            .spacing(5)
++                            .width(Length::Fill),
++                    )
++                    .push(
++                        widget::column::with_capacity(2)
++                            .push(widget::text(format_size(a.size + data)).size(13).font(cosmic::font::mono()))
++                            .push(widget::text(if data > 0 { format!("app {}", format_size(a.size)) } else { String::new() }).size(10).font(cosmic::font::mono()).class(theme::Text::Custom(faint)))
++                            .align_x(Alignment::End)
++                            .width(Length::Fixed(90.0)),
 +                    )
 +                    .spacing(14)
-+                    .padding([4, 14, 14, 66])
++                    .padding([10, 16])
 +                    .align_y(Alignment::Center),
 +            );
 +        }
-+        widget::container(col)
-+            .class(theme::Container::custom(move |t| {
-+                let on = on(t);
-+                widget::container::Style {
-+                    background: confirming.then(|| Color { a: 0.07, ..HOT }.into()),
-+                    border: iced::Border {
-+                        radius: 12.0.into(),
-+                        width: 1.0,
-+                        color: if confirming { Color { a: 0.25, ..HOT } } else { Color { a: 0.0, ..on } },
-+                    },
-+                    ..Default::default()
-+                }
-+            }))
-+            .into()
++
++        let mut col = widget::column::with_capacity(6).spacing(18).padding([16, 24, 22, 24]).push(summary);
++        if let Some(e) = &self.error {
++            col = col.push(widget::text::body(e.clone()).class(theme::Text::Color(HOT)));
++        }
++        col = col
++            .push(section("Clean up"))
++            .push(cleanup)
++            .push(section("Biggest apps"))
++            .push(widget::container(list).class(surface(0.03, 0.07, 14.0)));
++        widget::scrollable(widget::container(col).padding([0, 8, 0, 0])).height(Length::Fill).into()
++    }
++
++    /// Ticked unless safe updates hold it back: kept versions never, and with
++    /// safe updates on, no new major versions, games or drivers.
++    fn default_pick(&self, p: &Pending) -> bool {
++        !p.held && !(self.safe && (p.major || matches!(p.category, Category::Gaming | Category::Drivers)))
++    }
++
++    fn picked(&self) -> Vec<Pending> {
++        self.updates.iter().flat_map(|u| &u.items).filter(|p| self.selected.contains(&key(p))).cloned().collect()
 +    }
 +
 +    fn updates_view(&self) -> Element<'_, Message> {
 +        let Some(u) = &self.updates else {
 +            return centered("Checking for updates…");
 +        };
-+        let n = u.count();
-+        let done_ok = matches!(self.state, UpdateState::Done(Ok(())));
++        let picked = self.picked();
++        let n = picked.len();
++        let size: u64 = picked.iter().map(|p| p.size).sum();
++        let restart = picked.iter().any(|p| p.restart);
++        let waiting = u.items.len() - n;
 +        let (title, sub) = match &self.state {
-+            UpdateState::Running => (format!("Updating {n} items…"), "System and firmware updates ask for your password".to_string()),
-+            UpdateState::Done(Ok(())) if u.restart() => ("Everything is up to date".into(), "Restart to finish the update".into()),
-+            UpdateState::Done(Ok(())) => ("Everything is up to date".into(), "All updates are installed".into()),
++            UpdateState::Running => (format!("Installing {n} updates…"), "This can take a few minutes".to_string()),
++            UpdateState::Done(Ok(())) if restart => ("Updates installed".into(), "Restart to finish the update".into()),
++            UpdateState::Done(Ok(())) => ("Updates installed".into(), self.checked_text()),
 +            UpdateState::Done(Err(e)) => ("Some updates didn't install".into(), e.clone()),
-+            UpdateState::Ready if n == 0 => ("Everything is up to date".into(), self.checked_text()),
-+            UpdateState::Ready => {
-+                let restart = if u.restart() { "Some need a restart · " } else { "" };
-+                (format!("{n} updates · {}", format_size(u.size())), format!("{restart}{}", self.checked_text()))
-+            }
++            UpdateState::Ready if u.items.is_empty() => ("Everything is up to date".into(), self.checked_text()),
++            UpdateState::Ready => (
++                format!("{} updates · {n} selected · {}", u.items.len(), format_size(size)),
++                if waiting > 0 { format!("{waiting} wait for you · {}", self.checked_text()) } else { self.checked_text() },
++            ),
 +        };
-+        let main: Option<(&str, Message)> = match &self.state {
-+            UpdateState::Ready if n > 0 => Some(("Update all", Message::UpdateAll)),
-+            UpdateState::Done(Ok(())) if u.restart() => Some(("Restart now", Message::Restart)),
-+            UpdateState::Done(_) => Some(("Check again", Message::Check(false))),
++        let main: Option<(String, Message)> = match &self.state {
++            UpdateState::Ready if n > 0 => Some((format!("Update {n} selected"), Message::UpdateAll)),
++            UpdateState::Done(Ok(())) if restart => Some(("Restart now".into(), Message::Restart)),
++            UpdateState::Done(_) => Some(("Check again".into(), Message::Check(false))),
 +            _ => None,
 +        };
-+        let mut summary = widget::row::with_capacity(4)
-+            .push(
-+                widget::container(icon::from_name("software-update-available-symbolic").size(24).symbolic(true))
-+                    .center_x(Length::Fixed(48.0))
-+                    .center_y(Length::Fixed(48.0))
-+                    .class(theme::Container::custom(|t| widget::container::Style {
-+                        background: Some(Color { a: 0.08, ..on(t) }.into()),
-+                        icon_color: Some(t.cosmic().accent_color().into()),
-+                        border: iced::Border { radius: 14.0.into(), ..Default::default() },
-+                        ..Default::default()
-+                    })),
-+            )
++
++        // Summary: counts per category, like the Storage overview.
++        let counts: Vec<(Category, usize)> =
++            Category::ALL.iter().map(|&c| (c, u.items.iter().filter(|p| p.category == c).count())).filter(|c| c.1 > 0).collect();
++        let mut stacked = widget::row::with_capacity(counts.len()).height(Length::Fixed(10.0)).spacing(2);
++        let mut legend = widget::row::with_capacity(counts.len()).spacing(18);
++        for &(c, count) in &counts {
++            let color = category_color(c);
++            stacked = stacked.push(widget::container(widget::Space::new()).width(Length::FillPortion(count as u16)).height(Length::Fill).class(fill(color, 3.0)));
++            legend = legend.push(
++                widget::row::with_capacity(3)
++                    .push(widget::container(widget::Space::new().width(Length::Fixed(8.0)).height(Length::Fixed(8.0))).class(fill(color, 2.0)))
++                    .push(widget::text(c.title()).size(11).font(cosmic::font::semibold()))
++                    .push(widget::text(count.to_string()).size(11).font(cosmic::font::mono()).class(theme::Text::Custom(muted)))
++                    .spacing(6)
++                    .align_y(Alignment::Center),
++            );
++        }
++        let mut head = widget::row::with_capacity(4)
 +            .push(
 +                widget::column::with_capacity(2)
 +                    .push(widget::text(title).size(18).font(cosmic::font::bold()))
@@ -11077,91 +13240,115 @@ index 0000000..8dc2f39
 +                    .width(Length::Fill),
 +            )
 +            .push(text_button("Check now", false, Message::Check(true)))
-+            .spacing(18)
++            .spacing(14)
 +            .align_y(Alignment::Center);
 +        if let Some((label, msg)) = main {
-+            summary = summary.push(
-+                button::custom(widget::text::body(label).font(cosmic::font::bold()))
-+                    .padding([11, 22])
-+                    .class(style_fn(|t, hover| {
-+                        let c = t.cosmic();
-+                        let accent: Color = c.accent_color().into();
-+                        let mut s = button::Style::new();
-+                        s.background = Some(Color { a: if hover { 0.9 } else { 1.0 }, ..accent }.into());
-+                        s.border_radius = 20.0.into();
-+                        s.text_color = Some(c.on_accent_color().into());
-+                        s
-+                    }))
-+                    .on_press(msg),
-+            );
++            head = head.push(button::custom(widget::text::body(label).font(cosmic::font::bold())).padding([10, 20]).class(accent_fill()).on_press(msg));
 +        }
-+        let mut col = widget::column::with_capacity(6)
-+            .push(widget::container(summary).padding([18, 20]).class(surface(0.05, 0.08, 16.0)))
-+            .spacing(20);
++        let mut summary = widget::column::with_capacity(5).push(head).spacing(14);
++        if !counts.is_empty() {
++            summary = summary.push(stacked).push(legend);
++        }
++        summary = summary.push(hairline()).push(
++            widget::row::with_capacity(2)
++                .push(
++                    widget::column::with_capacity(2)
++                        .push(widget::text::body("Safe updates").font(medium()))
++                        .push(
++                            widget::text::caption("New major versions, games and drivers wait until you tick them, so a working game setup isn't changed behind your back")
++                                .class(theme::Text::Custom(muted)),
++                        )
++                        .spacing(2)
++                        .width(Length::Fill),
++                )
++                .push(widget::toggler(self.safe).on_toggle(Message::Safe))
++                .spacing(14)
++                .align_y(Alignment::Center),
++        );
++        let mut col = widget::column::with_capacity(12)
++            .push(widget::container(summary).padding([16, 18]).class(surface(0.04, 0.07, 14.0)))
++            .spacing(18);
 +        if let Some(e) = &self.error {
 +            col = col.push(widget::text::body(e.clone()).class(theme::Text::Color(HOT)));
 +        }
 +
-+        let state = |p: &Pending| -> (String, Color) {
++        let state = |p: &Pending, on: bool| -> (String, Color) {
++            let fg = Color { a: 0.68, ..on_color() };
 +            match &self.state {
-+                UpdateState::Running => ("Updating…".into(), Color { a: 0.68, ..on(&theme::active()) }),
-+                UpdateState::Done(Ok(())) if p.restart => ("Restart to finish".into(), WARM),
-+                UpdateState::Done(Ok(())) => ("Up to date".into(), theme::active().cosmic().accent_color().into()),
-+                _ => ("Ready".into(), Color { a: 0.68, ..on(&theme::active()) }),
++                UpdateState::Running if on => ("Updating…".into(), fg),
++                UpdateState::Done(Ok(())) if on && p.restart => ("Restart to finish".into(), WARM),
++                UpdateState::Done(Ok(())) if on => ("Updated".into(), theme::active().cosmic().accent_color().into()),
++                _ if p.held => ("Kept".into(), fg),
++                _ if on => ("Selected".into(), fg),
++                _ => ("Waits".into(), fg),
 +            }
 +        };
-+        for (title, sub, list) in [
-+            ("System", "apt · Pop!_OS", &u.system),
-+            ("Flatpak", "Flathub and your own", &u.flatpak),
-+            ("Snap", "Snap Store", &u.snap),
-+            ("Firmware", "fwupd", &u.firmware),
-+        ] {
-+            if list.is_empty() {
-+                continue;
-+            }
-+            let mut card = widget::column::with_capacity(list.len() * 2);
-+            for (i, p) in list.iter().enumerate() {
++        for &(c, _) in &counts {
++            let items: Vec<&Pending> = u.items.iter().filter(|p| p.category == c).collect();
++            let all_on = items.iter().filter(|p| !p.held).all(|p| self.selected.contains(&key(p)));
++            let mut card = widget::column::with_capacity(items.len() * 2);
++            for (i, p) in items.iter().enumerate() {
 +                if i > 0 {
 +                    card = card.push(hairline());
 +                }
-+                let (text, color) = state(p);
-+                let mut line = widget::row::with_capacity(6)
++                let k = key(p);
++                let on = self.selected.contains(&k);
++                let (text, color) = state(p, on);
++                let mut badges = widget::row::with_capacity(3).spacing(6);
++                if p.major {
++                    badges = badges.push(tag("New major version", HOT));
++                }
++                if p.restart {
++                    badges = badges.push(tag("Needs restart", WARM));
++                }
++                if p.held {
++                    badges = badges.push(tag("Kept at this version", source_color(None)));
++                }
++                let mut line = widget::row::with_capacity(7)
++                    .push(widget::checkbox(on).on_toggle_maybe((!p.held).then(|| {
++                        let k = k.clone();
++                        move |_| Message::Toggle(k.clone())
++                    })))
 +                    .push(app_icon(&p.icon, &p.name, 30.0))
 +                    .push(
 +                        widget::column::with_capacity(2)
-+                            .push(widget::text::body(p.name.clone()).font(cosmic::font::semibold()))
++                            .push(
++                                widget::row::with_capacity(2)
++                                    .push(widget::text::body(p.name.clone()).font(cosmic::font::semibold()))
++                                    .push(badges)
++                                    .spacing(10)
++                                    .align_y(Alignment::Center),
++                            )
 +                            .push(
 +                                widget::row::with_capacity(2)
 +                                    .push(widget::text(format!("{} → ", p.from)).size(11).font(cosmic::font::mono()).class(theme::Text::Custom(muted)))
 +                                    .push(widget::text(p.to.clone()).size(11).font(cosmic::font::mono())),
 +                            )
-+                            .spacing(2)
++                            .spacing(3)
 +                            .width(Length::Fill),
 +                    )
++                    .push(widget::text(format_size(p.size)).size(12).font(cosmic::font::mono()).width(Length::Fixed(70.0)).align_x(iced::alignment::Horizontal::Right).class(theme::Text::Custom(muted)))
++                    .push(widget::text(text).size(12).font(cosmic::font::semibold()).width(Length::Fixed(110.0)).align_x(iced::alignment::Horizontal::Right).class(theme::Text::Color(color)))
 +                    .spacing(14)
 +                    .align_y(Alignment::Center);
-+                if p.restart && !done_ok {
-+                    line = line.push(
-+                        widget::container(widget::text(String::from("Needs restart")).size(11).font(cosmic::font::semibold()).class(theme::Text::Color(WARM)))
-+                            .padding([4, 10])
-+                            .class(fill(Color { a: 0.14, ..WARM }, 12.0)),
-+                    );
++                if p.kind != sources::Kind::Firmware {
++                    line = line.push(text_button(if p.held { "Allow updates" } else { "Keep version" }, false, Message::Keep(k.clone(), !p.held)));
 +                }
-+                line = line
-+                    .push(widget::text(format_size(p.size)).size(12).font(cosmic::font::mono()).width(Length::Fixed(70.0)).align_x(iced::alignment::Horizontal::Right).class(theme::Text::Custom(muted)))
-+                    .push(widget::text(text).size(12).font(cosmic::font::semibold()).width(Length::Fixed(110.0)).align_x(iced::alignment::Horizontal::Right).class(theme::Text::Color(color)));
 +                card = card.push(widget::container(line).padding([8, 16]));
 +            }
 +            col = col.push(
 +                widget::column::with_capacity(2)
 +                    .push(
-+                        widget::row::with_capacity(2)
-+                            .push(widget::text::body(title).font(cosmic::font::semibold()).class(theme::Text::Custom(soft)))
-+                            .push(widget::text::caption(sub).class(theme::Text::Custom(faint)))
++                        widget::row::with_capacity(4)
++                            .push(widget::container(widget::Space::new().width(Length::Fixed(8.0)).height(Length::Fixed(8.0))).class(fill(category_color(c), 2.0)))
++                            .push(widget::text::body(c.title()).font(cosmic::font::semibold()).class(theme::Text::Custom(soft)))
++                            .push(widget::text::caption(c.detail()).class(theme::Text::Custom(faint)).width(Length::Fill))
++                            .push(text_button(if all_on { "Select none" } else { "Select all" }, false, Message::SelectCategory(c, !all_on)))
 +                            .spacing(10)
-+                            .padding([0, 2]),
++                            .padding([0, 2])
++                            .align_y(Alignment::Center),
 +                    )
-+                    .push(widget::container(card).class(surface(0.04, 0.06, 12.0)))
++                    .push(widget::container(card).class(surface(0.03, 0.07, 14.0)))
 +                    .spacing(8),
 +            );
 +        }
@@ -11170,7 +13357,7 @@ index 0000000..8dc2f39
 +                .push(
 +                    widget::column::with_capacity(2)
 +                        .push(widget::text::body("Update automatically at night").font(medium()))
-+                        .push(widget::text::caption("Flatpak apps only. System and firmware updates always ask first.").class(theme::Text::Custom(muted)))
++                        .push(widget::text::caption("Flatpak apps only, except the ones you keep. System and firmware updates always ask first.").class(theme::Text::Custom(muted)))
 +                        .spacing(2)
 +                        .width(Length::Fill),
 +                )
@@ -11178,7 +13365,7 @@ index 0000000..8dc2f39
 +                .padding([4, 2])
 +                .align_y(Alignment::Center),
 +        );
-+        widget::scrollable(col.padding([22, 26])).height(Length::Fill).into()
++        widget::scrollable(widget::container(col.padding([16, 24, 22, 24])).padding([0, 8, 0, 0])).height(Length::Fill).into()
 +    }
 +
 +    fn checked_text(&self) -> String {
@@ -11292,38 +13479,6 @@ index 0000000..8dc2f39
 +    .into()
 +}
 +
-+fn chip<'a>(name: &'static str, source: Option<Source>, count: usize, on_: bool) -> Element<'a, Message> {
-+    let dot_color = if source.is_none() { None } else { Some(source_color(source)) };
-+    button::custom(
-+        widget::row::with_capacity(3)
-+            .push(
-+                widget::container(widget::Space::new().width(Length::Fixed(7.0)).height(Length::Fixed(7.0))).class(theme::Container::custom(move |t| {
-+                    widget::container::Style {
-+                        background: Some(dot_color.unwrap_or(on(t)).into()),
-+                        border: iced::Border { radius: 4.0.into(), ..Default::default() },
-+                        ..Default::default()
-+                    }
-+                })),
-+            )
-+            .push(widget::text::caption(name).font(cosmic::font::semibold()))
-+            .push(widget::text(count.to_string()).size(11).font(cosmic::font::mono()).class(theme::Text::Custom(faint)))
-+            .spacing(6)
-+            .align_y(Alignment::Center),
-+    )
-+    .padding([7, 14])
-+    .class(style_fn(move |t, hover| {
-+        let mut s = button::Style::new();
-+        s.background = Some(Color { a: if on_ { 0.12 } else if hover { 0.07 } else { 0.04 }, ..on(t) }.into());
-+        s.border_radius = 15.0.into();
-+        s.border_width = 1.0;
-+        s.border_color = Color { a: if on_ { 0.16 } else { 0.07 }, ..on(t) };
-+        s.text_color = Some(Color { a: if on_ { 1.0 } else { 0.82 }, ..on(t) });
-+        s
-+    }))
-+    .on_press(Message::Filter(source))
-+    .into()
-+}
-+
 +fn style_fn(f: impl Fn(&cosmic::Theme, bool) -> button::Style + Copy + 'static) -> theme::Button {
 +    theme::Button::Custom {
 +        active: Box::new(move |_, t| f(t, false)),
@@ -11385,12 +13540,61 @@ index 0000000..8dc2f39
 +        s
 +    })
 +}
++
++fn section<'a>(title: &'static str) -> Element<'a, Message> {
++    widget::container(widget::text::body(title).font(cosmic::font::semibold()).class(theme::Text::Custom(soft))).padding([0, 2]).into()
++}
++
++/// "4:24.2.7-0ubuntu0.24.04.7" → "24.2.7".
++fn short_version(v: &str) -> String {
++    let v = v.split_once(':').map_or(v, |(_, r)| r);
++    v.split(['-', '+', '~']).next().unwrap_or(v).to_string()
++}
++
++fn accent_fill() -> theme::Button {
++    style_fn(|t, hover| {
++        let c = t.cosmic();
++        let accent: Color = c.accent_color().into();
++        let mut s = button::Style::new();
++        s.background = Some(Color { a: if hover { 0.9 } else { 1.0 }, ..accent }.into());
++        s.border_radius = 18.0.into();
++        s.text_color = Some(c.on_accent_color().into());
++        s
++    })
++}
++
++fn key(p: &Pending) -> String {
++    format!("{:?}:{}", p.kind, p.id)
++}
++
++fn on_color() -> Color {
++    theme::active().cosmic().background(false).on.into()
++}
++
++fn category_color(c: Category) -> Color {
++    match c {
++        Category::Gaming => rgb(0x6ee59a),
++        Category::Drivers => rgb(0x9db8ff),
++        Category::Desktop => rgb(0xc79bff),
++        Category::Apps => rgb(0x8ab4ff),
++        Category::Development => rgb(0xe6b07a),
++        Category::System => rgb(0x8c93a3),
++        Category::Firmware => rgb(0xf0c06a),
++    }
++}
++
++fn tag<'a>(label: &'static str, color: Color) -> Element<'a, Message> {
++    widget::container(widget::text(label).size(10).font(cosmic::font::semibold()).class(theme::Text::Color(color)))
++        .padding([2, 8])
++        .class(fill(Color { a: 0.14, ..color }, 10.0))
++        .into()
++}
 diff --git a/wlui-software/src/sources.rs b/wlui-software/src/sources.rs
 new file mode 100644
-index 0000000..942dbd1
+index 0000000..fe03234
 --- /dev/null
 +++ b/wlui-software/src/sources.rs
-@@ -0,0 +1,688 @@
+@@ -0,0 +1,929 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Installed apps and available updates from every place software comes
@@ -11444,12 +13648,23 @@ index 0000000..942dbd1
 +    pub data: Option<String>,
 +    /// Folder removed with a local app.
 +    pub folder: Option<PathBuf>,
++    /// Where the app itself is stored.
++    pub location: String,
 +}
 +
 +#[derive(Debug, Clone, Default, PartialEq)]
 +pub struct Installed {
 +    pub apps: Vec<App>,
-+    pub unused_runtimes: u64,
++    /// Runtimes no app uses any more ("user" or "system" refs) and their size.
++    pub unused: Vec<(String, String, u64)>,
++    /// Downloaded .deb files apt keeps in /var/cache/apt/archives.
++    pub apt_cache: u64,
++}
++
++impl Installed {
++    pub fn unused_size(&self) -> u64 {
++        self.unused.iter().map(|u| u.2).sum()
++    }
 +}
 +
 +pub fn installed() -> Installed {
@@ -11463,7 +13678,10 @@ index 0000000..942dbd1
 +    for a in &mut apps {
 +        a.icon = icon_path(&a.icon);
 +    }
-+    Installed { apps, unused_runtimes: unused_runtimes() }
++    let apt_cache = host(&["sh", "-c", "du -sb /var/cache/apt/archives 2>/dev/null"])
++        .and_then(|o| o.split_whitespace().next()?.parse().ok())
++        .unwrap_or(0);
++    Installed { apps, unused: unused_runtimes(), apt_cache }
 +}
 +
 +/// Look an icon up once, so the list doesn't search the icon theme while
@@ -11528,25 +13746,49 @@ index 0000000..942dbd1
 +                installation: format!("{installation}\t{origin}"),
 +                data: Some(format!("~/.var/app/{id}")),
 +                folder: None,
++                location: if *installation == "system" {
++                    format!("/var/lib/flatpak/app/{id}")
++                } else {
++                    format!("~/.local/share/flatpak/app/{id}")
++                },
 +            })
 +        })
 +        .collect()
 +}
 +
-+/// Space used by runtimes no app needs any more.
-+fn unused_runtimes() -> u64 {
-+    // flatpak lists what it would remove before asking; answer no.
-+    let plan = host(&["sh", "-c", "echo n | flatpak uninstall --unused --user 2>&1; echo n | flatpak uninstall --unused --system 2>&1; true"])
-+        .unwrap_or_default();
-+    let runtimes = host(&["flatpak", "list", "--runtime", "--columns=application,branch,size"]).unwrap_or_default();
-+    runtimes
-+        .lines()
-+        .filter_map(|l| {
++/// Runtimes no app needs any more: (installation, id//branch, size).
++fn unused_runtimes() -> Vec<(String, String, u64)> {
++    let runtimes = host(&["flatpak", "list", "--runtime", "--columns=application,branch,installation,size"]).unwrap_or_default();
++    let mut out = Vec::new();
++    for inst in ["user", "system"] {
++        // flatpak lists what it would remove before asking; answer no.
++        let plan = host(&["sh", "-c", &format!("echo n | flatpak uninstall --unused --{inst} 2>&1; true")]).unwrap_or_default();
++        // Rows look like " 1. [-] org.gnome.Platform  48  x86_64  flathub": match the
++        // id and branch as whole words, so org.freedesktop.Platform doesn't match
++        // org.freedesktop.Platform.GL.default.
++        let refs: Vec<(String, String)> = plan
++            .lines()
++            .filter_map(|l| {
++                let words: Vec<&str> = l.split_whitespace().collect();
++                let i = words.iter().position(|w| *w == "[-]" || *w == "[x]")?;
++                Some((words.get(i + 1)?.to_string(), words.get(i + 2)?.to_string()))
++            })
++            .collect();
++        for l in runtimes.lines() {
 +            let f: Vec<&str> = l.split('\t').collect();
-+            let [id, branch, size, ..] = f.as_slice() else { return None };
-+            plan.lines().any(|p| p.contains(id) && p.contains(branch)).then(|| parse_size(size))
-+        })
-+        .sum()
++            let [id, branch, installation, size, ..] = f.as_slice() else { continue };
++            if *installation == inst && refs.iter().any(|(r, b)| r == id && b == branch) {
++                out.push((inst.to_string(), format!("{id}//{branch}"), parse_size(size)));
++            }
++        }
++    }
++    out
++}
++
++/// Size of a folder in your home (`~/...`), 0 when it isn't there.
++pub fn folder_size(path: &str) -> u64 {
++    let path = path.replacen('~', &home().to_string_lossy(), 1);
++    host(&["du", "-sb", &path]).and_then(|o| o.split_whitespace().next()?.parse().ok()).unwrap_or(0)
 +}
 +
 +// ------------------------------------------------------------------ apt
@@ -11634,6 +13876,7 @@ index 0000000..942dbd1
 +                installation: String::new(),
 +                data: Some("/etc (apt purge)".into()),
 +                folder: None,
++                location: "/usr (system package)".into(),
 +            })
 +        })
 +        .collect()
@@ -11670,6 +13913,7 @@ index 0000000..942dbd1
 +                installation: String::new(),
 +                data: Some(format!("~/snap/{name}")),
 +                folder: None,
++                location: format!("/snap/{name}"),
 +            })
 +        })
 +        .collect()
@@ -11704,6 +13948,7 @@ index 0000000..942dbd1
 +                installation: String::new(),
 +                data: None,
 +                folder: None,
++                location: tilde(&path),
 +            });
 +        }
 +    }
@@ -11743,6 +13988,7 @@ index 0000000..942dbd1
 +            system: false,
 +            installation: path.to_string_lossy().to_string(),
 +            data: None,
++            location: folder.as_deref().map_or_else(|| tilde(Path::new(&exe)), tilde),
 +            folder,
 +        });
 +    }
@@ -11770,25 +14016,36 @@ index 0000000..942dbd1
 +
 +// ------------------------------------------------------------------ removing
 +
-+/// The host command that removes an app.
-+pub fn remove(app: &App, delete_data: bool) -> Result<(), String> {
++/// Whether `app` needs your password to be removed.
++pub fn needs_admin(app: &App) -> bool {
++    match app.source {
++        Source::Apt | Source::Snap => true,
++        Source::Flatpak => app.installation.starts_with("system"),
++        Source::AppImage | Source::Local => false,
++    }
++}
++
++/// Remove an app. `password` is for the ones that need it (apt, Snap, system Flatpaks).
++pub fn remove(app: &App, delete_data: bool, password: Option<&str>) -> Result<(), String> {
 +    match app.source {
 +        Source::Flatpak => {
-+            let inst = app.installation.split('\t').next().unwrap_or("user");
-+            let mut args = vec!["flatpak", "uninstall", "-y", "--noninteractive"];
-+            args.push(if inst == "system" { "--system" } else { "--user" });
++            let system = app.installation.starts_with("system");
++            let mut args = vec!["flatpak", "uninstall", "-y", "--noninteractive", if system { "--system" } else { "--user" }];
 +            if delete_data {
 +                args.push("--delete-data");
 +            }
 +            args.push(&app.id);
-+            run(&args)
++            if system { admin(&args, password) } else { run(&args) }
 +        }
-+        Source::Apt => run(&["pkexec", "apt-get", if delete_data { "purge" } else { "remove" }, "-y", &app.id]),
++        Source::Apt => admin(
++            &["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "-y", if delete_data { "purge" } else { "remove" }, &app.id],
++            password,
++        ),
 +        Source::Snap => {
 +            if delete_data {
-+                run(&["snap", "remove", "--purge", &app.id])
++                admin(&["snap", "remove", "--purge", &app.id], password)
 +            } else {
-+                run(&["snap", "remove", &app.id])
++                admin(&["snap", "remove", &app.id], password)
 +            }
 +        }
 +        Source::AppImage => run(&["gio", "trash", &app.id.replacen('~', &home().to_string_lossy(), 1)]),
@@ -11803,8 +14060,54 @@ index 0000000..942dbd1
 +    }
 +}
 +
-+pub fn clean_runtimes() -> Result<(), String> {
-+    run(&["sh", "-c", "flatpak uninstall --unused -y --noninteractive --user; flatpak uninstall --unused -y --noninteractive --system"])
++/// Remove unused runtimes; system ones need your password.
++pub fn clean_runtimes(unused: &[(String, String, u64)], password: Option<&str>) -> Result<(), String> {
++    if unused.iter().any(|u| u.0 == "user") {
++        run(&["flatpak", "uninstall", "--unused", "-y", "--noninteractive", "--user"])?;
++    }
++    if unused.iter().any(|u| u.0 == "system") {
++        admin(&["flatpak", "uninstall", "--unused", "-y", "--noninteractive", "--system"], password)?;
++    }
++    Ok(())
++}
++
++pub fn clean_apt_cache(password: Option<&str>) -> Result<(), String> {
++    admin(&["apt-get", "clean"], password)
++}
++
++/// Said when sudo didn't accept the password.
++pub const WRONG_PASSWORD: &str = "That password didn't work. Try again.";
++
++/// Run as root through sudo on the host, with the password typed into this
++/// app (so there is no separate password window).
++pub fn admin(args: &[&str], password: Option<&str>) -> Result<(), String> {
++    use std::io::Write;
++    let mut cmd = Command::new("flatpak-spawn");
++    cmd.args(["--host", "sudo", "-S", "-p", ""]);
++    if password.is_none() {
++        cmd.arg("-n");
++    }
++    cmd.arg("--").args(args);
++    let mut child = cmd
++        .stdin(std::process::Stdio::piped())
++        .stdout(std::process::Stdio::piped())
++        .stderr(std::process::Stdio::piped())
++        .spawn()
++        .map_err(|e| e.to_string())?;
++    if let Some(mut stdin) = child.stdin.take() {
++        let _ = writeln!(stdin, "{}", password.unwrap_or(""));
++    }
++    let out = child.wait_with_output().map_err(|e| e.to_string())?;
++    if out.status.success() {
++        return Ok(());
++    }
++    let err = String::from_utf8_lossy(&out.stderr);
++    if err.contains("incorrect password") || err.contains("Sorry, try again") || err.contains("password is required") {
++        return Err(WRONG_PASSWORD.into());
++    }
++    let out_s = String::from_utf8_lossy(&out.stdout);
++    let line = err.lines().chain(out_s.lines()).rev().find(|l| !l.trim().is_empty()).unwrap_or("Failed");
++    Err(line.trim().trim_start_matches("E: ").trim_start_matches("error: ").trim_start_matches("Error: ").to_string())
 +}
 +
 +/// Run on the host; a failure comes back as its last line of output.
@@ -11816,43 +14119,118 @@ index 0000000..942dbd1
 +    let err = String::from_utf8_lossy(&out.stderr);
 +    let out_s = String::from_utf8_lossy(&out.stdout);
 +    let line = err.lines().chain(out_s.lines()).rev().find(|l| !l.trim().is_empty()).unwrap_or("Failed");
-+    Err(match out.status.code() {
-+        Some(126) | Some(127) if args.first() == Some(&"pkexec") => "Cancelled".into(),
-+        _ => line.trim().trim_start_matches("error: ").trim_start_matches("Error: ").to_string(),
-+    })
++    Err(line.trim().trim_start_matches("error: ").trim_start_matches("Error: ").to_string())
 +}
 +
 +// ------------------------------------------------------------------ updates
 +
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum Kind {
++    Apt,
++    Flatpak,
++    Snap,
++    Firmware,
++}
++
++/// What an update is for, so a game setup or a driver can be told apart from
++/// the rest at a glance.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
++pub enum Category {
++    Gaming,
++    Drivers,
++    Desktop,
++    Apps,
++    Development,
++    System,
++    Firmware,
++}
++
++impl Category {
++    pub const ALL: [Category; 7] =
++        [Category::Gaming, Category::Drivers, Category::Desktop, Category::Apps, Category::Development, Category::System, Category::Firmware];
++
++    pub fn title(self) -> &'static str {
++        match self {
++            Category::Gaming => "Gaming",
++            Category::Drivers => "Graphics and drivers",
++            Category::Desktop => "Desktop",
++            Category::Apps => "Apps",
++            Category::Development => "Development",
++            Category::System => "System",
++            Category::Firmware => "Firmware",
++        }
++    }
++
++    pub fn detail(self) -> &'static str {
++        match self {
++            Category::Gaming => "Steam, Proton, Wine, launchers and game tools",
++            Category::Drivers => "NVIDIA, Mesa, kernel firmware",
++            Category::Desktop => "COSMIC, Pop!_OS, themes, fonts, portals",
++            Category::Apps => "Your apps",
++            Category::Development => "Compilers, languages, editors, containers",
++            Category::System => "Kernel, libraries and runtimes",
++            Category::Firmware => "Your computer's firmware (fwupd)",
++        }
++    }
++}
++
++/// Sort an update into a category from its package or app id.
++pub fn category(kind: Kind, id: &str) -> Category {
++    let id = id.to_lowercase();
++    let any = |list: &[&str]| list.iter().any(|p| id.contains(p));
++    if kind == Kind::Firmware {
++        return Category::Firmware;
++    }
++    if any(&["steam", "proton", "wine", "lutris", "heroic", "mangohud", "gamemode", "gamescope", "vkbasalt", "bottles", "prismlauncher", "minecraft", "vulkanlayer", "pupgui", "dxvk"]) {
++        return Category::Gaming;
++    }
++    if any(&["nvidia", "mesa", "libdrm", "vulkan", "xserver-xorg-video", "linux-firmware", "-dkms", "system76-driver", "gl.default", "gl32", "intel-media", "va-driver"]) {
++        return Category::Drivers;
++    }
++    if any(&["cosmic", "pop-", "xdg-desktop-portal", "gnome-", "gtk", "qt5", "qt6", "fonts-", "theme", "icon", "pipewire", "wireplumber"]) {
++        return Category::Desktop;
++    }
++    if any(&["python3", "rustc", "cargo", "gcc", "g++", "clang", "llvm", "nodejs", "npm", "openjdk", "golang", "docker", "containerd", "podman", "code", "jetbrains", "git", "-dev", "cmake"]) {
++        return Category::Development;
++    }
++    match kind {
++        Kind::Flatpak if id.contains(".platform") || id.contains(".sdk") || id.contains(".runtime") => Category::System,
++        Kind::Flatpak | Kind::Snap => Category::Apps,
++        _ => Category::System,
++    }
++}
++
++/// A new major version (1.x → 2.x): may change how things work or are set up.
++pub fn is_major(from: &str, to: &str) -> bool {
++    let major = |v: &str| v.split(|c: char| !c.is_ascii_digit()).find(|p| !p.is_empty()).and_then(|p| p.parse::<u64>().ok());
++    matches!((major(from), major(to)), (Some(a), Some(b)) if b > a)
++}
++
 +#[derive(Debug, Clone, PartialEq)]
 +pub struct Pending {
++    pub kind: Kind,
++    /// Package name, Flatpak id, snap name or firmware device id.
++    pub id: String,
 +    pub name: String,
 +    pub icon: String,
 +    pub from: String,
 +    pub to: String,
 +    pub size: u64,
 +    pub restart: bool,
++    pub category: Category,
++    pub major: bool,
++    /// Kept at this version (apt hold, Flatpak mask, Snap hold).
++    pub held: bool,
 +}
 +
 +#[derive(Debug, Clone, Default, PartialEq)]
 +pub struct Updates {
-+    pub system: Vec<Pending>,
-+    pub flatpak: Vec<Pending>,
-+    pub snap: Vec<Pending>,
-+    pub firmware: Vec<Pending>,
++    pub items: Vec<Pending>,
 +}
 +
 +impl Updates {
 +    pub fn count(&self) -> usize {
-+        self.system.len() + self.flatpak.len() + self.snap.len() + self.firmware.len()
-+    }
-+
-+    pub fn size(&self) -> u64 {
-+        [&self.system, &self.flatpak, &self.snap, &self.firmware].iter().flat_map(|g| g.iter()).map(|p| p.size).sum()
-+    }
-+
-+    pub fn restart(&self) -> bool {
-+        [&self.system, &self.firmware].iter().flat_map(|g| g.iter()).any(|p| p.restart)
++        self.items.len()
 +    }
 +}
 +
@@ -11862,22 +14240,45 @@ index 0000000..942dbd1
 +        let _ = run(&["pkcon", "refresh", "--noninteractive"]);
 +        let _ = run(&["fwupdmgr", "refresh", "--no-metadata-check"]);
 +    }
-+    let mut u = Updates { system: apt_updates(), flatpak: flatpak_updates(), snap: snap_updates(), firmware: firmware_updates() };
-+    for p in u.system.iter_mut().chain(&mut u.flatpak).chain(&mut u.snap).chain(&mut u.firmware) {
++    let mut items = Vec::new();
++    items.extend(apt_updates());
++    items.extend(flatpak_updates());
++    items.extend(snap_updates());
++    items.extend(firmware_updates());
++    for p in &mut items {
 +        p.icon = icon_path(&p.icon);
++        p.category = category(p.kind, &p.id);
++        p.major = is_major(&p.from, &p.to);
 +    }
-+    u
++    Updates { items }
++}
++
++fn pending(kind: Kind, id: &str, name: &str, icon: &str, from: String, to: String) -> Pending {
++    Pending {
++        kind,
++        id: id.to_string(),
++        name: name.to_string(),
++        icon: icon.to_string(),
++        from,
++        to,
++        size: 0,
++        restart: false,
++        category: Category::System,
++        major: false,
++        held: false,
++    }
 +}
 +
 +fn apt_updates() -> Vec<Pending> {
 +    let out = host(&["apt", "list", "--upgradable"]).unwrap_or_default();
-+    let list = parse_apt_upgradable(&out);
++    let mut list = parse_apt_upgradable(&out);
 +    if list.is_empty() {
 +        return list;
 +    }
++    let held: Vec<String> = host(&["apt-mark", "showhold"]).unwrap_or_default().lines().map(str::to_string).collect();
 +    // Download sizes of the new versions.
 +    let mut args = vec!["apt-cache", "show", "--no-all-versions"];
-+    let names: Vec<String> = list.iter().map(|p| p.name.clone()).collect();
++    let names: Vec<String> = list.iter().map(|p| p.id.clone()).collect();
 +    args.extend(names.iter().map(String::as_str));
 +    let show = host(&args).unwrap_or_default();
 +    let mut sizes = HashMap::new();
@@ -11889,11 +14290,11 @@ index 0000000..942dbd1
 +            sizes.entry(pkg.clone()).or_insert(s.trim().parse::<u64>().unwrap_or(0));
 +        }
 +    }
-+    list.into_iter().map(|mut p| {
-+        p.size = sizes.get(&p.name).copied().unwrap_or(0);
-+        p
-+    })
-+    .collect()
++    for p in &mut list {
++        p.size = sizes.get(&p.id).copied().unwrap_or(0);
++        p.held = held.contains(&p.id);
++    }
++    list
 +}
 +
 +/// `firefox/noble-updates 146.0+build1 amd64 [upgradable from: 145.0+build2]`
@@ -11903,15 +14304,9 @@ index 0000000..942dbd1
 +            let (name, rest) = l.split_once('/')?;
 +            let to = rest.split_whitespace().nth(1)?;
 +            let from = l.split("upgradable from: ").nth(1)?.trim_end_matches(']');
-+            let restart = ["linux-", "nvidia-", "systemd", "libc6", "cosmic-comp", "dbus"].iter().any(|p| name.starts_with(p));
-+            Some(Pending {
-+                name: name.to_string(),
-+                icon: "package-x-generic".into(),
-+                from: short_version(from),
-+                to: short_version(to),
-+                size: 0,
-+                restart,
-+            })
++            let mut p = pending(Kind::Apt, name, name, "package-x-generic", short_version(from), short_version(to));
++            p.restart = ["linux-", "nvidia-", "systemd", "libc6", "cosmic-comp", "dbus"].iter().any(|x| name.starts_with(x));
++            Some(p)
 +        })
 +        .collect()
 +}
@@ -11930,39 +14325,46 @@ index 0000000..942dbd1
 +            Some((f.first()?.to_string(), (f.get(1).unwrap_or(&"").to_string(), f.get(2).unwrap_or(&"").to_string())))
 +        })
 +        .collect();
++    let masked = host(&["sh", "-c", "flatpak mask --user 2>/dev/null; flatpak mask --system 2>/dev/null; true"]).unwrap_or_default();
 +    let out = host(&["flatpak", "remote-ls", "--updates", "--columns=application,version,download-size"]).unwrap_or_default();
 +    out.lines()
 +        .filter_map(|l| {
 +            let f: Vec<&str> = l.split('\t').collect();
 +            let [id, version, size, ..] = f.as_slice() else { return None };
 +            let (from, name) = installed.get(*id).cloned().unwrap_or_default();
-+            Some(Pending {
-+                name: if name.is_empty() { id.to_string() } else { name },
-+                icon: id.to_string(),
-+                from: if from.is_empty() { "installed".into() } else { from },
-+                to: if version.is_empty() { "newer".into() } else { version.to_string() },
-+                size: parse_size(size),
-+                restart: false,
-+            })
++            let mut p = pending(
++                Kind::Flatpak,
++                id,
++                if name.is_empty() { id } else { &name },
++                id,
++                if from.is_empty() { "installed".into() } else { from },
++                if version.is_empty() { "newer".into() } else { version.to_string() },
++            );
++            p.size = parse_size(size);
++            p.held = masked.lines().any(|m| m.trim() == *id);
++            Some(p)
 +        })
 +        .collect()
 +}
 +
 +fn snap_updates() -> Vec<Pending> {
 +    let Some(out) = host(&["snap", "refresh", "--list"]) else { return Vec::new() };
++    let versions: HashMap<String, String> = host(&["snap", "list"])
++        .unwrap_or_default()
++        .lines()
++        .skip(1)
++        .filter_map(|l| {
++            let f: Vec<&str> = l.split_whitespace().collect();
++            Some((f.first()?.to_string(), f.get(1)?.to_string()))
++        })
++        .collect();
 +    out.lines()
 +        .skip(1)
 +        .filter_map(|l| {
 +            let f: Vec<&str> = l.split_whitespace().collect();
 +            let [name, version, ..] = f.as_slice() else { return None };
-+            Some(Pending {
-+                name: name.to_string(),
-+                icon: "package-x-generic".into(),
-+                from: "installed".into(),
-+                to: version.to_string(),
-+                size: 0,
-+                restart: false,
-+            })
++            let from = versions.get(*name).cloned().unwrap_or_else(|| "installed".into());
++            Some(pending(Kind::Snap, name, name, "package-x-generic", from, version.to_string()))
 +        })
 +        .collect()
 +}
@@ -11976,35 +14378,74 @@ index 0000000..942dbd1
 +        .flatten()
 +        .filter_map(|d| {
 +            let release = d["Releases"].as_array()?.first()?;
-+            Some(Pending {
-+                name: d["Name"].as_str()?.to_string(),
-+                icon: "application-x-firmware".into(),
-+                from: d["Version"].as_str().unwrap_or("").to_string(),
-+                to: release["Version"].as_str().unwrap_or("").to_string(),
-+                size: release["Size"].as_u64().unwrap_or(0),
-+                restart: true,
-+            })
++            let mut p = pending(
++                Kind::Firmware,
++                d["DeviceId"].as_str().unwrap_or(""),
++                d["Name"].as_str()?,
++                "application-x-firmware",
++                d["Version"].as_str().unwrap_or("").to_string(),
++                release["Version"].as_str().unwrap_or("").to_string(),
++            );
++            p.size = release["Size"].as_u64().unwrap_or(0);
++            p.restart = true;
++            Some(p)
 +        })
 +        .collect()
 +}
 +
-+/// Install every update. System packages and firmware ask for your password.
-+pub fn update_all(u: &Updates) -> Result<(), String> {
++/// Install only these updates. System packages, Snaps and firmware use your password.
++pub fn update_selected(items: &[Pending], password: Option<&str>) -> Result<(), String> {
++    let ids = |k: Kind| items.iter().filter(|p| p.kind == k).map(|p| p.id.as_str()).collect::<Vec<_>>();
 +    let mut errors = Vec::new();
-+    if !u.flatpak.is_empty() {
-+        run(&["flatpak", "update", "-y", "--noninteractive"]).unwrap_or_else(|e| errors.push(format!("Flatpak: {e}")));
++    let apt = ids(Kind::Apt);
++    if !apt.is_empty() {
++        let mut args = vec!["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "--only-upgrade", "-y"];
++        args.extend(&apt);
++        match admin(&args, password) {
++            Err(e) if e == WRONG_PASSWORD => return Err(e),
++            Err(e) => errors.push(format!("System: {e}")),
++            Ok(()) => {}
++        }
 +    }
-+    if !u.snap.is_empty() {
-+        run(&["snap", "refresh"]).unwrap_or_else(|e| errors.push(format!("Snap: {e}")));
++    let flat = ids(Kind::Flatpak);
++    if !flat.is_empty() {
++        let mut args = vec!["flatpak", "update", "-y", "--noninteractive"];
++        args.extend(&flat);
++        run(&args).unwrap_or_else(|e| errors.push(format!("Flatpak: {e}")));
 +    }
-+    if !u.system.is_empty() {
-+        run(&["pkexec", "sh", "-c", "DEBIAN_FRONTEND=noninteractive apt-get -y full-upgrade"])
-+            .unwrap_or_else(|e| errors.push(format!("System: {e}")));
++    let snaps = ids(Kind::Snap);
++    if !snaps.is_empty() {
++        let mut args = vec!["snap", "refresh"];
++        args.extend(&snaps);
++        admin(&args, password).unwrap_or_else(|e| errors.push(format!("Snap: {e}")));
 +    }
-+    if !u.firmware.is_empty() {
-+        run(&["fwupdmgr", "update", "-y", "--no-reboot-check"]).unwrap_or_else(|e| errors.push(format!("Firmware: {e}")));
++    for id in ids(Kind::Firmware) {
++        admin(&["fwupdmgr", "update", "-y", "--no-reboot-check", id], password).unwrap_or_else(|e| errors.push(format!("Firmware: {e}")));
 +    }
 +    if errors.is_empty() { Ok(()) } else { Err(errors.join(" · ")) }
++}
++
++/// Keep an app or package at its version (or let it update again).
++pub fn set_held(p: &Pending, keep: bool, password: Option<&str>) -> Result<(), String> {
++    match p.kind {
++        Kind::Apt => admin(&["apt-mark", if keep { "hold" } else { "unhold" }, &p.id], password),
++        Kind::Flatpak => {
++            let mut args = vec!["flatpak", "mask", "--user"];
++            if !keep {
++                args.push("--remove");
++            }
++            args.push(&p.id);
++            run(&args)
++        }
++        Kind::Snap => {
++            if keep {
++                admin(&["snap", "refresh", "--hold=forever", &p.id], password)
++            } else {
++                admin(&["snap", "refresh", "--unhold", &p.id], password)
++            }
++        }
++        Kind::Firmware => Err("Firmware can't be kept at a version".into()),
++    }
 +}
 +
 +// ------------------------------------------------------------------ nightly updates
@@ -12077,6 +14518,10 @@ index 0000000..942dbd1
 +        assert_eq!(p.len(), 2);
 +        assert_eq!((p[0].from.as_str(), p[0].to.as_str(), p[0].restart), ("145.0", "146.0", false));
 +        assert!(p[1].restart);
++        assert!(is_major("145.0", "146.0") && !is_major("6.17.4.1", "6.17.6.1"));
++        assert_eq!(category(Kind::Apt, "nvidia-driver-580"), Category::Drivers);
++        assert_eq!(category(Kind::Flatpak, "com.valvesoftware.Steam"), Category::Gaming);
++        assert_eq!(category(Kind::Flatpak, "com.discordapp.Discord"), Category::Apps);
 +    }
 +}
 diff --git a/wlui-sysmon/Cargo.toml b/wlui-sysmon/Cargo.toml
