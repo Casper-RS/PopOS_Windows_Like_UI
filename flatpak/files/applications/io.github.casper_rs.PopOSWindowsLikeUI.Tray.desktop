@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Terminal=false
+NoDisplay=true
+Categories=COSMIC;
+X-CosmicApplet=true
+Name=Tray (Windows-like)
+Comment=Apps running in the background, behind one ^ button
+Exec=wlui-tray
+Icon=go-up-symbolic
+X-CosmicShrinkable=true
+X-HostWaylandDisplay=true
