@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 08f54d3..65b4d2a 100644
+index 08f54d3..b33786d 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -489,6 +489,29 @@ version = "1.5.1"
@@ -48,7 +48,31 @@ index 08f54d3..65b4d2a 100644
  [[package]]
  name = "cocoa"
  version = "0.25.0"
-@@ -1413,6 +1445,8 @@ dependencies = [
+@@ -986,6 +1018,7 @@ dependencies = [
+  "tracing-log",
+  "tracing-subscriber",
+  "url",
++ "wlui-common",
+  "zbus",
+ ]
+ 
+@@ -1098,6 +1131,7 @@ dependencies = [
+  "tracing",
+  "tracing-log",
+  "tracing-subscriber",
++ "wlui-common",
+  "xkb-data",
+ ]
+ 
+@@ -1186,6 +1220,7 @@ dependencies = [
+  "tracing",
+  "tracing-log",
+  "tracing-subscriber",
++ "wlui-common",
+  "zbus",
+ ]
+ 
+@@ -1413,6 +1448,8 @@ dependencies = [
   "tracing",
   "tracing-log",
   "tracing-subscriber",
@@ -57,7 +81,7 @@ index 08f54d3..65b4d2a 100644
  ]
  
  [[package]]
-@@ -2074,6 +2108,12 @@ version = "0.8.1"
+@@ -2074,6 +2111,12 @@ version = "0.8.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "edf234dd1594d6dd434a8fb8cada51ddbbc593e40e4a01556a0b31c62da2775b"
  
@@ -70,7 +94,7 @@ index 08f54d3..65b4d2a 100644
  [[package]]
  name = "dyn-clone"
  version = "1.0.20"
-@@ -2424,6 +2464,12 @@ dependencies = [
+@@ -2424,6 +2467,12 @@ dependencies = [
   "nom",
  ]
  
@@ -83,7 +107,7 @@ index 08f54d3..65b4d2a 100644
  [[package]]
  name = "fsevent-sys"
  version = "4.1.0"
-@@ -2806,6 +2852,22 @@ version = "0.2.1"
+@@ -2806,6 +2855,22 @@ version = "0.2.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
  
@@ -106,7 +130,7 @@ index 08f54d3..65b4d2a 100644
  [[package]]
  name = "hybrid-array"
  version = "0.4.15"
-@@ -5493,6 +5555,20 @@ dependencies = [
+@@ -5493,6 +5558,20 @@ dependencies = [
   "bytemuck",
  ]
  
@@ -127,7 +151,7 @@ index 08f54d3..65b4d2a 100644
  [[package]]
  name = "ron"
  version = "0.11.0"
-@@ -5608,6 +5684,42 @@ dependencies = [
+@@ -5608,6 +5687,42 @@ dependencies = [
   "windows-sys 0.61.2",
  ]
  
@@ -170,7 +194,7 @@ index 08f54d3..65b4d2a 100644
  [[package]]
  name = "rustversion"
  version = "1.0.23"
-@@ -6093,6 +6205,12 @@ dependencies = [
+@@ -6093,6 +6208,12 @@ dependencies = [
   "syn 2.0.119",
  ]
  
@@ -183,7 +207,7 @@ index 08f54d3..65b4d2a 100644
  [[package]]
  name = "svg_fmt"
  version = "0.4.5"
-@@ -6698,6 +6816,12 @@ version = "0.2.2"
+@@ -6698,6 +6819,12 @@ version = "0.2.2"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254"
  
@@ -196,7 +220,7 @@ index 08f54d3..65b4d2a 100644
  [[package]]
  name = "upower_dbus"
  version = "0.3.2"
-@@ -6708,6 +6832,35 @@ dependencies = [
+@@ -6708,6 +6835,35 @@ dependencies = [
   "zbus",
  ]
  
@@ -232,7 +256,7 @@ index 08f54d3..65b4d2a 100644
  [[package]]
  name = "url"
  version = "2.5.8"
-@@ -6760,6 +6913,12 @@ version = "1.0.5"
+@@ -6760,6 +6916,12 @@ version = "1.0.5"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "c8232dd3cdaed5356e0f716d285e4b40b932ac434100fe9b7e0e8e935b9e6246"
  
@@ -245,7 +269,7 @@ index 08f54d3..65b4d2a 100644
  [[package]]
  name = "utf8_iter"
  version = "1.0.4"
-@@ -7056,6 +7215,15 @@ dependencies = [
+@@ -7056,6 +7218,15 @@ dependencies = [
   "wasm-bindgen",
  ]
  
@@ -261,7 +285,7 @@ index 08f54d3..65b4d2a 100644
  [[package]]
  name = "weezl"
  version = "0.1.12"
-@@ -7918,6 +8086,65 @@ version = "0.57.1"
+@@ -7918,6 +8089,66 @@ version = "0.57.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
  
@@ -296,6 +320,7 @@ index 08f54d3..65b4d2a 100644
 + "libcosmic",
 + "tracing",
 + "tracing-subscriber",
++ "wlui-common",
 +]
 +
 +[[package]]
@@ -343,11 +368,31 @@ index 77d96a9..0ff6973 100644
  ]
  
  resolver = "3"
+diff --git a/cosmic-app-list/Cargo.toml b/cosmic-app-list/Cargo.toml
+index ecee2da..ef8b7ec 100644
+--- a/cosmic-app-list/Cargo.toml
++++ b/cosmic-app-list/Cargo.toml
+@@ -5,6 +5,7 @@ edition = "2024"
+ license = "GPL-3.0-only"
+ 
+ [dependencies]
++wlui-common = { path = "../wlui-common" }
+ cosmic-app-list-config = { path = "cosmic-app-list-config" }
+ anyhow.workspace = true
+ cctk.workspace = true
 diff --git a/cosmic-app-list/src/app.rs b/cosmic-app-list/src/app.rs
-index 3e5a3a6..bcbd7e0 100755
+index 3e5a3a6..9824d13 100755
 --- a/cosmic-app-list/src/app.rs
 +++ b/cosmic-app-list/src/app.rs
-@@ -32,7 +32,7 @@ use cosmic::{
+@@ -1,6 +1,7 @@
+ // Copyright 2023 System76 <info@system76.com>
+ // SPDX-License-Identifier: GPL-3.0-only
+ 
++use wlui_common::GlassPopup;
+ use crate::{
+     fl,
+     wayland_subscription::{
+@@ -32,7 +33,7 @@ use cosmic::{
          advanced::text::{Ellipsize, EllipsizeHeightLimit},
          clipboard::mime::{AllowedMimeTypes, AsMimeTypes},
          event::listen_with,
@@ -356,7 +401,7 @@ index 3e5a3a6..bcbd7e0 100755
          runtime::{core::event, dnd::peek_dnd, platform_specific::wayland::CornerRadius},
          widget::{
              Column, Row, column, mouse_area, row,
-@@ -61,7 +61,13 @@ use cosmic_app_list_config::{APP_ID, AppListConfig};
+@@ -61,7 +62,13 @@ use cosmic_app_list_config::{APP_ID, AppListConfig};
  use cosmic_protocols::toplevel_info::v1::client::zcosmic_toplevel_handle_v1::State;
  use futures::future::pending;
  use rustc_hash::FxHashMap;
@@ -371,7 +416,7 @@ index 3e5a3a6..bcbd7e0 100755
  use switcheroo_control::Gpu;
  use tokio::time::sleep;
  use url::Url;
-@@ -367,6 +373,13 @@ struct CosmicAppList {
+@@ -367,6 +374,13 @@ struct CosmicAppList {
      dnd_source: Option<(window::Id, DockItem, DndAction, Option<usize>)>,
      config: AppListConfig,
      wayland_sender: Option<Sender<WaylandRequest>>,
@@ -385,7 +430,7 @@ index 3e5a3a6..bcbd7e0 100755
      seat: Option<WlSeat>,
      rectangle_tracker: Option<RectangleTracker<DockItemId>>,
      rectangles: FxHashMap<DockItemId, iced::Rectangle>,
-@@ -377,14 +390,54 @@ struct CosmicAppList {
+@@ -377,14 +391,54 @@ struct CosmicAppList {
      output_list: FxHashMap<WlOutput, OutputInfo>,
      locales: Vec<String>,
      hovered_toplevel: Option<ExtForeignToplevelHandleV1>,
@@ -440,7 +485,7 @@ index 3e5a3a6..bcbd7e0 100755
  }
  
  #[derive(Debug, Clone)]
-@@ -392,10 +445,20 @@ enum Message {
+@@ -392,10 +446,20 @@ enum Message {
      Wayland(WaylandUpdate),
      PinApp(u32),
      UnpinApp(u32),
@@ -461,7 +506,7 @@ index 3e5a3a6..bcbd7e0 100755
      GpuRequest(Option<Vec<Gpu>>),
      CloseRequested(window::Id),
      ClosePopup,
-@@ -488,21 +551,23 @@ fn toplevel_button<'a>(
+@@ -488,21 +552,23 @@ fn toplevel_button<'a>(
      handle: ExtForeignToplevelHandleV1,
      is_focused: bool,
      is_hovered: bool,
@@ -492,7 +537,7 @@ index 3e5a3a6..bcbd7e0 100755
                  width: border,
                  radius: 1.0.into(),
              },
-@@ -535,7 +600,7 @@ fn toplevel_button<'a>(
+@@ -535,7 +601,7 @@ fn toplevel_button<'a>(
      stack![preview, close_button_overlay]
          .apply(button::custom)
          .on_press(Message::Toggle(handle.clone()))
@@ -501,7 +546,7 @@ index 3e5a3a6..bcbd7e0 100755
          .width(Length::Fixed(TOPLEVEL_BUTTON_WIDTH))
          .height(Length::Fixed(TOPLEVEL_BUTTON_HEIGHT))
          .padding(4)
-@@ -547,7 +612,7 @@ fn toplevel_button<'a>(
+@@ -547,7 +613,7 @@ fn toplevel_button<'a>(
          .apply(Element::from)
  }
  
@@ -510,7 +555,7 @@ index 3e5a3a6..bcbd7e0 100755
      let radius = theme::active()
          .cosmic()
          .radius_m()
-@@ -558,12 +623,17 @@ fn window_menu_style(selected: bool) -> cosmic::theme::Button {
+@@ -558,12 +624,17 @@ fn window_menu_style(selected: bool) -> cosmic::theme::Button {
              let a = button::Catalog::active(theme, focused, selected, &Button::AppletMenu);
              button::Style {
                  background: if selected {
@@ -531,7 +576,7 @@ index 3e5a3a6..bcbd7e0 100755
                  border_radius: radius.into(),
                  outline_width: 0.0,
                  ..a
-@@ -643,6 +713,25 @@ fn find_desktop_entries<'a>(
+@@ -643,6 +714,25 @@ fn find_desktop_entries<'a>(
  }
  
  impl CosmicAppList {
@@ -557,7 +602,7 @@ index 3e5a3a6..bcbd7e0 100755
      // Cache all desktop entries to use when new apps are added to the dock.
      fn update_desktop_entries(&mut self) {
          self.desktop_entries = fde::Iter::new(fde::default_paths())
-@@ -841,6 +930,22 @@ impl CosmicAppList {
+@@ -841,6 +931,22 @@ impl CosmicAppList {
          self.currently_active_toplevel().contains(handle)
      }
  
@@ -580,7 +625,7 @@ index 3e5a3a6..bcbd7e0 100755
      // Check if a specific toplevel button is currently hovered
      fn is_hovered(&self, handle: &ExtForeignToplevelHandleV1) -> bool {
          self.hovered_toplevel.as_ref() == Some(handle)
-@@ -890,6 +995,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -890,6 +996,7 @@ impl cosmic::Application for CosmicAppList {
      fn update(&mut self, message: Self::Message) -> app::Task<Self::Message> {
          match message {
              Message::Popup(id, parent_window_id) => {
@@ -588,7 +633,7 @@ index 3e5a3a6..bcbd7e0 100755
                  if let Some(Popup {
                      parent,
                      id: popup_id,
-@@ -998,50 +1104,23 @@ impl cosmic::Application for CosmicAppList {
+@@ -998,50 +1105,23 @@ impl cosmic::Application for CosmicAppList {
                          dock_item: toplevel_group.clone(),
                          popup_type: PopupType::ToplevelList,
                      });
@@ -649,7 +694,7 @@ index 3e5a3a6..bcbd7e0 100755
                                  popup_settings
                              },
                              None,
-@@ -1050,6 +1129,205 @@ impl cosmic::Application for CosmicAppList {
+@@ -1050,6 +1130,205 @@ impl cosmic::Application for CosmicAppList {
                      return popup_task;
                  }
              }
@@ -855,7 +900,7 @@ index 3e5a3a6..bcbd7e0 100755
              Message::ToplevelHoverChanged(handle, entering) => {
                  match (entering, &self.hovered_toplevel) {
                      (true, _) => self.hovered_toplevel = Some(handle),
-@@ -1089,6 +1367,47 @@ impl cosmic::Application for CosmicAppList {
+@@ -1089,6 +1368,47 @@ impl cosmic::Application for CosmicAppList {
                      return destroy_popup(popup_id);
                  }
              }
@@ -903,7 +948,7 @@ index 3e5a3a6..bcbd7e0 100755
              Message::Activate(handle) => {
                  if let Some(tx) = self.wayland_sender.as_ref() {
                      let _ = tx.send(WaylandRequest::Toplevel(ToplevelRequest::Activate(handle)));
-@@ -1503,6 +1822,19 @@ impl cosmic::Application for CosmicAppList {
+@@ -1503,6 +1823,19 @@ impl cosmic::Application for CosmicAppList {
                                      .map(|(k, v)| (k.clone(), v.clone())),
                              );
                          }
@@ -923,7 +968,7 @@ index 3e5a3a6..bcbd7e0 100755
                          tokio::spawn(async move {
                              cosmic::desktop::spawn_desktop_exec(
                                  exec,
-@@ -1540,6 +1872,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1540,6 +1873,7 @@ impl cosmic::Application for CosmicAppList {
                  }
              },
              Message::ClosePopup => {
@@ -931,7 +976,7 @@ index 3e5a3a6..bcbd7e0 100755
                  if let Some(p) = self.popup.take() {
                      return destroy_popup(p.id);
                  }
-@@ -1590,6 +1923,9 @@ impl cosmic::Application for CosmicAppList {
+@@ -1590,6 +1924,9 @@ impl cosmic::Application for CosmicAppList {
                          .collect();
              }
              Message::CloseRequested(id) => {
@@ -941,7 +986,7 @@ index 3e5a3a6..bcbd7e0 100755
                  if Some(id) == self.popup.as_ref().map(|p| p.id) {
                      self.popup = None;
                  }
-@@ -1753,6 +2089,34 @@ impl cosmic::Application for CosmicAppList {
+@@ -1753,6 +2090,34 @@ impl cosmic::Application for CosmicAppList {
      }
  
      fn view(&self) -> Element<'_, Message> {
@@ -976,7 +1021,7 @@ index 3e5a3a6..bcbd7e0 100755
          let focused_item = self.currently_active_toplevel();
          let theme = self.core.system_theme();
          let dot_radius = theme.cosmic().radius_xs();
-@@ -1810,7 +2174,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1810,7 +2175,7 @@ impl cosmic::Application for CosmicAppList {
                          dock_item.as_icon(
                              &self.core.applet,
                              self.rectangle_tracker.as_ref(),
@@ -985,7 +1030,7 @@ index 3e5a3a6..bcbd7e0 100755
                              self.config.enable_drag_source,
                              self.gpus.as_deref(),
                              filtered_is_focused,
-@@ -1823,7 +2187,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1823,7 +2188,7 @@ impl cosmic::Application for CosmicAppList {
                              .full_name(&self.locales)
                              .unwrap_or_default()
                              .into_owned(),
@@ -994,7 +1039,7 @@ index 3e5a3a6..bcbd7e0 100755
                          Message::Surface,
                          None,
                      )
-@@ -1923,7 +2287,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1923,7 +2288,7 @@ impl cosmic::Application for CosmicAppList {
                              dock_item.as_icon(
                                  &self.core.applet,
                                  self.rectangle_tracker.as_ref(),
@@ -1003,7 +1048,7 @@ index 3e5a3a6..bcbd7e0 100755
                                  self.config.enable_drag_source,
                                  self.gpus.as_deref(),
                                  filtered_is_focused,
-@@ -1936,7 +2300,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1936,7 +2301,7 @@ impl cosmic::Application for CosmicAppList {
                                  .full_name(&self.locales)
                                  .unwrap_or_default()
                                  .into_owned(),
@@ -1012,7 +1057,7 @@ index 3e5a3a6..bcbd7e0 100755
                              Message::Surface,
                              None,
                          )
-@@ -2072,6 +2436,10 @@ impl cosmic::Application for CosmicAppList {
+@@ -2072,6 +2437,10 @@ impl cosmic::Application for CosmicAppList {
              }
          }
  
@@ -1023,7 +1068,7 @@ index 3e5a3a6..bcbd7e0 100755
          self.core
              .applet
              .autosize_window(content)
-@@ -2082,6 +2450,33 @@ impl cosmic::Application for CosmicAppList {
+@@ -2082,6 +2451,33 @@ impl cosmic::Application for CosmicAppList {
      fn view_window(&self, id: window::Id) -> Element<'_, Message> {
          let theme = self.core.system_theme();
  
@@ -1049,7 +1094,7 @@ index 3e5a3a6..bcbd7e0 100755
 +            return self
 +                .core
 +                .applet
-+                .popup_container(container(item).padding(1).width(Length::Fill))
++                .glass_popup(container(item).padding(1).width(Length::Fill))
 +                .limits(Limits::NONE.min_width(1.).min_height(1.).max_width(300.).max_height(200.))
 +                .into();
 +        }
@@ -1057,7 +1102,7 @@ index 3e5a3a6..bcbd7e0 100755
          if let Some((_, item, _, _)) = self.dnd_source.as_ref().filter(|s| s.0 == id) {
              cosmic::widget::icon(
                  fde::IconSource::from_unknown(item.desktop_info.icon().unwrap_or_default())
-@@ -2221,6 +2616,24 @@ impl cosmic::Application for CosmicAppList {
+@@ -2221,6 +2617,24 @@ impl cosmic::Application for CosmicAppList {
                          }),
                      );
  
@@ -1082,7 +1127,16 @@ index 3e5a3a6..bcbd7e0 100755
                      if !toplevels.is_empty() {
                          content = content.push(divider::horizontal::light());
                          content = match toplevels.len() {
-@@ -2251,7 +2664,28 @@ impl cosmic::Application for CosmicAppList {
+@@ -2236,7 +2650,7 @@ impl cosmic::Application for CosmicAppList {
+                     }
+                     self.core
+                         .applet
+-                        .popup_container(
++                        .glass_popup(
+                             container(content)
+                                 .padding(1)
+                                 .height(Length::Shrink)
+@@ -2251,7 +2665,28 @@ impl cosmic::Application for CosmicAppList {
                          )
                          .into()
                  }
@@ -1112,7 +1166,7 @@ index 3e5a3a6..bcbd7e0 100755
                      PanelAnchor::Left | PanelAnchor::Right => {
                          let mut content =
                              column![].padding(8).align_x(Alignment::Center).spacing(8);
-@@ -2262,13 +2696,17 @@ impl cosmic::Application for CosmicAppList {
+@@ -2262,13 +2697,17 @@ impl cosmic::Application for CosmicAppList {
                                  info.foreign_toplevel.clone(),
                                  self.is_focused(&info.foreign_toplevel),
                                  self.is_hovered(&info.foreign_toplevel),
@@ -1135,7 +1189,7 @@ index 3e5a3a6..bcbd7e0 100755
                      }
                      PanelAnchor::Bottom | PanelAnchor::Top => {
                          let mut content = row![].padding(8).align_y(Alignment::Center).spacing(8);
-@@ -2279,15 +2717,20 @@ impl cosmic::Application for CosmicAppList {
+@@ -2279,15 +2718,20 @@ impl cosmic::Application for CosmicAppList {
                                  info.foreign_toplevel.clone(),
                                  self.is_focused(&info.foreign_toplevel),
                                  self.is_hovered(&info.foreign_toplevel),
@@ -1162,10 +1216,11 @@ index 3e5a3a6..bcbd7e0 100755
              }
          } else if self
              .overflow_active_popup
-@@ -2380,13 +2823,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -2379,14 +2823,8 @@ impl cosmic::Application for CosmicAppList {
+             };
              self.core
                  .applet
-                 .popup_container(content)
+-                .popup_container(content)
 -                .limits(
 -                    Limits::NONE
 -                        .min_width(1.)
@@ -1173,14 +1228,16 @@ index 3e5a3a6..bcbd7e0 100755
 -                        .max_width(1920.)
 -                        .max_height(1000.),
 -                )
++                .glass_popup(content)
 +                .limits(self.popup_limits())
                  .into()
          } else if self
              .overflow_favorites_popup
-@@ -2487,13 +2924,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -2486,14 +2924,8 @@ impl cosmic::Application for CosmicAppList {
+             };
              self.core
                  .applet
-                 .popup_container(content)
+-                .popup_container(content)
 -                .limits(
 -                    Limits::NONE
 -                        .min_width(1.)
@@ -1188,11 +1245,12 @@ index 3e5a3a6..bcbd7e0 100755
 -                        .max_width(1920.)
 -                        .max_height(1000.),
 -                )
++                .glass_popup(content)
 +                .limits(self.popup_limits())
                  .into()
          } else {
              let suggested = self.core.applet.suggested_size(false);
-@@ -2505,7 +2936,13 @@ impl cosmic::Application for CosmicAppList {
+@@ -2505,7 +2937,13 @@ impl cosmic::Application for CosmicAppList {
      }
  
      fn subscription(&self) -> Subscription<Message> {
@@ -1206,7 +1264,7 @@ index 3e5a3a6..bcbd7e0 100755
              wayland_subscription().map(Message::Wayland),
              listen_with(|e, _, id| match e {
                  cosmic::iced::core::Event::PlatformSpecific(event::PlatformSpecific::Wayland(
-@@ -2517,6 +2954,14 @@ impl cosmic::Application for CosmicAppList {
+@@ -2517,6 +2955,14 @@ impl cosmic::Application for CosmicAppList {
                  cosmic::iced::core::Event::Mouse(
                      cosmic::iced::core::mouse::Event::ButtonPressed(_),
                  ) => Some(Message::Pressed(id)),
@@ -1221,7 +1279,7 @@ index 3e5a3a6..bcbd7e0 100755
                  _ => None,
              }),
              rectangle_tracker_subscription(0).map(|update| Message::Rectangle(update.1)),
-@@ -2596,3 +3041,168 @@ impl AsMimeTypes for DndPathBuf {
+@@ -2596,3 +3042,139 @@ impl AsMimeTypes for DndPathBuf {
          Some(Cow::Owned(self.0.to_str()?.as_bytes().to_vec()))
      }
  }
@@ -1303,42 +1361,13 @@ index 3e5a3a6..bcbd7e0 100755
 +    c
 +}
 +
-+/// Same look as `applet.popup_container`, but with a fading background.
++/// The glass popup, fading with `alpha`.
 +fn fading_popup_container<'a>(
 +    applet: &cosmic::applet::Context,
 +    content: impl Into<Element<'a, Message>>,
 +    alpha: f32,
 +) -> cosmic::widget::autosize::Autosize<'a, Message, cosmic::Theme, cosmic::Renderer> {
-+    use cosmic::iced::alignment::{Horizontal, Vertical};
-+    static AUTOSIZE_ID: std::sync::LazyLock<cosmic::widget::Id> =
-+        std::sync::LazyLock::new(|| cosmic::widget::Id::new("cosmic-applet-autosize"));
-+    let (vertical_align, horizontal_align) = match applet.anchor {
-+        PanelAnchor::Left => (Vertical::Center, Horizontal::Left),
-+        PanelAnchor::Right => (Vertical::Center, Horizontal::Right),
-+        PanelAnchor::Top => (Vertical::Top, Horizontal::Center),
-+        PanelAnchor::Bottom => (Vertical::Bottom, Horizontal::Center),
-+    };
-+    cosmic::widget::autosize::autosize(
-+        container(container(content).class(Container::custom(move |theme| {
-+            let cosmic = theme.cosmic();
-+            let bg = cosmic.background(theme.transparent);
-+            container::Style {
-+                text_color: Some(with_alpha(bg.on.into(), alpha)),
-+                icon_color: Some(with_alpha(bg.on.into(), alpha)),
-+                background: Some(Background::Color(with_alpha(bg.base.into(), alpha))),
-+                border: Border {
-+                    radius: cosmic.corner_radii.radius_m.into(),
-+                    width: 1.0,
-+                    color: with_alpha(bg.divider.into(), alpha),
-+                },
-+                ..Default::default()
-+            }
-+        })))
-+        .height(Length::Shrink)
-+        .align_x(horizontal_align)
-+        .align_y(vertical_align),
-+        AUTOSIZE_ID.clone(),
-+    )
++    wlui_common::faded_popup(applet, content, alpha)
 +}
 +
 +/// Wrap a desktop Exec line so it runs on the host through `flatpak-spawn`,
@@ -1390,11 +1419,31 @@ index 3e5a3a6..bcbd7e0 100755
 +    }
 +    let _ = fs::write(path, out);
 +}
+diff --git a/cosmic-applet-input-sources/Cargo.toml b/cosmic-applet-input-sources/Cargo.toml
+index 4f1b3b8..d241ed6 100644
+--- a/cosmic-applet-input-sources/Cargo.toml
++++ b/cosmic-applet-input-sources/Cargo.toml
+@@ -5,6 +5,7 @@ edition = "2024"
+ license = "GPL-3.0-only"
+ 
+ [dependencies]
++wlui-common = { path = "../wlui-common" }
+ cctk.workspace = true
+ cosmic-comp-config = { git = "https://github.com/pop-os/cosmic-comp.git", rev = "5eb5af4" }
+ futures.workspace = true
 diff --git a/cosmic-applet-input-sources/src/lib.rs b/cosmic-applet-input-sources/src/lib.rs
-index d22d3e7..1d9a5b3 100644
+index d22d3e7..e071503 100644
 --- a/cosmic-applet-input-sources/src/lib.rs
 +++ b/cosmic-applet-input-sources/src/lib.rs
-@@ -15,7 +15,7 @@ use cosmic::{
+@@ -3,6 +3,7 @@
+ 
+ mod localize;
+ 
++use wlui_common::GlassPopup;
+ use cctk::{
+     cosmic_protocols::keyboard_layout::v1::client::zcosmic_keyboard_layout_v1::ZcosmicKeyboardLayoutV1,
+     wayland_client::{Connection, Proxy, backend::Backend},
+@@ -15,7 +16,7 @@ use cosmic::{
      iced::Subscription,
      iced::core::window,
      iced::{
@@ -1403,7 +1452,7 @@ index d22d3e7..1d9a5b3 100644
          event::wayland::{Event as WaylandEvent, OutputEvent},
          platform_specific::shell::commands::popup::{destroy_popup, get_popup},
          window::Id,
-@@ -75,6 +75,7 @@ pub fn run() -> cosmic::iced::Result {
+@@ -75,6 +76,7 @@ pub fn run() -> cosmic::iced::Result {
  #[derive(Debug, Clone, Eq, PartialEq)]
  pub struct ActiveLayout {
      layout: String,
@@ -1411,7 +1460,7 @@ index d22d3e7..1d9a5b3 100644
      description: String,
      variant: String,
  }
-@@ -137,6 +138,17 @@ impl cosmic::Application for Window {
+@@ -137,6 +139,17 @@ impl cosmic::Application for Window {
              keyboard_layout: None,
              current_layout: 0,
          };
@@ -1429,7 +1478,7 @@ index d22d3e7..1d9a5b3 100644
          (window, Task::none())
      }
  
-@@ -219,20 +231,41 @@ impl cosmic::Application for Window {
+@@ -219,20 +232,41 @@ impl cosmic::Application for Window {
      }
  
      fn view(&self) -> Element<'_, Self::Message> {
@@ -1483,7 +1532,16 @@ index d22d3e7..1d9a5b3 100644
          autosize::autosize(
              if let Some(tracker) = self.rectangle_tracker.as_ref() {
                  Element::from(tracker.container(0, button).ignore_bounds(true))
-@@ -336,6 +369,7 @@ impl Window {
+@@ -275,7 +309,7 @@ impl cosmic::Application for Window {
+                 .on_press(Message::KeyboardSettings),
+         );
+ 
+-        self.core.applet.popup_container(content_list).into()
++        self.core.applet.glass_popup(content_list).into()
+     }
+ 
+     fn subscription(&self) -> Subscription<Self::Message> {
+@@ -336,6 +370,7 @@ impl Window {
  
                  if variant.is_empty() {
                      let active_layout = ActiveLayout {
@@ -1491,7 +1549,7 @@ index d22d3e7..1d9a5b3 100644
                          description: xkb_layout.description().to_owned(),
                          layout: layout.to_owned(),
                          variant: variant.to_owned(),
-@@ -355,6 +389,7 @@ impl Window {
+@@ -355,6 +390,7 @@ impl Window {
                      }
  
                      let active_layout = ActiveLayout {
@@ -1499,7 +1557,7 @@ index d22d3e7..1d9a5b3 100644
                          description: xkb_variant.description().to_owned(),
                          layout: layout.to_owned(),
                          variant: variant.to_owned(),
-@@ -369,3 +404,12 @@ impl Window {
+@@ -369,3 +405,12 @@ impl Window {
          active_layouts
      }
  }
@@ -1512,11 +1570,27 @@ index d22d3e7..1d9a5b3 100644
 +        .unwrap_or(layout.name())
 +        .to_uppercase()
 +}
+diff --git a/cosmic-applet-power/Cargo.toml b/cosmic-applet-power/Cargo.toml
+index b07cc15..2ed9189 100644
+--- a/cosmic-applet-power/Cargo.toml
++++ b/cosmic-applet-power/Cargo.toml
+@@ -5,6 +5,7 @@ edition = "2024"
+ license = "GPL-3.0-only"
+ 
+ [dependencies]
++wlui-common = { path = "../wlui-common" }
+ i18n-embed-fl.workspace = true
+ i18n-embed.workspace = true
+ libcosmic.workspace = true
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
-index c75d3e0..ae7890f 100644
+index c75d3e0..bd8884e 100644
 --- a/cosmic-applet-power/src/lib.rs
 +++ b/cosmic-applet-power/src/lib.rs
-@@ -4,7 +4,7 @@
+@@ -1,10 +1,11 @@
+ // Copyright 2023 System76 <info@system76.com>
+ // SPDX-License-Identifier: GPL-3.0-only
+ 
++use wlui_common::GlassPopup;
  use cosmic::{
      Element, Task, app,
      applet::{
@@ -1525,7 +1599,7 @@ index c75d3e0..ae7890f 100644
          token::subscription::{TokenRequest, TokenUpdate, activation_token_subscription},
      },
      cctk::sctk::reexports::calloop,
-@@ -16,7 +16,14 @@ use cosmic::{
+@@ -16,7 +17,14 @@ use cosmic::{
          window,
      },
      surface, theme,
@@ -1541,7 +1615,7 @@ index c75d3e0..ae7890f 100644
  };
  use std::sync::LazyLock;
  
-@@ -32,6 +39,7 @@ use zbus::Connection;
+@@ -32,6 +40,7 @@ use zbus::Connection;
  pub mod cosmic_session;
  mod localize;
  pub mod session_manager;
@@ -1549,7 +1623,7 @@ index c75d3e0..ae7890f 100644
  
  use crate::{cosmic_session::CosmicSessionProxy, session_manager::SessionManagerProxy};
  
-@@ -48,6 +56,22 @@ struct Power {
+@@ -48,6 +57,22 @@ struct Power {
      core: cosmic::app::Core,
      icon_name: String,
      popup: Option<window::Id>,
@@ -1572,7 +1646,7 @@ index c75d3e0..ae7890f 100644
      token_tx: Option<calloop::channel::Sender<TokenRequest>>,
      subsurface_id: window::Id,
  }
-@@ -74,6 +98,24 @@ impl PowerAction {
+@@ -74,6 +99,24 @@ impl PowerAction {
      }
  }
  
@@ -1597,7 +1671,7 @@ index c75d3e0..ae7890f 100644
  #[derive(Debug, Clone)]
  enum Message {
      Action(PowerAction),
-@@ -83,6 +125,17 @@ enum Message {
+@@ -83,6 +126,17 @@ enum Message {
      Closed(window::Id),
      Token(TokenUpdate),
      Surface(surface::Action<Message>),
@@ -1615,7 +1689,7 @@ index c75d3e0..ae7890f 100644
  }
  
  impl cosmic::Application for Power {
-@@ -107,6 +160,18 @@ impl cosmic::Application for Power {
+@@ -107,6 +161,18 @@ impl cosmic::Application for Power {
                  subsurface_id: window::Id::unique(),
                  token_tx: None,
                  popup: Option::default(),
@@ -1634,7 +1708,7 @@ index c75d3e0..ae7890f 100644
              },
              Task::none(),
          )
-@@ -120,27 +185,40 @@ impl cosmic::Application for Power {
+@@ -120,27 +186,40 @@ impl cosmic::Application for Power {
          match message {
              Message::TogglePopup => {
                  if let Some(p) = self.popup.take() {
@@ -1680,7 +1754,7 @@ index c75d3e0..ae7890f 100644
                  }
              }
              Message::OpenSettings => {
-@@ -183,8 +261,94 @@ impl cosmic::Application for Power {
+@@ -183,8 +262,94 @@ impl cosmic::Application for Power {
              Message::Closed(id) => {
                  if self.popup == Some(id) {
                      self.popup = None;
@@ -1775,7 +1849,7 @@ index c75d3e0..ae7890f 100644
              Message::Token(u) => match u {
                  TokenUpdate::Init(tx) => {
                      self.token_tx = Some(tx);
-@@ -209,6 +373,26 @@ impl cosmic::Application for Power {
+@@ -209,6 +374,26 @@ impl cosmic::Application for Power {
      }
  
      fn view(&self) -> Element<'_, Message> {
@@ -1802,7 +1876,7 @@ index c75d3e0..ae7890f 100644
          self.core
              .applet
              .icon_button(&self.icon_name)
-@@ -217,69 +401,39 @@ impl cosmic::Application for Power {
+@@ -217,69 +402,39 @@ impl cosmic::Application for Power {
      }
  
      fn view_window(&self, id: window::Id) -> Element<'_, Message> {
@@ -1889,7 +1963,7 @@ index c75d3e0..ae7890f 100644
 +            return self
 +                .core
 +                .applet
-+                .popup_container(content)
++                .glass_popup(content)
 +                .limits(iced::Limits::NONE.min_width(1.0).min_height(1.0).max_width(240.0))
 +                .into();
 +        }
@@ -1900,7 +1974,7 @@ index c75d3e0..ae7890f 100644
          } else {
              //panic!("no view for window {}", id.0)
              widget::text("").into()
-@@ -287,7 +441,10 @@ impl cosmic::Application for Power {
+@@ -287,7 +442,10 @@ impl cosmic::Application for Power {
      }
  
      fn subscription(&self) -> Subscription<Message> {
@@ -1912,7 +1986,7 @@ index c75d3e0..ae7890f 100644
      }
  
      fn style(&self) -> Option<iced::theme::Style> {
-@@ -295,6 +452,288 @@ impl cosmic::Application for Power {
+@@ -295,6 +453,288 @@ impl cosmic::Application for Power {
      }
  }
  
@@ -2037,7 +2111,7 @@ index c75d3e0..ae7890f 100644
 +            .height(Length::Fixed(START_HEIGHT));
 +        self.core
 +            .applet
-+            .popup_container(content)
++            .glass_popup(content)
 +            .limits(iced::Limits::NONE.min_width(1.0).min_height(1.0).max_width(START_WIDTH))
 +            .into()
 +    }
@@ -2201,7 +2275,7 @@ index c75d3e0..ae7890f 100644
  fn power_buttons(name: &str, on_press: Message) -> button::Button<'_, Message> {
      button::custom(
          widget::container(text_icon(name, 40))
-@@ -381,3 +820,83 @@ async fn log_out() -> zbus::Result<()> {
+@@ -381,3 +821,83 @@ async fn log_out() -> zbus::Result<()> {
      }
      Ok(())
  }
@@ -3271,7 +3345,7 @@ index 68c55af..b4a2140 100644
 +}
 diff --git a/cosmic-panel-button/src/search.rs b/cosmic-panel-button/src/search.rs
 new file mode 100644
-index 0000000..a573340
+index 0000000..54afef0
 --- /dev/null
 +++ b/cosmic-panel-button/src/search.rs
 @@ -0,0 +1,650 @@
@@ -3903,7 +3977,7 @@ index 0000000..a573340
 +        bg.a = if hovered { 0.3 } else { 0.2 };
 +        let mut s = widget::button::Style::new();
 +        s.background = Some(cosmic::iced::Background::Color(bg));
-+        s.border_radius = cosmic.corner_radii.radius_s.into();
++        s.border_radius = 12.0.into();
 +        s.text_color = Some(cosmic.background(theme.transparent).on.into());
 +        s.icon_color = s.text_color;
 +        s
@@ -4151,10 +4225,10 @@ index 0000000..a6d8623
 +wayland-protocols-misc = { version = "0.3", features = ["client"] }
 diff --git a/wlui-clipboard/src/main.rs b/wlui-clipboard/src/main.rs
 new file mode 100644
-index 0000000..f19bcd8
+index 0000000..000c3d3
 --- /dev/null
 +++ b/wlui-clipboard/src/main.rs
-@@ -0,0 +1,495 @@
+@@ -0,0 +1,493 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-style clipboard history. Runs in the background from login and
@@ -4627,19 +4701,17 @@ index 0000000..f19bcd8
 +}
 +
 +fn card_class(selected: bool) -> theme::Button {
++    // Glass card: faint fill and hairline; the selected one brighter with an accent edge.
 +    let style = move |theme: &cosmic::Theme, hovered: bool| {
 +        let cosmic = theme.cosmic();
-+        let component = &cosmic.primary(false).component;
++        let on: Color = cosmic.background(false).on.into();
++        let fill = if selected { 0.10 } else if hovered { 0.07 } else { 0.04 };
 +        let mut s = widget::button::Style::new();
-+        s.background = Some(
-+            Color::from(if hovered { component.hover } else { component.base }).into(),
-+        );
-+        s.border_radius = cosmic.corner_radii.radius_s.into();
-+        if selected {
-+            s.border_width = 2.0;
-+            s.border_color = cosmic.accent_color().into();
-+        }
-+        s.text_color = Some(component.on.into());
++        s.background = Some(Color { a: fill, ..on }.into());
++        s.border_radius = 12.0.into();
++        s.border_width = 1.0;
++        s.border_color = if selected { cosmic.accent_color().into() } else { Color { a: 0.06, ..on } };
++        s.text_color = Some(on);
 +        s.icon_color = s.text_color;
 +        s
 +    };
@@ -5193,10 +5265,10 @@ index 0000000..a4f4704
 +libcosmic.workspace = true
 diff --git a/wlui-common/src/lib.rs b/wlui-common/src/lib.rs
 new file mode 100644
-index 0000000..89730ca
+index 0000000..c139585
 --- /dev/null
 +++ b/wlui-common/src/lib.rs
-@@ -0,0 +1,148 @@
+@@ -0,0 +1,204 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The pieces every Windows-like UI applet shares: the glass panel look, the
@@ -5224,29 +5296,85 @@ index 0000000..89730ca
 +const GLASS_ALPHA: f32 = 0.9;
 +
 +/// The glass look shared by every panel: the theme background, slightly see-through,
-+/// a hairline light border, round corners and a soft shadow.
-+pub fn glass() -> cosmic::theme::Container<'static> {
-+    cosmic::theme::Container::custom(|theme| {
-+        let cosmic = theme.cosmic();
-+        let bg = cosmic.background(false);
-+        let mut base: iced::Color = bg.base.into();
-+        base.a = GLASS_ALPHA;
-+        let mut line: iced::Color = bg.on.into();
-+        line.a = 0.1;
-+        let r = cosmic.corner_radii.radius_m[0] + 2.0;
-+        widget::container::Style {
-+            text_color: Some(bg.on.into()),
-+            icon_color: Some(bg.on.into()),
-+            background: Some(base.into()),
-+            border: iced::Border { radius: r.into(), width: 1.0, color: line },
-+            shadow: iced::Shadow {
-+                color: iced::Color::from_rgba(0.0, 0.0, 0.0, 0.45),
++/// a hairline light border and round corners. `alpha` fades the whole panel
++/// (for panels that fade in); `shadow` adds a soft drop shadow, which only fits
++/// where the panel has room around it (the full-screen overlays).
++pub fn glass_style(theme: &cosmic::Theme, alpha: f32, shadow: bool) -> widget::container::Style {
++    let cosmic = theme.cosmic();
++    let bg = cosmic.background(false);
++    let on: iced::Color = bg.on.into();
++    let base: iced::Color = bg.base.into();
++    let r = cosmic.corner_radii.radius_m[0] + 2.0;
++    widget::container::Style {
++        text_color: Some(iced::Color { a: on.a * alpha, ..on }),
++        icon_color: Some(iced::Color { a: on.a * alpha, ..on }),
++        background: Some(iced::Color { a: GLASS_ALPHA * alpha, ..base }.into()),
++        border: iced::Border { radius: r.into(), width: 1.0, color: iced::Color { a: 0.1 * alpha, ..on } },
++        shadow: if shadow {
++            iced::Shadow {
++                color: iced::Color::from_rgba(0.0, 0.0, 0.0, 0.45 * alpha),
 +                offset: iced::Vector::new(0.0, 8.0),
 +                blur_radius: 40.0,
-+            },
-+            ..Default::default()
-+        }
-+    })
++            }
++        } else {
++            iced::Shadow::default()
++        },
++        ..Default::default()
++    }
++}
++
++/// A glass panel with a shadow, for the panels drawn on a full-screen overlay.
++pub fn glass() -> cosmic::theme::Container<'static> {
++    cosmic::theme::Container::custom(|theme| glass_style(theme, 1.0, true))
++}
++
++/// Glass for a popup window, which ends at its border (no room for a shadow).
++pub fn glass_popup_style(alpha: f32) -> cosmic::theme::Container<'static> {
++    cosmic::theme::Container::custom(move |theme| glass_style(theme, alpha, false))
++}
++
++/// `applet.popup_container`, in glass: use `.glass_popup(content)` on the
++/// applet context wherever COSMIC's popup_container was used.
++pub trait GlassPopup {
++    fn glass_popup<'a, M: 'static>(
++        &self,
++        content: impl Into<Element<'a, M>>,
++    ) -> widget::autosize::Autosize<'a, M, cosmic::Theme, cosmic::Renderer>;
++}
++
++impl GlassPopup for applet::Context {
++    fn glass_popup<'a, M: 'static>(
++        &self,
++        content: impl Into<Element<'a, M>>,
++    ) -> widget::autosize::Autosize<'a, M, cosmic::Theme, cosmic::Renderer> {
++        faded_popup(self, content, 1.0)
++    }
++}
++
++/// A glass popup at `alpha` opacity, for popups that fade in and out.
++pub fn faded_popup<'a, M: 'static>(
++    applet: &applet::Context,
++    content: impl Into<Element<'a, M>>,
++    alpha: f32,
++) -> widget::autosize::Autosize<'a, M, cosmic::Theme, cosmic::Renderer> {
++    use cosmic::iced::alignment::{Horizontal, Vertical};
++    // Same id as COSMIC's own popup container, so the popup sizes the same way.
++    static AUTOSIZE_ID: std::sync::LazyLock<widget::Id> =
++        std::sync::LazyLock::new(|| widget::Id::new("cosmic-applet-autosize"));
++    let (y, x) = match applet.anchor {
++        PanelAnchor::Left => (Vertical::Center, Horizontal::Left),
++        PanelAnchor::Right => (Vertical::Center, Horizontal::Right),
++        PanelAnchor::Top => (Vertical::Top, Horizontal::Center),
++        PanelAnchor::Bottom => (Vertical::Bottom, Horizontal::Center),
++    };
++    widget::autosize::autosize(
++        widget::container(widget::container(content).class(glass_popup_style(alpha)))
++            .height(Length::Shrink)
++            .align_x(x)
++            .align_y(y),
++        AUTOSIZE_ID.clone(),
++    )
++    .limits(iced::Limits::NONE.min_height(1.0).min_width(360.0).max_width(360.0).max_height(1000.0))
 +}
 +
 +/// A card inside a glass panel: a faint lighter fill with the same hairline.
@@ -5347,10 +5475,10 @@ index 0000000..89730ca
 +}
 diff --git a/wlui-dimmer/Cargo.toml b/wlui-dimmer/Cargo.toml
 new file mode 100644
-index 0000000..4209ad7
+index 0000000..80d3bd3
 --- /dev/null
 +++ b/wlui-dimmer/Cargo.toml
-@@ -0,0 +1,12 @@
+@@ -0,0 +1,13 @@
 +[package]
 +name = "wlui-dimmer"
 +version = "0.1.0"
@@ -5360,21 +5488,23 @@ index 0000000..4209ad7
 +# Panel button with a slider for the real monitor brightness (DDC/CI).
 +
 +[dependencies]
++wlui-common = { path = "../wlui-common" }
 +libcosmic.workspace = true
 +tracing.workspace = true
 +tracing-subscriber.workspace = true
 diff --git a/wlui-dimmer/src/main.rs b/wlui-dimmer/src/main.rs
 new file mode 100644
-index 0000000..f6fa75b
+index 0000000..06356cc
 --- /dev/null
 +++ b/wlui-dimmer/src/main.rs
-@@ -0,0 +1,186 @@
+@@ -0,0 +1,187 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Brightness control for the taskbar. The button opens a slider that sets the
 +//! real backlight of the monitors over DDC/CI, through the host's
 +//! `wlui-brightness` script (ddcutil needs the host's i2c devices).
 +
++use wlui_common::GlassPopup;
 +use cosmic::{
 +    Element, app,
 +    app::Core,
@@ -5547,7 +5677,7 @@ index 0000000..f6fa75b
 +            .align_y(Alignment::Center);
 +        self.core
 +            .applet
-+            .popup_container(applet::padded_control(row))
++            .glass_popup(applet::padded_control(row))
 +            .into()
 +    }
 +
@@ -5577,10 +5707,10 @@ index 0000000..d893a18
 +tracing-subscriber.workspace = true
 diff --git a/wlui-flyout/src/main.rs b/wlui-flyout/src/main.rs
 new file mode 100644
-index 0000000..76f860a
+index 0000000..54cfbf1
 --- /dev/null
 +++ b/wlui-flyout/src/main.rs
-@@ -0,0 +1,451 @@
+@@ -0,0 +1,493 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows 11 style clock button. Clicking it opens one flyout with Wi-Fi and
@@ -5885,18 +6015,24 @@ index 0000000..76f860a
 +        let space_s = theme::active().cosmic().spacing.space_s;
 +        let space_xs = theme::active().cosmic().spacing.space_xs;
 +
++        // Glass tiles: the icon sits in a circle that fills with the accent colour while on.
 +        let tile = |icon: &'static str, label: &'static str, on: bool, msg: Message, settings: &'static str| {
 +            widget::mouse_area(button::custom(
 +                widget::column::with_capacity(2)
-+                    .push(widget::icon::from_name(icon).size(18).symbolic(true))
++                    .push(
++                        widget::container(widget::icon::from_name(icon).size(18).symbolic(true))
++                            .center_x(Length::Fixed(36.0))
++                            .center_y(Length::Fixed(36.0))
++                            .class(icon_circle(on)),
++                    )
 +                    .push(widget::text::caption(label))
-+                    .spacing(2)
++                    .spacing(6)
 +                    .align_x(Alignment::Center)
 +                    .width(Length::Fill),
 +            )
-+            .padding([6, space_xs])
++            .padding([10, space_xs])
 +            .width(Length::Fill)
-+            .class(if on { cosmic::theme::Button::Suggested } else { cosmic::theme::Button::Standard })
++            .class(glass_tile())
 +            .on_press(msg))
 +            .on_right_press(Message::TileMenu(settings))
 +        };
@@ -5916,7 +6052,7 @@ index 0000000..76f860a
 +            widget::row::with_capacity(3)
 +                .push(widget::icon::from_name(icon).size(20).symbolic(true))
 +                .push(slider(0..=100u8, value, on_change).on_release(on_release).width(Length::Fill))
-+                .push(widget::text::body(format!("{value}%")).width(Length::Fixed(44.0)))
++                .push(widget::text::body(format!("{value}%")).font(cosmic::font::mono()).width(Length::Fixed(44.0)))
 +                .spacing(space_s)
 +                .align_y(Alignment::Center)
 +        };
@@ -6031,6 +6167,42 @@ index 0000000..76f860a
 +        }
 +        grid.into()
 +    }
++}
++
++/// A tile inside a glass panel: a faint fill and hairline border, a bit
++/// brighter on hover.
++fn glass_tile() -> cosmic::theme::Button {
++    fn style(theme: &cosmic::Theme, fill: f32) -> button::Style {
++        let on: iced::Color = theme.cosmic().background(false).on.into();
++        let mut s = button::Style::new();
++        s.background = Some(iced::Color { a: fill, ..on }.into());
++        s.border_radius = 14.0.into();
++        s.border_width = 1.0;
++        s.border_color = iced::Color { a: 0.07, ..on };
++        s.text_color = Some(on);
++        s.icon_color = Some(on);
++        s
++    }
++    cosmic::theme::Button::Custom {
++        active: Box::new(|_, t| style(t, 0.04)),
++        disabled: Box::new(|t| style(t, 0.04)),
++        hovered: Box::new(|_, t| style(t, 0.08)),
++        pressed: Box::new(|_, t| style(t, 0.11)),
++    }
++}
++
++/// The circle behind a tile's icon: accent while on, faint while off.
++fn icon_circle(on: bool) -> cosmic::theme::Container<'static> {
++    cosmic::theme::Container::custom(move |theme| {
++        let c = theme.cosmic();
++        let fg: iced::Color = c.background(false).on.into();
++        widget::container::Style {
++            icon_color: Some(if on { c.on_accent_color().into() } else { fg }),
++            background: Some(if on { iced::Color::from(c.accent_color()) } else { iced::Color { a: 0.08, ..fg } }.into()),
++            border: iced::Border { radius: 18.0.into(), ..Default::default() },
++            ..Default::default()
++        }
++    })
 +}
 diff --git a/wlui-nowplaying/Cargo.toml b/wlui-nowplaying/Cargo.toml
 new file mode 100644
