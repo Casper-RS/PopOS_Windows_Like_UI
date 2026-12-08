@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 08f54d3..293cd40 100644
+index 08f54d35..d9060205 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -489,6 +489,29 @@ version = "1.5.1"
@@ -323,7 +323,7 @@ index 08f54d3..293cd40 100644
  [[package]]
  name = "weezl"
  version = "0.1.12"
-@@ -7918,6 +8113,124 @@ version = "0.57.1"
+@@ -7918,6 +8113,126 @@ version = "0.57.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
  
@@ -365,8 +365,10 @@ index 08f54d3..293cd40 100644
 +name = "wlui-flyout"
 +version = "0.1.0"
 +dependencies = [
++ "cosmic-applet-notifications",
 + "jiff",
 + "libcosmic",
++ "tokio",
 + "tracing",
 + "tracing-subscriber",
 + "wlui-common",
@@ -449,7 +451,7 @@ index 08f54d3..293cd40 100644
  name = "write16"
  version = "1.0.0"
 diff --git a/Cargo.toml b/Cargo.toml
-index 77d96a9..61604f6 100644
+index 77d96a98..61604f64 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -20,6 +20,15 @@ members = [
@@ -469,7 +471,7 @@ index 77d96a9..61604f6 100644
  
  resolver = "3"
 diff --git a/cosmic-app-list/Cargo.toml b/cosmic-app-list/Cargo.toml
-index ecee2da..ef8b7ec 100644
+index ecee2da7..ef8b7ec8 100644
 --- a/cosmic-app-list/Cargo.toml
 +++ b/cosmic-app-list/Cargo.toml
 @@ -5,6 +5,7 @@ edition = "2024"
@@ -481,7 +483,7 @@ index ecee2da..ef8b7ec 100644
  anyhow.workspace = true
  cctk.workspace = true
 diff --git a/cosmic-app-list/src/app.rs b/cosmic-app-list/src/app.rs
-index 3e5a3a6..9824d13 100755
+index 3e5a3a6d..9824d13d 100755
 --- a/cosmic-app-list/src/app.rs
 +++ b/cosmic-app-list/src/app.rs
 @@ -1,6 +1,7 @@
@@ -1520,7 +1522,7 @@ index 3e5a3a6..9824d13 100755
 +    let _ = fs::write(path, out);
 +}
 diff --git a/cosmic-applet-input-sources/Cargo.toml b/cosmic-applet-input-sources/Cargo.toml
-index 4f1b3b8..d241ed6 100644
+index 4f1b3b85..d241ed6e 100644
 --- a/cosmic-applet-input-sources/Cargo.toml
 +++ b/cosmic-applet-input-sources/Cargo.toml
 @@ -5,6 +5,7 @@ edition = "2024"
@@ -1532,7 +1534,7 @@ index 4f1b3b8..d241ed6 100644
  cosmic-comp-config = { git = "https://github.com/pop-os/cosmic-comp.git", rev = "5eb5af4" }
  futures.workspace = true
 diff --git a/cosmic-applet-input-sources/src/lib.rs b/cosmic-applet-input-sources/src/lib.rs
-index d22d3e7..f623fa9 100644
+index d22d3e7b..68a78270 100644
 --- a/cosmic-applet-input-sources/src/lib.rs
 +++ b/cosmic-applet-input-sources/src/lib.rs
 @@ -15,7 +15,7 @@ use cosmic::{
@@ -1658,8 +1660,8 @@ index d22d3e7..f623fa9 100644
 +            // Scale with the panel size; tuned for the M (28px icon) size.
 +            let k = f32::from(self.core.applet.suggested_size(true).1) / 28.0;
 +            let content = widget::column::with_capacity(2)
-+                .push(widget::text(top).size(15.0 * k).line_height(1.0).font(cosmic::font::bold()))
-+                .push(widget::text(bottom).size(15.0 * k).line_height(1.0).font(cosmic::font::bold()))
++                .push(widget::text(top).size(14.0 * k).line_height(1.0).font(cosmic::font::bold()))
++                .push(widget::text(bottom).size(14.0 * k).line_height(1.0).font(cosmic::font::bold()))
 +                .align_x(Alignment::Center);
 +            let suggested = self.core.applet.suggested_size(true);
 +            let (major, minor) = self.core.applet.suggested_padding(true);
@@ -1729,8 +1731,31 @@ index d22d3e7..f623fa9 100644
 +        .unwrap_or(layout.name())
 +        .to_uppercase()
 +}
+diff --git a/cosmic-applet-notifications/src/lib.rs b/cosmic-applet-notifications/src/lib.rs
+index 4041d486..d1deb2a5 100644
+--- a/cosmic-applet-notifications/src/lib.rs
++++ b/cosmic-applet-notifications/src/lib.rs
+@@ -2,7 +2,7 @@
+ // SPDX-License-Identifier: GPL-3.0-only
+ 
+ mod localize;
+-mod subscriptions;
++pub mod subscriptions;
+ use cosmic::{
+     Element, Task, app,
+     applet::{
+@@ -26,7 +26,8 @@ use cosmic::{
+ use cosmic::iced::futures::executor::block_on;
+ 
+ use cosmic_notifications_config::NotificationsConfig;
+-use cosmic_notifications_util::{ActionId, Image, Notification, markup};
++use cosmic_notifications_util::Image;
++pub use cosmic_notifications_util::{ActionId, Notification, markup};
+ use std::{borrow::Cow, collections::HashMap, path::PathBuf, sync::LazyLock};
+ use subscriptions::notifications::{self, NotificationsAppletProxy};
+ use tokio::sync::mpsc::Sender;
 diff --git a/cosmic-applet-power/Cargo.toml b/cosmic-applet-power/Cargo.toml
-index b07cc15..2ed9189 100644
+index b07cc151..2ed91890 100644
 --- a/cosmic-applet-power/Cargo.toml
 +++ b/cosmic-applet-power/Cargo.toml
 @@ -5,6 +5,7 @@ edition = "2024"
@@ -1742,7 +1767,7 @@ index b07cc15..2ed9189 100644
  i18n-embed.workspace = true
  libcosmic.workspace = true
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
-index c75d3e0..77c5e18 100644
+index c75d3e03..77c5e187 100644
 --- a/cosmic-applet-power/src/lib.rs
 +++ b/cosmic-applet-power/src/lib.rs
 @@ -1,10 +1,11 @@
@@ -2557,7 +2582,7 @@ index c75d3e0..77c5e18 100644
 +}
 diff --git a/cosmic-applet-power/src/start.rs b/cosmic-applet-power/src/start.rs
 new file mode 100644
-index 0000000..df244e4
+index 00000000..df244e49
 --- /dev/null
 +++ b/cosmic-applet-power/src/start.rs
 @@ -0,0 +1,214 @@
@@ -2776,7 +2801,7 @@ index 0000000..df244e4
 +    face.is_file().then_some(face)
 +}
 diff --git a/cosmic-applet-status-area/Cargo.toml b/cosmic-applet-status-area/Cargo.toml
-index 61951d2..9410051 100644
+index 61951d2e..94100513 100644
 --- a/cosmic-applet-status-area/Cargo.toml
 +++ b/cosmic-applet-status-area/Cargo.toml
 @@ -14,3 +14,4 @@ tracing.workspace = true
@@ -2785,7 +2810,7 @@ index 61951d2..9410051 100644
  zbus.workspace = true
 +wlui-common = { path = "../wlui-common" }
 diff --git a/cosmic-applet-status-area/src/components/app.rs b/cosmic-applet-status-area/src/components/app.rs
-index 18551a0..a2d55e1 100644
+index 18551a02..d14215eb 100644
 --- a/cosmic-applet-status-area/src/components/app.rs
 +++ b/cosmic-applet-status-area/src/components/app.rs
 @@ -30,6 +30,8 @@ use crate::{
@@ -2950,7 +2975,7 @@ index 18551a0..a2d55e1 100644
          subscriptions.push(event::listen_with(|e, status, _| match (e, status) {
              (Mouse(mouse::Event::WheelScrolled { delta }), event::Status::Ignored) => {
                  Some(Msg::WheelScrolled(delta))
-@@ -557,15 +573,28 @@ impl cosmic::Application for App {
+@@ -557,15 +573,29 @@ impl cosmic::Application for App {
                      iced::widget::row(children)
                          .push_maybe(overflow_index.map(|_| {
                              mouse_area(
@@ -2969,16 +2994,17 @@ index 18551a0..a2d55e1 100644
 +                                    let h = wlui_common::pill_height(&self.core.applet);
 +                                    cosmic::widget::button::custom(
 +                                        cosmic::widget::container(
-+                                            cosmic::widget::icon::from_name(match self.core.applet.anchor {
-+                                                PanelAnchor::Bottom => "pan-up-symbolic",
-+                                                PanelAnchor::Left => "pan-end-symbolic",
-+                                                PanelAnchor::Right => "pan-start-symbolic",
-+                                                PanelAnchor::Top => "pan-down-symbolic",
-+                                                })
-+                                                .size(wlui_common::TRAY_ICON)
-+                                                .symbolic(true),
++                                            cosmic::widget::icon(match self.core.applet.anchor {
++                                                // Own chevron: the theme's pan-up only fills half
++                                                // its box, so it looks smaller than its neighbours.
++                                                PanelAnchor::Bottom => cosmic::widget::icon::from_svg_bytes(CHEVRON_UP).symbolic(true),
++                                                PanelAnchor::Left => cosmic::widget::icon::from_name("pan-end-symbolic").symbolic(true).handle(),
++                                                PanelAnchor::Right => cosmic::widget::icon::from_name("pan-start-symbolic").symbolic(true).handle(),
++                                                PanelAnchor::Top => cosmic::widget::icon::from_name("pan-down-symbolic").symbolic(true).handle(),
++                                            })
++                                            .size(wlui_common::TRAY_ICON),
 +                                        )
-+                                        .center_x(Length::Fixed(h * 0.8))
++                                        .center_x(Length::Fixed(h))
 +                                        .center_y(Length::Fixed(h)),
 +                                    )
 +                                    .padding(0)
@@ -2988,7 +3014,7 @@ index 18551a0..a2d55e1 100644
                              )
                              .on_enter(Msg::HoveredOverflow)
                          }))
-@@ -590,14 +619,11 @@ impl cosmic::Application for App {
+@@ -590,14 +620,11 @@ impl cosmic::Application for App {
          let pad = corners.radius_m[0];
          match self.open_menu {
              Some(id) => match self.menus.get(&id) {
@@ -3008,8 +3034,17 @@ index 18551a0..a2d55e1 100644
                  None => unreachable!(),
              },
              None => iced::widget::text("").into(),
+@@ -664,6 +691,8 @@ fn discrete_scroll_delta(delta: DiscreteScrollDelta) -> Option<(i32, &'static st
+     }
+ }
+ 
++const CHEVRON_UP: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M2.5 10.5 8 5l5.5 5.5" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>"#;
++
+ fn menu_icon_button<'a>(
+     applet: &'a cosmic::applet::Context,
+     menu: &'a status_menu::State,
 diff --git a/cosmic-panel-button/Cargo.toml b/cosmic-panel-button/Cargo.toml
-index 9e8e266..b71d87d 100644
+index 9e8e266f..b71d87df 100644
 --- a/cosmic-panel-button/Cargo.toml
 +++ b/cosmic-panel-button/Cargo.toml
 @@ -12,3 +12,5 @@ tracing-subscriber.workspace = true
@@ -3020,7 +3055,7 @@ index 9e8e266..b71d87d 100644
 +wlui-common = { path = "../wlui-common" }
 diff --git a/cosmic-panel-button/src/calc.rs b/cosmic-panel-button/src/calc.rs
 new file mode 100644
-index 0000000..f0880ca
+index 00000000..f0880ca0
 --- /dev/null
 +++ b/cosmic-panel-button/src/calc.rs
 @@ -0,0 +1,125 @@
@@ -3151,7 +3186,7 @@ index 0000000..f0880ca
 +}
 diff --git a/cosmic-panel-button/src/emoji_data.rs b/cosmic-panel-button/src/emoji_data.rs
 new file mode 100644
-index 0000000..1b806d8
+index 00000000..1b806d8d
 --- /dev/null
 +++ b/cosmic-panel-button/src/emoji_data.rs
 @@ -0,0 +1,1431 @@
@@ -4587,7 +4622,7 @@ index 0000000..1b806d8
 +    ("➿️", "double curly loop"),
 +];
 diff --git a/cosmic-panel-button/src/lib.rs b/cosmic-panel-button/src/lib.rs
-index 68c55af..14ad83d 100644
+index 68c55af0..14ad83d7 100644
 --- a/cosmic-panel-button/src/lib.rs
 +++ b/cosmic-panel-button/src/lib.rs
 @@ -15,10 +15,20 @@ use cosmic::{
@@ -5169,7 +5204,7 @@ index 68c55af..14ad83d 100644
 +}
 diff --git a/cosmic-panel-button/src/search.rs b/cosmic-panel-button/src/search.rs
 new file mode 100644
-index 0000000..65d8497
+index 00000000..65d84970
 --- /dev/null
 +++ b/cosmic-panel-button/src/search.rs
 @@ -0,0 +1,750 @@
@@ -5925,7 +5960,7 @@ index 0000000..65d8497
 +}
 diff --git a/cosmic-panel-button/src/shortcut.rs b/cosmic-panel-button/src/shortcut.rs
 new file mode 100644
-index 0000000..959b203
+index 00000000..959b203b
 --- /dev/null
 +++ b/cosmic-panel-button/src/shortcut.rs
 @@ -0,0 +1,199 @@
@@ -6130,7 +6165,7 @@ index 0000000..959b203
 +cctk::delegate_toplevel_info!(State);
 diff --git a/cosmic-panel-button/src/units.rs b/cosmic-panel-button/src/units.rs
 new file mode 100644
-index 0000000..4af2688
+index 00000000..4af2688e
 --- /dev/null
 +++ b/cosmic-panel-button/src/units.rs
 @@ -0,0 +1,160 @@
@@ -6296,7 +6331,7 @@ index 0000000..4af2688
 +}
 diff --git a/wlui-clipboard/Cargo.toml b/wlui-clipboard/Cargo.toml
 new file mode 100644
-index 0000000..a6d8623
+index 00000000..a6d8623d
 --- /dev/null
 +++ b/wlui-clipboard/Cargo.toml
 @@ -0,0 +1,20 @@
@@ -6322,7 +6357,7 @@ index 0000000..a6d8623
 +wayland-protocols-misc = { version = "0.3", features = ["client"] }
 diff --git a/wlui-clipboard/src/main.rs b/wlui-clipboard/src/main.rs
 new file mode 100644
-index 0000000..000c3d3
+index 00000000..000c3d35
 --- /dev/null
 +++ b/wlui-clipboard/src/main.rs
 @@ -0,0 +1,493 @@
@@ -6821,7 +6856,7 @@ index 0000000..000c3d3
 +}
 diff --git a/wlui-clipboard/src/store.rs b/wlui-clipboard/src/store.rs
 new file mode 100644
-index 0000000..dac8bc1
+index 00000000..dac8bc17
 --- /dev/null
 +++ b/wlui-clipboard/src/store.rs
 @@ -0,0 +1,54 @@
@@ -6881,7 +6916,7 @@ index 0000000..dac8bc1
 +}
 diff --git a/wlui-clipboard/src/wayland.rs b/wlui-clipboard/src/wayland.rs
 new file mode 100644
-index 0000000..31e2dd2
+index 00000000..31e2dd2a
 --- /dev/null
 +++ b/wlui-clipboard/src/wayland.rs
 @@ -0,0 +1,459 @@
@@ -7346,7 +7381,7 @@ index 0000000..31e2dd2
 +delegate_noop!(State: ignore ZwpVirtualKeyboardV1);
 diff --git a/wlui-common/Cargo.toml b/wlui-common/Cargo.toml
 new file mode 100644
-index 0000000..a4f4704
+index 00000000..a4f47047
 --- /dev/null
 +++ b/wlui-common/Cargo.toml
 @@ -0,0 +1,10 @@
@@ -7362,7 +7397,7 @@ index 0000000..a4f4704
 +libcosmic.workspace = true
 diff --git a/wlui-common/icons/settings.svg b/wlui-common/icons/settings.svg
 new file mode 100644
-index 0000000..05d3431
+index 00000000..05d34317
 --- /dev/null
 +++ b/wlui-common/icons/settings.svg
 @@ -0,0 +1,18 @@
@@ -7386,7 +7421,7 @@ index 0000000..05d3431
 +</svg>
 diff --git a/wlui-common/icons/software.svg b/wlui-common/icons/software.svg
 new file mode 100644
-index 0000000..157c14d
+index 00000000..157c14dd
 --- /dev/null
 +++ b/wlui-common/icons/software.svg
 @@ -0,0 +1,16 @@
@@ -7408,10 +7443,10 @@ index 0000000..157c14d
 +</svg>
 diff --git a/wlui-common/src/anim.rs b/wlui-common/src/anim.rs
 new file mode 100644
-index 0000000..910ae4f
+index 00000000..ac800cbe
 --- /dev/null
 +++ b/wlui-common/src/anim.rs
-@@ -0,0 +1,210 @@
+@@ -0,0 +1,312 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The animations every Windows-like UI panel shares: one open and one close
@@ -7622,9 +7657,111 @@ index 0000000..910ae4f
 +        self.content.as_widget_mut().overlay(&mut tree.children[0], child, renderer, viewport, translation)
 +    }
 +}
++
++/// Content on its way in or out of a glass panel: moved `offset` pixels
++/// sideways and faded to `progress` (a veil in the panel's own colour).
++pub fn slide<'a, M: 'a>(
++    content: impl Into<Element<'a, M, cosmic::Theme, cosmic::Renderer>>,
++    progress: f32,
++    offset: f32,
++) -> Element<'a, M, cosmic::Theme, cosmic::Renderer> {
++    Element::new(Slide { content: content.into(), progress: progress.clamp(0.0, 1.0), offset })
++}
++
++struct Slide<'a, M> {
++    content: Element<'a, M, cosmic::Theme, cosmic::Renderer>,
++    progress: f32,
++    offset: f32,
++}
++
++impl<M> Widget<M, cosmic::Theme, cosmic::Renderer> for Slide<'_, M> {
++    fn size(&self) -> Size<Length> {
++        self.content.as_widget().size()
++    }
++
++    fn children(&self) -> Vec<Tree> {
++        vec![Tree::new(&self.content)]
++    }
++
++    fn diff(&mut self, tree: &mut Tree) {
++        tree.diff_children(std::slice::from_mut(&mut self.content));
++    }
++
++    fn layout(&mut self, tree: &mut Tree, renderer: &cosmic::Renderer, limits: &layout::Limits) -> layout::Node {
++        let child = self.content.as_widget_mut().layout(&mut tree.children[0], renderer, limits);
++        let size = child.size();
++        layout::Node::with_children(size, vec![child.move_to(iced::Point::new(self.offset, 0.0))])
++    }
++
++    fn draw(
++        &self,
++        tree: &Tree,
++        renderer: &mut cosmic::Renderer,
++        theme: &cosmic::Theme,
++        style: &renderer::Style,
++        layout: Layout<'_>,
++        cursor: mouse::Cursor,
++        viewport: &Rectangle,
++    ) {
++        use iced::advanced::Renderer as _;
++        let bounds = layout.bounds();
++        let Some(child) = layout.children().next() else { return };
++        let Some(clip) = bounds.intersection(viewport) else { return };
++        renderer.with_layer(clip, |r| {
++            self.content.as_widget().draw(&tree.children[0], r, theme, style, child, cursor, &clip);
++        });
++        if self.progress < 1.0 {
++            let base: iced::Color = theme.cosmic().background(false).base.into();
++            renderer.with_layer(clip, |r| {
++                r.fill_quad(
++                    renderer::Quad { bounds: clip, ..Default::default() },
++                    iced::Color { a: 1.0 - self.progress, ..base },
++                );
++            });
++        }
++    }
++
++    fn update(
++        &mut self,
++        tree: &mut Tree,
++        event: &Event,
++        layout: Layout<'_>,
++        cursor: mouse::Cursor,
++        renderer: &cosmic::Renderer,
++        clipboard: &mut dyn Clipboard,
++        shell: &mut Shell<'_, M>,
++        viewport: &Rectangle,
++    ) {
++        let Some(child) = layout.children().next() else { return };
++        self.content.as_widget_mut().update(&mut tree.children[0], event, child, cursor, renderer, clipboard, shell, viewport);
++    }
++
++    fn mouse_interaction(&self, tree: &Tree, layout: Layout<'_>, cursor: mouse::Cursor, viewport: &Rectangle, renderer: &cosmic::Renderer) -> mouse::Interaction {
++        let Some(child) = layout.children().next() else { return mouse::Interaction::None };
++        self.content.as_widget().mouse_interaction(&tree.children[0], child, cursor, viewport, renderer)
++    }
++
++    fn operate(&mut self, tree: &mut Tree, layout: Layout<'_>, renderer: &cosmic::Renderer, operation: &mut dyn Operation) {
++        if let Some(child) = layout.children().next() {
++            self.content.as_widget_mut().operate(&mut tree.children[0], child, renderer, operation);
++        }
++    }
++
++    fn overlay<'b>(
++        &'b mut self,
++        tree: &'b mut Tree,
++        layout: Layout<'b>,
++        renderer: &cosmic::Renderer,
++        viewport: &Rectangle,
++        translation: Vector,
++    ) -> Option<overlay::Element<'b, M, cosmic::Theme, cosmic::Renderer>> {
++        let child = layout.children().next()?;
++        self.content.as_widget_mut().overlay(&mut tree.children[0], child, renderer, viewport, translation)
++    }
++}
 diff --git a/wlui-common/src/lib.rs b/wlui-common/src/lib.rs
 new file mode 100644
-index 0000000..6cebcfc
+index 00000000..675a2af2
 --- /dev/null
 +++ b/wlui-common/src/lib.rs
 @@ -0,0 +1,412 @@
@@ -7658,7 +7795,7 @@ index 0000000..6cebcfc
 +
 +mod anim;
 +mod ui;
-+pub use anim::{CLOSE, OPEN, Reveal, clock, frames, unfold};
++pub use anim::{CLOSE, OPEN, Reveal, clock, frames, slide, unfold};
 +pub use ui::*;
 +
 +/// How opaque a glass panel is (Windows-like UI settings → Appearance → Glass
@@ -8042,10 +8179,10 @@ index 0000000..6cebcfc
 +}
 diff --git a/wlui-common/src/ui.rs b/wlui-common/src/ui.rs
 new file mode 100644
-index 0000000..6f3c04a
+index 00000000..85ca876a
 --- /dev/null
 +++ b/wlui-common/src/ui.rs
-@@ -0,0 +1,219 @@
+@@ -0,0 +1,220 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The look every Windows-like UI panel and app shares: text colours, cards,
@@ -8064,7 +8201,7 @@ index 0000000..6f3c04a
 +/// Warnings: needs a restart, getting warm.
 +pub const WARNING: Color = Color::from_rgb(0xf0 as f32 / 255.0, 0xc0 as f32 / 255.0, 0x6a as f32 / 255.0);
 +/// One size for every icon in the tray (chevron, network, system monitor).
-+pub const TRAY_ICON: u16 = 18;
++pub const TRAY_ICON: u16 = 28;
 +
 +/// The theme's text colour.
 +pub fn fg(t: &cosmic::Theme) -> Color {
@@ -8245,12 +8382,13 @@ index 0000000..6f3c04a
 +/// The header of the Settings and Software windows: the app's coloured
 +/// icon and its name.
 +pub fn app_header<'a, M: 'a>(name: &'static str, svg: &'static [u8]) -> Element<'a, M> {
-+    widget::row::with_capacity(2)
++    // Inset like the content below, so the icon isn't stuck in the window corner.
++    let row = widget::row::with_capacity(2)
 +        .push(widget::icon(widget::icon::from_svg_bytes(svg)).size(22))
 +        .push(widget::text::body(name).font(cosmic::font::semibold()))
 +        .spacing(10)
-+        .align_y(Alignment::Center)
-+        .into()
++        .align_y(Alignment::Center);
++    widget::container(row).padding([4, 0, 0, 16]).into()
 +}
 +
 +/// Keys as small keycaps: "Super R" → [Super] [R].
@@ -8267,7 +8405,7 @@ index 0000000..6f3c04a
 +}
 diff --git a/wlui-dimmer/Cargo.toml b/wlui-dimmer/Cargo.toml
 new file mode 100644
-index 0000000..80d3bd3
+index 00000000..80d3bd37
 --- /dev/null
 +++ b/wlui-dimmer/Cargo.toml
 @@ -0,0 +1,13 @@
@@ -8286,7 +8424,7 @@ index 0000000..80d3bd3
 +tracing-subscriber.workspace = true
 diff --git a/wlui-dimmer/src/main.rs b/wlui-dimmer/src/main.rs
 new file mode 100644
-index 0000000..06356cc
+index 00000000..06356ccd
 --- /dev/null
 +++ b/wlui-dimmer/src/main.rs
 @@ -0,0 +1,187 @@
@@ -8479,10 +8617,10 @@ index 0000000..06356cc
 +}
 diff --git a/wlui-flyout/Cargo.toml b/wlui-flyout/Cargo.toml
 new file mode 100644
-index 0000000..d893a18
+index 00000000..46bf8b78
 --- /dev/null
 +++ b/wlui-flyout/Cargo.toml
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,16 @@
 +[package]
 +name = "wlui-flyout"
 +version = "0.1.0"
@@ -8495,20 +8633,23 @@ index 0000000..d893a18
 +libcosmic.workspace = true
 +jiff = "0.2"
 +wlui-common = { path = "../wlui-common" }
++cosmic-applet-notifications = { path = "../cosmic-applet-notifications" }
++tokio.workspace = true
 +tracing.workspace = true
 +tracing-subscriber.workspace = true
 diff --git a/wlui-flyout/src/main.rs b/wlui-flyout/src/main.rs
 new file mode 100644
-index 0000000..ba87e3c
+index 00000000..c0b30b4b
 --- /dev/null
 +++ b/wlui-flyout/src/main.rs
-@@ -0,0 +1,569 @@
+@@ -0,0 +1,343 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
-+//! Windows 11 style clock button. Clicking it opens one flyout with Wi-Fi and
-+//! Bluetooth switches, volume and brightness sliders, and a calendar, instead of
-+//! one panel icon per setting. Host tools (nmcli, bluetoothctl, wpctl and the
-+//! brightness script) run through `flatpak-spawn --host`.
++//! Windows 11 style clock button: clicking it opens the calendar, with the
++//! notifications one slide away. The quick settings live in the network
++//! button's panel.
++
++mod notices;
 +
 +use cosmic::{
 +    Element, app,
@@ -8516,18 +8657,17 @@ index 0000000..ba87e3c
 +    applet,
 +    iced::{
 +        self, Alignment, Length, Subscription, Task,
-+        futures::channel::oneshot,
 +        platform_specific::shell::wayland::commands::layer_surface::destroy_layer_surface,
 +        window::Id,
 +    },
 +    theme,
-+    widget::{self, autosize, button, slider},
++    widget::{self, autosize, button},
 +};
 +use jiff::{ToSpan, Zoned, civil::Date};
-+use std::{fs, path::PathBuf, process::Command, sync::LazyLock, time::Duration};
++use notices::Notices;
++use std::{sync::LazyLock, time::Duration};
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.Flyout";
-+const SINK: &str = "@DEFAULT_AUDIO_SINK@";
 +const MONTHS: [&str; 12] = [
 +    "January", "February", "March", "April", "May", "June", "July", "August", "September",
 +    "October", "November", "December",
@@ -8540,75 +8680,18 @@ index 0000000..ba87e3c
 +    applet::run::<Flyout>(())
 +}
 +
-+/// Run a command on the host and return its output when it succeeded.
-+fn host(args: &[&str]) -> Option<String> {
-+    let out = Command::new("flatpak-spawn").arg("--host").args(args).output().ok()?;
-+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
-+}
-+
-+/// Run blocking work off the UI thread.
-+fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> impl Future<Output = Option<T>> {
-+    let (tx, rx) = oneshot::channel();
-+    std::thread::spawn(move || {
-+        let _ = tx.send(work());
-+    });
-+    async move { rx.await.ok() }
-+}
-+
-+#[derive(Debug, Clone, Default)]
-+struct Status {
-+    wifi: bool,
-+    bluetooth: bool,
-+    volume: u8,
-+    muted: bool,
-+    /// Game mode: performance power profile and Do not disturb.
-+    game: bool,
-+}
-+
-+fn read_status() -> Status {
-+    let wifi = host(&["nmcli", "radio", "wifi"]).is_some_and(|s| s.trim() == "enabled");
-+    let bluetooth = host(&["bluetoothctl", "show"]).is_some_and(|s| s.contains("Powered: yes"));
-+    let (volume, muted) = host(&["wpctl", "get-volume", SINK])
-+        .map(|s| {
-+            let level = s
-+                .split_whitespace()
-+                .nth(1)
-+                .and_then(|v| v.parse::<f32>().ok())
-+                .unwrap_or(0.0);
-+            ((level * 100.0).round().clamp(0.0, 100.0) as u8, s.contains("MUTED"))
-+        })
-+        .unwrap_or((0, false));
-+    let game = host(&["sh", "-c", "system76-power profile 2>/dev/null || powerprofilesctl get 2>/dev/null"])
-+        .is_some_and(|s| s.to_lowercase().contains("performance"));
-+    Status { wifi, bluetooth, volume, muted, game }
-+}
-+
-+/// The host script keeps the brightness in the real home, not the Flatpak state dir.
-+fn home() -> PathBuf {
-+    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default()
-+}
-+
-+fn load_brightness() -> u8 {
-+    fs::read_to_string(home().join(".local/state/windows-like-ui/brightness-level"))
-+        .ok()
-+        .and_then(|s| s.trim().parse::<u8>().ok())
-+        .map_or(100, |v| v.min(100))
-+}
-+
 +struct Flyout {
 +    core: Core,
 +    popup: Option<Id>,
 +    reveal: wlui_common::Reveal,
 +    now: Zoned,
-+    status: Status,
-+    brightness: u8,
-+    /// A slider is being dragged: don't overwrite it with polled values.
-+    dragging: bool,
 +    /// Month shown in the calendar (first day of it).
 +    month: Date,
-+    ticks: u32,
-+    /// Settings page whose right-click menu is open under the tiles.
-+    menu: Option<&'static str>,
++    notices: Notices,
++    /// The panel shows the notifications instead of the calendar.
++    listing: bool,
++    /// Page change: the old page leaves, then the new one comes in.
++    turn: wlui_common::Reveal,
 +}
 +
 +#[derive(Debug, Clone)]
@@ -8618,19 +8701,11 @@ index 0000000..ba87e3c
 +    Close,
 +    Noop,
 +    Tick,
-+    Status(Option<Status>),
-+    ToggleWifi,
-+    ToggleGame,
-+    ToggleBluetooth,
-+    ToggleMute,
-+    SetVolume(u8),
-+    VolumeReleased,
-+    SetBrightness(u8),
-+    BrightnessReleased,
 +    PrevMonth,
 +    NextMonth,
-+    Settings(&'static str),
-+    TileMenu(&'static str),
++    /// Go to the notifications (true) or back to the calendar.
++    List(bool),
++    Notices(notices::Msg),
 +}
 +
 +impl Flyout {
@@ -8651,10 +8726,6 @@ index 0000000..ba87e3c
 +            }
 +        }
 +        Task::none()
-+    }
-+
-+    fn refresh(&self) -> app::Task<Message> {
-+        Task::perform(blocking(read_status), |s| cosmic::Action::App(Message::Status(s)))
 +    }
 +}
 +
@@ -8680,12 +8751,10 @@ index 0000000..ba87e3c
 +            popup: None,
 +            reveal: wlui_common::Reveal::default(),
 +            now,
-+            status: Status::default(),
-+            brightness: load_brightness(),
-+            dragging: false,
 +            month,
-+            ticks: 0,
-+            menu: None,
++            notices: Notices::new(),
++            listing: false,
++            turn: wlui_common::Reveal::default(),
 +        };
 +        (flyout, Task::none())
 +    }
@@ -8712,17 +8781,28 @@ index 0000000..ba87e3c
 +                let id = Id::unique();
 +                self.popup = Some(id);
 +                self.reveal.start();
-+                self.menu = None;
 +                self.month = self.now.date().first_of_month();
-+                self.brightness = load_brightness();
++                self.listing = false;
++                self.turn.show();
++                self.notices.open();
 +                // A layer covering the monitor (like the search panel), so a click
 +                // outside closes it and it can sit right above the taskbar.
-+                return Task::batch([
-+                    wlui_common::open_overlay(id, "wlui-flyout"),
-+                    self.refresh(),
-+                ]);
++                return wlui_common::open_overlay(id, "wlui-flyout");
 +            }
-+            Message::Noop => return self.finish_close(),
++            Message::Noop => {
++                // The old page is gone: bring the other one in.
++                if self.turn.closing() && self.turn.closed() {
++                    self.listing = !self.listing;
++                    self.turn.start();
++                }
++                return self.finish_close();
++            }
++            Message::List(on) => {
++                if on != self.listing {
++                    self.turn.close();
++                }
++            }
++            Message::Notices(m) => self.notices.update(m),
 +            Message::Close => {
 +                return self.begin_close();
 +            }
@@ -8731,91 +8811,12 @@ index 0000000..ba87e3c
 +                    self.popup = None;
 +                }
 +            }
-+            Message::Tick => {
-+                self.now = Zoned::now();
-+                self.ticks = self.ticks.wrapping_add(1);
-+                if self.popup.is_some() && !self.dragging && self.ticks % 4 == 0 {
-+                    return self.refresh();
-+                }
-+            }
-+            Message::Status(Some(status)) => {
-+                if !self.dragging {
-+                    self.status = status;
-+                }
-+            }
-+            Message::Status(None) => {}
-+            Message::ToggleWifi => {
-+                self.status.wifi = !self.status.wifi;
-+                let on = self.status.wifi;
-+                std::thread::spawn(move || {
-+                    host(&["nmcli", "radio", "wifi", if on { "on" } else { "off" }]);
-+                });
-+            }
-+            Message::ToggleGame => {
-+                self.status.game = !self.status.game;
-+                let on = self.status.game;
-+                // Notifications stay quiet while you play.
-+                let dnd = home().join(".config/cosmic/com.system76.CosmicNotifications/v1");
-+                let _ = fs::create_dir_all(&dnd);
-+                let _ = fs::write(dnd.join("do_not_disturb"), if on { "true" } else { "false" });
-+                std::thread::spawn(move || {
-+                    let profile = if on { "performance" } else { "balanced" };
-+                    host(&["sh", "-c", &format!("system76-power profile {profile} 2>/dev/null || powerprofilesctl set {profile}")]);
-+                });
-+            }
-+            Message::ToggleBluetooth => {
-+                self.status.bluetooth = !self.status.bluetooth;
-+                let on = self.status.bluetooth;
-+                std::thread::spawn(move || {
-+                    host(&["bluetoothctl", "power", if on { "on" } else { "off" }]);
-+                });
-+            }
-+            Message::ToggleMute => {
-+                self.status.muted = !self.status.muted;
-+                std::thread::spawn(|| {
-+                    host(&["wpctl", "set-mute", SINK, "toggle"]);
-+                });
-+            }
-+            Message::SetVolume(v) => {
-+                self.status.volume = v.min(100);
-+                self.dragging = true;
-+            }
-+            Message::VolumeReleased => {
-+                self.dragging = false;
-+                let level = format!("{:.2}", f32::from(self.status.volume) / 100.0);
-+                std::thread::spawn(move || {
-+                    host(&["wpctl", "set-volume", SINK, &level]);
-+                });
-+            }
-+            Message::SetBrightness(v) => {
-+                self.brightness = v.min(100);
-+                self.dragging = true;
-+            }
-+            Message::BrightnessReleased => {
-+                self.dragging = false;
-+                let level = self.brightness.to_string();
-+                let script = home().join(".local/share/windows-like-ui/brightness");
-+                std::thread::spawn(move || {
-+                    let _ = Command::new("flatpak-spawn")
-+                        .args(["--host", "sh"])
-+                        .arg(script)
-+                        .args(["set", &level])
-+                        .status();
-+                });
-+            }
++            Message::Tick => self.now = Zoned::now(),
 +            Message::PrevMonth => {
 +                self.month = self.month.checked_sub(1.month()).unwrap_or(self.month);
 +            }
 +            Message::NextMonth => {
 +                self.month = self.month.checked_add(1.month()).unwrap_or(self.month);
-+            }
-+            Message::TileMenu(page) => {
-+                self.menu = if self.menu == Some(page) { None } else { Some(page) };
-+            }
-+            Message::Settings(page) => {
-+                self.menu = None;
-+                let _ = Command::new("cosmic-settings").arg(page).spawn();
-+                return self.begin_close();
 +            }
 +        }
 +        Task::none()
@@ -8842,6 +8843,24 @@ index 0000000..ba87e3c
 +                .align_x(Alignment::End)
 +                .into()
 +        };
++        // A dot beside the clock while notifications wait.
++        let lines: Element<'_, Message> = if self.notices.is_empty() {
++            lines
++        } else {
++            widget::row::with_capacity(2)
++                .push(
++                    widget::container(widget::Space::new().width(8).height(8))
++                        .class(cosmic::theme::Container::custom(|t| widget::container::Style {
++                            background: Some(iced::Background::Color(t.cosmic().accent_color().into())),
++                            border: iced::Border { radius: 4.0.into(), ..Default::default() },
++                            ..Default::default()
++                        })),
++                )
++                .push(lines)
++                .spacing(8)
++                .align_y(Alignment::Center)
++                .into()
++        };
 +        autosize::autosize(
 +            button::custom(lines)
 +                .padding([0, pad])
@@ -8854,107 +8873,37 @@ index 0000000..ba87e3c
 +
 +    fn view_window(&self, _id: Id) -> Element<'_, Message> {
 +        let space_s = theme::active().cosmic().spacing.space_s;
-+        let space_xs = theme::active().cosmic().spacing.space_xs;
-+
-+        // Quick settings in a 2 x 2 grid, every tile the same: the icon circle
-+        // (accent while on) and a one-line label, left-aligned like Windows 11.
-+        // The grid spans the panel's inner width, like the calendar and sliders.
-+        let tile = |icon: &'static str, label: &'static str, on: bool, msg: Message, settings: &'static str| {
-+            widget::mouse_area(
-+                button::custom(
-+                    widget::row::with_capacity(2)
-+                        .push(
-+                            widget::container(widget::icon::from_name(icon).size(18).symbolic(true))
-+                                .center_x(Length::Fixed(34.0))
-+                                .center_y(Length::Fixed(34.0))
-+                                .class(icon_circle(on)),
-+                        )
-+                        .push(
-+                            widget::text::body(label)
-+                                .font(cosmic::font::semibold())
-+                                .wrapping(cosmic::iced::widget::text::Wrapping::None)
-+                                .width(Length::Fill),
-+                        )
-+                        .spacing(10)
-+                        .align_y(Alignment::Center),
-+                )
-+                .padding([0, 10])
-+                .height(Length::Fixed(54.0))
-+                .width(Length::Fill)
-+                .class(glass_tile())
-+                .on_press(msg),
-+            )
-+            .on_right_press(Message::TileMenu(settings))
-+        };
-+        let tiles = widget::column::with_capacity(2)
-+            .push(
-+                widget::row::with_capacity(2)
-+                    .push(tile("network-wireless-symbolic", "Wi-Fi", self.status.wifi, Message::ToggleWifi, "wifi"))
-+                    .push(tile("bluetooth-symbolic", "Bluetooth", self.status.bluetooth, Message::ToggleBluetooth, "bluetooth"))
-+                    .spacing(space_xs),
-+            )
-+            .push(
-+                widget::row::with_capacity(2)
-+                    .push(tile(
-+                        if self.status.muted { "audio-volume-muted-symbolic" } else { "audio-volume-high-symbolic" },
-+                        if self.status.muted { "Muted" } else { "Sound" },
-+                        !self.status.muted,
-+                        Message::ToggleMute,
-+                        "sound",
-+                    ))
-+                    .push(tile("input-gaming-symbolic", "Game mode", self.status.game, Message::ToggleGame, "power"))
-+                    .spacing(space_xs),
-+            )
-+            .spacing(space_xs)
-+            .width(Length::Fill);
-+
-+        let slider_row = |icon: &'static str, value: u8, on_change: fn(u8) -> Message, on_release: Message| {
-+            widget::row::with_capacity(3)
-+                .push(widget::icon::from_name(icon).size(20).symbolic(true))
-+                .push(slider(0..=100u8, value, on_change).on_release(on_release).width(Length::Fill))
-+                .push(widget::text::body(format!("{value}%")).font(cosmic::font::mono()).width(Length::Fixed(44.0)))
++        let page: Element<'_, Message> = if self.listing {
++            self.notices.view().map(Message::Notices)
++        } else {
++            widget::column::with_capacity(3)
++                .push(widget::container(self.calendar()).center_x(Length::Fill))
++                .push(widget::divider::horizontal::default())
++                .push(self.notices.entry(Message::List(true)))
 +                .spacing(space_s)
-+                .align_y(Alignment::Center)
++                .into()
 +        };
-+
-+        let mut content = widget::column::with_capacity(8)
-+            .push(self.calendar())
-+            .push(widget::divider::horizontal::default())
-+            .push(tiles);
-+        if let Some(page) = self.menu {
-+            let label = match page {
-+                "wifi" => "Wi-Fi settings",
-+                "bluetooth" => "Bluetooth settings",
-+                "power" => "Power settings",
-+                _ => "Sound settings",
-+            };
-+            content = content.push(
-+                button::custom(
++        let page = if self.listing {
++            widget::column::with_capacity(2)
++                .push(
 +                    widget::row::with_capacity(2)
-+                        .push(widget::icon::from_name("emblem-system-symbolic").size(16).symbolic(true))
-+                        .push(widget::text::body(label))
-+                        .spacing(space_xs)
++                        .push(button::icon(widget::icon::from_name("go-previous-symbolic")).on_press(Message::List(false)))
++                        .push(widget::text::heading("Notifications").width(Length::Fill))
++                        .spacing(space_s)
 +                        .align_y(Alignment::Center),
 +                )
-+                .padding([6, space_xs])
-+                .width(Length::Fill)
-+                .class(wlui_common::button_class(|t, hover| {
-+            let on: cosmic::iced::Color = t.cosmic().background(false).on.into();
-+            let mut s = cosmic::widget::button::Style::new();
-+            s.background = hover.then(|| cosmic::iced::Color { a: 0.06, ..on }.into());
-+            s.border_radius = 12.0.into();
-+            s
-+        }))
-+                .on_press(Message::Settings(page)),
-+            );
-+        }
-+        let content = content
-+            .push(widget::divider::horizontal::default())
-+            .push(slider_row("audio-volume-high-symbolic", self.status.volume, Message::SetVolume, Message::VolumeReleased))
-+            .push(slider_row("display-brightness-symbolic", self.brightness, Message::SetBrightness, Message::BrightnessReleased))
-+            .spacing(space_s)
-+            .padding(space_s)
-+            .width(Length::Fixed(320.0));
++                .push(page)
++                .spacing(space_s)
++                .into()
++        } else {
++            page
++        };
++        // The calendar leaves to the left, the notifications arrive from the right
++        // (and the other way round going back).
++        let progress = self.turn.progress();
++        let side = if self.listing == self.turn.closing() { 1.0 } else { -1.0 };
++        let page = wlui_common::slide(page, progress, side * (1.0 - progress) * 60.0);
++        let content = widget::container(page).padding(space_s).width(Length::Fixed(320.0));
 +        // Glass panel in the corner by the clock, just above the taskbar; a click
 +        // anywhere else on the overlay closes it.
 +        let panel = widget::container(content).class(wlui_common::glass_at(self.reveal.progress()));
@@ -8975,7 +8924,8 @@ index 0000000..ba87e3c
 +        Subscription::batch([
 +            iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick),
 +            close,
-+            wlui_common::frames(self.reveal.running()).map(|_| Message::Noop),
++            self.notices.subscription().map(Message::Notices),
++            wlui_common::frames(self.reveal.running() || self.turn.running() || self.turn.closing()).map(|_| Message::Noop),
 +        ])
 +    }
 +}
@@ -9036,45 +8986,239 @@ index 0000000..ba87e3c
 +        grid.into()
 +    }
 +}
+diff --git a/wlui-flyout/src/notices.rs b/wlui-flyout/src/notices.rs
+new file mode 100644
+index 00000000..1ad65158
+--- /dev/null
++++ b/wlui-flyout/src/notices.rs
+@@ -0,0 +1,224 @@
++// SPDX-License-Identifier: GPL-3.0-only
 +
-+/// A tile inside a glass panel: a faint fill and hairline border, a bit
-+/// brighter on hover.
-+fn glass_tile() -> cosmic::theme::Button {
-+    fn style(theme: &cosmic::Theme, fill: f32) -> button::Style {
-+        let on: iced::Color = theme.cosmic().background(false).on.into();
-+        let mut s = button::Style::new();
-+        s.background = Some(iced::Color { a: fill, ..on }.into());
-+        s.border_radius = 14.0.into();
-+        s.border_width = 1.0;
-+        s.border_color = iced::Color { a: 0.07, ..on };
-+        s.text_color = Some(on);
-+        s.icon_color = Some(on);
-+        s
++//! The notification list in the clock panel. COSMIC hands the applet marked
++//! `X-NotificationsApplet` a private socket with every notification; the
++//! connection code is the stock bell applet's.
++
++use cosmic::{
++    Element,
++    iced::{
++        Alignment, Length, Subscription,
++        futures::executor::block_on,
++        widget::rich_text,
++    },
++    widget::{self, button, icon},
++};
++use cosmic_applet_notifications::{
++    ActionId, Notification, markup,
++    subscriptions::{dbus, notifications},
++};
++use std::fs;
++use tokio::sync::mpsc::Sender;
++use wlui_common::home;
++
++/// Enough history without growing for ever.
++const KEEP: usize = 50;
++
++#[derive(Debug, Clone)]
++pub enum Msg {
++    Event(notifications::Output),
++    Dbus(dbus::Output),
++    Dismiss(u32),
++    Activate(u32),
++    Clear,
++    Quiet(bool),
++}
++
++pub struct Notices {
++    /// Missing when the panel gave no socket (then the list stays empty).
++    proxy: Option<notifications::NotificationsAppletProxy<'static>>,
++    actions: Option<Sender<notifications::Input>>,
++    close: Option<Sender<dbus::Input>>,
++    /// Oldest first.
++    list: Vec<Notification>,
++    /// Do not disturb.
++    quiet: bool,
++}
++
++fn quiet_file() -> std::path::PathBuf {
++    home().join(".config/cosmic/com.system76.CosmicNotifications/v1/do_not_disturb")
++}
++
++impl Notices {
++    pub fn new() -> Self {
++        let proxy = block_on(notifications::get_proxy())
++            .inspect_err(|e| tracing::warn!("No notifications: {e}"))
++            .ok();
++        Notices { proxy, actions: None, close: None, list: Vec::new(), quiet: false }
 +    }
-+    cosmic::theme::Button::Custom {
-+        active: Box::new(|_, t| style(t, 0.04)),
-+        disabled: Box::new(|t| style(t, 0.04)),
-+        hovered: Box::new(|_, t| style(t, 0.08)),
-+        pressed: Box::new(|_, t| style(t, 0.11)),
++
++    /// The panel opens: Do not disturb may have been changed elsewhere.
++    pub fn open(&mut self) {
++        self.quiet = fs::read_to_string(quiet_file()).is_ok_and(|s| s.trim() == "true");
++    }
++
++    pub fn is_empty(&self) -> bool {
++        self.list.is_empty()
++    }
++
++    pub fn subscription(&self) -> Subscription<Msg> {
++        let Some(proxy) = &self.proxy else { return Subscription::none() };
++        Subscription::batch([
++            notifications::notifications(proxy.clone()).map(Msg::Event),
++            dbus::proxy().map(Msg::Dbus),
++        ])
++    }
++
++    fn dismiss(&self, id: u32) {
++        if let Some(tx) = self.close.clone() {
++            tokio::spawn(async move { tx.send(dbus::Input::Dismiss(id)).await });
++        }
++    }
++
++    pub fn update(&mut self, message: Msg) {
++        match message {
++            Msg::Event(notifications::Output::Ready(tx)) => self.actions = Some(tx),
++            Msg::Event(notifications::Output::Notification(n)) => {
++                tracing::info!("Notification {} received", n.id);
++                self.list.retain(|x| x.id != n.id);
++                self.list.push(n);
++                if self.list.len() > KEEP {
++                    self.list.remove(0);
++                }
++            }
++            Msg::Dbus(dbus::Output::Ready(tx)) => self.close = Some(tx),
++            Msg::Dbus(dbus::Output::CloseEvent(id)) => self.list.retain(|n| n.id != id),
++            Msg::Dismiss(id) => {
++                self.list.retain(|n| n.id != id);
++                self.dismiss(id);
++            }
++            Msg::Activate(id) => {
++                let action = self.list.iter().find(|n| n.id == id).and_then(|n| {
++                    n.actions
++                        .iter()
++                        .find(|a| matches!(a.0, ActionId::Default))
++                        .or_else(|| n.actions.first())
++                        .map(|a| a.0.to_string())
++                });
++                match (action, self.actions.clone()) {
++                    (Some(action), Some(tx)) => {
++                        tokio::spawn(async move { tx.send(notifications::Input::Activated(id, action)).await });
++                    }
++                    _ => {
++                        self.list.retain(|n| n.id != id);
++                        self.dismiss(id);
++                    }
++                }
++            }
++            Msg::Clear => {
++                for n in std::mem::take(&mut self.list) {
++                    self.dismiss(n.id);
++                }
++            }
++            Msg::Quiet(on) => {
++                self.quiet = on;
++                if let Some(dir) = quiet_file().parent() {
++                    let _ = fs::create_dir_all(dir);
++                }
++                let _ = fs::write(quiet_file(), if on { "true" } else { "false" });
++            }
++        }
++    }
++
++    /// The row under the calendar that leads to the list.
++    pub fn entry<'a, M: Clone + 'static>(&'a self, open: M) -> Element<'a, M> {
++        let count = match self.list.len() {
++            0 => String::new(),
++            n => n.to_string(),
++        };
++        button::custom(
++            widget::row::with_capacity(4)
++                .push(icon::from_name("cosmic-applet-notification-symbolic").size(18).symbolic(true))
++                .push(widget::text::body("Notifications").width(Length::Fill))
++                .push(widget::text::body(count))
++                .push(icon::from_name("go-next-symbolic").size(16).symbolic(true))
++                .spacing(10)
++                .align_y(Alignment::Center),
++        )
++        .padding([8, 10])
++        .width(Length::Fill)
++        .class(row_class())
++        .on_press(open)
++        .into()
++    }
++
++    pub fn view(&self) -> Element<'_, Msg> {
++        let mut top = widget::row::with_capacity(2)
++            .push(widget::toggler(self.quiet).label("Do not disturb".to_string()).on_toggle(Msg::Quiet).width(Length::Fill))
++            .align_y(Alignment::Center);
++        if !self.list.is_empty() {
++            top = top.push(button::text("Clear all").on_press(Msg::Clear));
++        }
++
++        let body: Element<'_, Msg> = if self.list.is_empty() {
++            widget::container(widget::text::body("No notifications"))
++                .center_x(Length::Fill)
++                .center_y(Length::Fill)
++                .into()
++        } else {
++            let mut col = widget::column::with_capacity(self.list.len()).spacing(6);
++            for n in self.list.iter().rev() {
++                let id = n.id;
++                let age = n.duration_since().map_or_else(String::new, |d| match d.as_secs() / 60 {
++                    0 => "now".into(),
++                    m @ 1..60 => format!("{m} min"),
++                    m => format!("{} h", m / 60),
++                });
++                let head = widget::row::with_capacity(3)
++                    .push(widget::text::caption(n.app_name.clone()).width(Length::Fill))
++                    .push(widget::text::caption(age))
++                    .push(
++                        button::custom(icon::from_name("window-close-symbolic").size(14).symbolic(true))
++                            .padding(2)
++                            .class(row_class())
++                            .on_press(Msg::Dismiss(id)),
++                    )
++                    .spacing(8)
++                    .align_y(Alignment::Center);
++                let card = widget::column::with_capacity(3)
++                    .push(head)
++                    .push(widget::text::body(n.summary.lines().next().unwrap_or_default().to_string()).font(cosmic::font::semibold()))
++                    .push(Element::from(rich_text(markup::html_to_spans(&n.body)).size(12.0).width(Length::Fill)))
++                    .spacing(2);
++                col = col.push(
++                    button::custom(card)
++                        .padding([8, 10])
++                        .width(Length::Fill)
++                        .class(row_class())
++                        .on_press(Msg::Activate(id)),
++                );
++            }
++            widget::scrollable(col).height(Length::Fill).into()
++        };
++
++        // About the calendar's height, so the panel keeps its size.
++        widget::column::with_capacity(2)
++            .push(top)
++            .push(widget::container(body).height(Length::Fixed(260.0)))
++            .spacing(10)
++            .into()
 +    }
 +}
 +
-+/// The circle behind a tile's icon: accent while on, faint while off.
-+fn icon_circle(on: bool) -> cosmic::theme::Container<'static> {
-+    cosmic::theme::Container::custom(move |theme| {
-+        let c = theme.cosmic();
-+        let fg: iced::Color = c.background(false).on.into();
-+        widget::container::Style {
-+            icon_color: Some(if on { wlui_common::on_accent(theme) } else { fg }),
-+            background: Some(if on { iced::Color::from(c.accent_color()) } else { iced::Color { a: 0.08, ..fg } }.into()),
-+            border: iced::Border { radius: 18.0.into(), ..Default::default() },
-+            ..Default::default()
-+        }
++/// A flat row that lights up on hover.
++fn row_class() -> cosmic::theme::Button {
++    wlui_common::button_class(|t, hover| {
++        let on: cosmic::iced::Color = t.cosmic().background(false).on.into();
++        let mut s = button::Style::new();
++        s.background = hover.then(|| cosmic::iced::Color { a: 0.07, ..on }.into());
++        s.border_radius = 12.0.into();
++        s.text_color = Some(on);
++        s.icon_color = Some(on);
++        s
 +    })
 +}
 diff --git a/wlui-network/Cargo.toml b/wlui-network/Cargo.toml
 new file mode 100644
-index 0000000..e9b9eaa
+index 00000000..e9b9eaa0
 --- /dev/null
 +++ b/wlui-network/Cargo.toml
 @@ -0,0 +1,14 @@
@@ -9094,10 +9238,10 @@ index 0000000..e9b9eaa
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-network/src/main.rs b/wlui-network/src/main.rs
 new file mode 100644
-index 0000000..62d2565
+index 00000000..50dd1c4a
 --- /dev/null
 +++ b/wlui-network/src/main.rs
-@@ -0,0 +1,914 @@
+@@ -0,0 +1,911 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Wi-Fi and Bluetooth in one tray button. Two tiles switch each radio on and
@@ -9106,6 +9250,7 @@ index 0000000..62d2565
 +//! connect, disconnect, forget).
 +
 +mod net;
++mod quick;
 +
 +use cosmic::{
 +    Element, app,
@@ -9120,6 +9265,7 @@ index 0000000..62d2565
 +    widget::{self, button, icon},
 +};
 +use net::{Device, Network, State};
++use quick::Quick;
 +use std::time::Duration;
 +use wlui_common::{blocking, open_overlay};
 +
@@ -9147,6 +9293,8 @@ index 0000000..62d2565
 +    tab_reveal: wlui_common::Reveal,
 +    tab: Tab,
 +    state: State,
++    /// Sound, brightness and Game mode.
++    quick: Quick,
 +    loading: bool,
 +    ticks: u32,
 +    /// The current network's details are shown, with this line.
@@ -9183,6 +9331,11 @@ index 0000000..62d2565
 +    Profile(String, String),
 +    Done(Result<(), String>),
 +    Settings(&'static str),
++    Quick(quick::Msg),
++}
++
++fn read_quick() -> app::Task<Message> {
++    Task::perform(blocking(quick::read), |s| cosmic::Action::App(Message::Quick(quick::Msg::Status(s))))
 +}
 +
 +impl Panel {
@@ -9257,6 +9410,7 @@ index 0000000..62d2565
 +            tab_reveal: wlui_common::Reveal::default(),
 +            tab: Tab::Wifi,
 +            state: State::default(),
++            quick: Quick::default(),
 +            loading: false,
 +            ticks: 0,
 +            current_open: false,
@@ -9295,7 +9449,8 @@ index 0000000..62d2565
 +                self.password.clear();
 +                // Look for networks now; the list updates on the next refresh.
 +                std::thread::spawn(|| wlui_common::host(&["nmcli", "device", "wifi", "rescan"]));
-+                return Task::batch([open_overlay(id, "wlui-network"), self.refresh()]);
++                self.quick.open();
++                return Task::batch([open_overlay(id, "wlui-network"), self.refresh(), read_quick()]);
 +            }
 +            Message::Close => return self.close(),
 +            Message::PopupClosed(id) => {
@@ -9308,7 +9463,8 @@ index 0000000..62d2565
 +                self.ticks = self.ticks.wrapping_add(1);
 +                let every = if self.popup.is_some() { 3 } else { 15 };
 +                if self.ticks % every == 0 && self.busy.is_none() {
-+                    return self.refresh();
++                    let quick = if self.popup.is_some() { read_quick() } else { Task::none() };
++                    return Task::batch([self.refresh(), quick]);
 +                }
 +            }
 +            Message::State(s) => {
@@ -9395,6 +9551,7 @@ index 0000000..62d2565
 +                self.loading = false;
 +                return self.refresh();
 +            }
++            Message::Quick(m) => self.quick.update(m),
 +            Message::Settings(page) => {
 +                let _ = std::process::Command::new("cosmic-settings").arg(page).spawn();
 +                return self.close();
@@ -9403,35 +9560,19 @@ index 0000000..62d2565
 +        Task::none()
 +    }
 +
-+    /// A pill with the network and Bluetooth icons, like the design. It has
-+    /// the shared pill height; no Fill inside the autosize (that made the
-+    /// surface infinitely tall and crashed on startup).
 +    fn view(&self) -> Element<'_, Message> {
-+        let size = wlui_common::TRAY_ICON;
-+        let mut icons = widget::row::with_capacity(2)
-+            .push(icon::from_name(self.tray_icon()).size(size).symbolic(true))
-+            .spacing(8)
-+            .align_y(Alignment::Center);
-+        if let Some(b) = &self.state.bluetooth {
-+            let bt = if !b.powered {
-+                "bluetooth-disabled-symbolic"
-+            } else if b.devices.iter().any(|d| d.connected) {
-+                "bluetooth-active-symbolic"
-+            } else {
-+                "bluetooth-symbolic"
-+            };
-+            icons = icons.push(icon::from_name(bt).size(size).symbolic(true));
-+        }
++        // One icon for the whole panel (the network state), sized and spaced like
++        // its tray neighbours; Bluetooth shows inside.
 +        let h = wlui_common::pill_height(&self.core.applet);
-+        let (major, _) = self.core.applet.suggested_padding(true);
 +        widget::autosize::autosize(
-+            widget::container(
-+                button::custom(widget::container(icons).center_y(Length::Fixed(h)))
-+                    .padding([0, 12])
-+                    .class(wlui_common::pill(self.popup.is_some()))
-+                    .on_press_down(Message::TogglePopup),
++            button::custom(
++                widget::container(icon::from_name(self.tray_icon()).size(wlui_common::TRAY_ICON).symbolic(true))
++                    .center_x(Length::Fixed(h))
++                    .center_y(Length::Fixed(h)),
 +            )
-+            .padding([0, major.min(4)]),
++            .padding(0)
++            .class(cosmic::theme::Button::AppletIcon)
++            .on_press_down(Message::TogglePopup),
 +            AUTOSIZE_ID.clone(),
 +        )
 +        .into()
@@ -9472,7 +9613,7 @@ index 0000000..62d2565
 +        if let Some(e) = &self.error {
 +            content = content.push(widget::text::caption(e.clone()).class(theme::Text::Color(HOT)));
 +        }
-+        let content = content.push(footer).spacing(16).width(Length::Fixed(404.0));
++        let content = content.push(footer).push(self.quick.view().map(Message::Quick)).spacing(16).width(Length::Fixed(404.0));
 +        let panel = widget::container(content).padding(18).class(wlui_common::glass_at(self.reveal.progress()));
 +        wlui_common::place_revealed(&self.core.applet, panel, Alignment::End, Message::Noop, Message::Close, &self.reveal)
 +    }
@@ -10014,7 +10155,7 @@ index 0000000..62d2565
 +}
 diff --git a/wlui-network/src/net.rs b/wlui-network/src/net.rs
 new file mode 100644
-index 0000000..2aff9f3
+index 00000000..2aff9f3e
 --- /dev/null
 +++ b/wlui-network/src/net.rs
 @@ -0,0 +1,342 @@
@@ -10360,9 +10501,168 @@ index 0000000..2aff9f3
 +        assert_eq!(codec("headset-head-unit-msbc"), "mSBC");
 +    }
 +}
+diff --git a/wlui-network/src/quick.rs b/wlui-network/src/quick.rs
+new file mode 100644
+index 00000000..103235ac
+--- /dev/null
++++ b/wlui-network/src/quick.rs
+@@ -0,0 +1,153 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! Sound, brightness and Game mode, under Wi-Fi and Bluetooth in the same panel.
++
++use cosmic::{
++    Element,
++    iced::{Alignment, Length},
++    widget::{self, button, icon, slider},
++};
++use std::{fs, process::Command};
++use wlui_common::{home, host};
++
++const SINK: &str = "@DEFAULT_AUDIO_SINK@";
++
++#[derive(Debug, Clone, Default)]
++pub struct Status {
++    volume: u8,
++    muted: bool,
++    /// Game mode: performance power profile and Do not disturb.
++    game: bool,
++}
++
++/// The current values; blocking, so call it off the UI thread.
++pub fn read() -> Status {
++    let (volume, muted) = host(&["wpctl", "get-volume", SINK])
++        .map(|s| {
++            let level = s.split_whitespace().nth(1).and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0);
++            ((level * 100.0).round().clamp(0.0, 100.0) as u8, s.contains("MUTED"))
++        })
++        .unwrap_or((0, false));
++    let game = host(&["sh", "-c", "system76-power profile 2>/dev/null || powerprofilesctl get 2>/dev/null"])
++        .is_some_and(|s| s.to_lowercase().contains("performance"));
++    Status { volume, muted, game }
++}
++
++#[derive(Debug, Clone)]
++pub enum Msg {
++    Status(Option<Status>),
++    Mute,
++    Game(bool),
++    Volume(u8),
++    VolumeDone,
++    Brightness(u8),
++    BrightnessDone,
++}
++
++#[derive(Debug, Default)]
++pub struct Quick {
++    status: Status,
++    brightness: u8,
++    /// A slider is being dragged: don't overwrite it with polled values.
++    dragging: bool,
++}
++
++impl Quick {
++    /// The panel opens: pick up the brightness the keyboard shortcut left.
++    pub fn open(&mut self) {
++        // The host script keeps it in the real home, not the Flatpak state dir.
++        self.brightness = fs::read_to_string(home().join(".local/state/windows-like-ui/brightness-level"))
++            .ok()
++            .and_then(|s| s.trim().parse::<u8>().ok())
++            .map_or(100, |v| v.min(100));
++        self.dragging = false;
++    }
++
++    pub fn update(&mut self, message: Msg) {
++        match message {
++            Msg::Status(Some(status)) if !self.dragging => self.status = status,
++            Msg::Status(_) => {}
++            Msg::Mute => {
++                self.status.muted = !self.status.muted;
++                std::thread::spawn(|| host(&["wpctl", "set-mute", SINK, "toggle"]));
++            }
++            Msg::Game(on) => {
++                self.status.game = on;
++                // Notifications stay quiet while you play.
++                let dnd = home().join(".config/cosmic/com.system76.CosmicNotifications/v1");
++                let _ = fs::create_dir_all(&dnd);
++                let _ = fs::write(dnd.join("do_not_disturb"), if on { "true" } else { "false" });
++                std::thread::spawn(move || {
++                    let profile = if on { "performance" } else { "balanced" };
++                    host(&["sh", "-c", &format!("system76-power profile {profile} 2>/dev/null || powerprofilesctl set {profile}")]);
++                });
++            }
++            Msg::Volume(v) => {
++                self.status.volume = v.min(100);
++                self.dragging = true;
++            }
++            Msg::VolumeDone => {
++                self.dragging = false;
++                let level = format!("{:.2}", f32::from(self.status.volume) / 100.0);
++                std::thread::spawn(move || host(&["wpctl", "set-volume", SINK, &level]));
++            }
++            Msg::Brightness(v) => {
++                self.brightness = v.min(100);
++                self.dragging = true;
++            }
++            Msg::BrightnessDone => {
++                self.dragging = false;
++                let level = self.brightness.to_string();
++                let script = home().join(".local/share/windows-like-ui/brightness");
++                std::thread::spawn(move || {
++                    let _ = Command::new("flatpak-spawn").args(["--host", "sh"]).arg(script).args(["set", &level]).status();
++                });
++            }
++        }
++    }
++
++    pub fn view(&self) -> Element<'_, Msg> {
++        // Both sliders share the same columns: icon, bar, percentage.
++        let slider_row = |lead: Element<'static, Msg>, value: u8, change: fn(u8) -> Msg, done: Msg| {
++            widget::row::with_capacity(3)
++                .push(widget::container(lead).center_x(Length::Fixed(32.0)))
++                .push(slider(0..=100u8, value, change).on_release(done).width(Length::Fill))
++                .push(widget::text::body(format!("{value}%")).font(cosmic::font::mono()).width(Length::Fixed(44.0)))
++                .spacing(10)
++                .align_y(Alignment::Center)
++        };
++        let mute = button::custom(
++            icon::from_name(if self.status.muted { "audio-volume-muted-symbolic" } else { "audio-volume-high-symbolic" })
++                .size(20)
++                .symbolic(true),
++        )
++        .padding(6)
++        .class(wlui_common::button_class(|t, hover| {
++            let on: cosmic::iced::Color = t.cosmic().background(false).on.into();
++            let mut s = button::Style::new();
++            s.background = hover.then(|| cosmic::iced::Color { a: 0.08, ..on }.into());
++            s.border_radius = 16.0.into();
++            s
++        }))
++        .on_press(Msg::Mute);
++        widget::column::with_capacity(4)
++            .push(widget::divider::horizontal::default())
++            .push(slider_row(mute.into(), self.status.volume, Msg::Volume, Msg::VolumeDone))
++            .push(slider_row(
++                icon::from_name("display-brightness-symbolic").size(20).symbolic(true).into(),
++                self.brightness,
++                Msg::Brightness,
++                Msg::BrightnessDone,
++            ))
++            .push(
++                widget::row::with_capacity(3)
++                    .push(widget::container(icon::from_name("input-gaming-symbolic").size(20).symbolic(true)).center_x(Length::Fixed(32.0)))
++                    .push(widget::text::body("Game mode").width(Length::Fill))
++                    .push(widget::toggler(self.status.game).on_toggle(Msg::Game))
++                    .spacing(10)
++                    .align_y(Alignment::Center),
++            )
++            .spacing(10)
++            .into()
++    }
++}
 diff --git a/wlui-nowplaying/Cargo.toml b/wlui-nowplaying/Cargo.toml
 new file mode 100644
-index 0000000..4864a52
+index 00000000..4864a524
 --- /dev/null
 +++ b/wlui-nowplaying/Cargo.toml
 @@ -0,0 +1,19 @@
@@ -10387,10 +10687,10 @@ index 0000000..4864a52
 +zbus.workspace = true
 diff --git a/wlui-nowplaying/src/lyrics.rs b/wlui-nowplaying/src/lyrics.rs
 new file mode 100644
-index 0000000..ea1891e
+index 00000000..413e7d9c
 --- /dev/null
 +++ b/wlui-nowplaying/src/lyrics.rs
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,169 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Synced lyrics from LRCLIB (https://lrclib.net): free, no account, and the
@@ -10512,7 +10812,12 @@ index 0000000..ea1891e
 +/// Download cover art from the web (Spotify gives https links) to the cache.
 +pub fn art(url: &str) -> Option<PathBuf> {
 +    if url.starts_with("file://") {
-+        return url::Url::parse(url).ok()?.to_file_path().ok();
++        let path = url::Url::parse(url).ok()?.to_file_path().ok()?;
++        if path.is_file() {
++            return Some(path);
++        }
++        // Chromium puts its covers in the host's /tmp, which the sandbox can't see.
++        return host_tmp_art(url, &path);
 +    }
 +    if !url.starts_with("https://") && !url.starts_with("http://") {
 +        return None;
@@ -10524,6 +10829,20 @@ index 0000000..ea1891e
 +    let bytes = ureq::get(url).header("User-Agent", AGENT).call().ok()?.body_mut().read_to_vec().ok()?;
 +    fs::create_dir_all(file.parent()?).ok()?;
 +    fs::write(&file, bytes).ok()?;
++    Some(file)
++}
++
++fn host_tmp_art(url: &str, path: &std::path::Path) -> Option<PathBuf> {
++    if !path.starts_with("/tmp") || path.components().any(|c| c == std::path::Component::ParentDir) {
++        return None;
++    }
++    let out = std::process::Command::new("flatpak-spawn").args(["--host", "cat", "--"]).arg(path).output().ok()?;
++    if !out.status.success() || out.stdout.is_empty() {
++        return None;
++    }
++    let file = cache_dir().join("art").join(hashed(url));
++    fs::create_dir_all(file.parent()?).ok()?;
++    fs::write(&file, out.stdout).ok()?;
 +    Some(file)
 +}
 +
@@ -10543,10 +10862,10 @@ index 0000000..ea1891e
 +}
 diff --git a/wlui-nowplaying/src/main.rs b/wlui-nowplaying/src/main.rs
 new file mode 100644
-index 0000000..4f83bb3
+index 00000000..51f073a3
 --- /dev/null
 +++ b/wlui-nowplaying/src/main.rs
-@@ -0,0 +1,862 @@
+@@ -0,0 +1,863 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Now playing: a song chip on the taskbar that opens a glass music card with
@@ -10927,7 +11246,8 @@ index 0000000..4f83bb3
 +                    .class(wlui_common::pill(self.popup.is_some()))
 +                    .on_press_down(Message::TogglePopup),
 +            )
-+            .padding([0, major.min(4)]),
++            // More room on the right, so the pill doesn't crowd the tray.
++            .padding([0, 14, 0, major.min(4)]),
 +            AUTOSIZE_MAIN_ID.clone(),
 +        )
 +        .into()
@@ -11411,7 +11731,7 @@ index 0000000..4f83bb3
 +}
 diff --git a/wlui-nowplaying/src/mpris.rs b/wlui-nowplaying/src/mpris.rs
 new file mode 100644
-index 0000000..7ba048d
+index 00000000..7ba048d3
 --- /dev/null
 +++ b/wlui-nowplaying/src/mpris.rs
 @@ -0,0 +1,168 @@
@@ -11585,7 +11905,7 @@ index 0000000..7ba048d
 +}
 diff --git a/wlui-settings/Cargo.toml b/wlui-settings/Cargo.toml
 new file mode 100644
-index 0000000..eda971b
+index 00000000..eda971b1
 --- /dev/null
 +++ b/wlui-settings/Cargo.toml
 @@ -0,0 +1,15 @@
@@ -11606,7 +11926,7 @@ index 0000000..eda971b
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-settings/src/main.rs b/wlui-settings/src/main.rs
 new file mode 100644
-index 0000000..8c55af6
+index 00000000..8c55af6c
 --- /dev/null
 +++ b/wlui-settings/src/main.rs
 @@ -0,0 +1,775 @@
@@ -12387,7 +12707,7 @@ index 0000000..8c55af6
 +}
 diff --git a/wlui-settings/src/pages.rs b/wlui-settings/src/pages.rs
 new file mode 100644
-index 0000000..53dd012
+index 00000000..5c693f72
 --- /dev/null
 +++ b/wlui-settings/src/pages.rs
 @@ -0,0 +1,328 @@
@@ -12552,7 +12872,7 @@ index 0000000..53dd012
 +                        Kind::Select(&[("box", "Pill on taskbar"), ("shortcut", "Shortcut only")]),
 +                    ),
 +                    row("show-nowplaying", "Now playing on the taskbar", "Cover and song title next to the tray", ON_OFF),
-+                    row("show-network", "Wi-Fi and Bluetooth icon", "Networks and devices in one tray button", ON_OFF),
++                    row("show-network", "Wi-Fi and Bluetooth icon", "Networks, devices, sound and brightness in one tray button", ON_OFF),
 +                    row("show-sysmon", "System monitor icon", "Shows the monitor icon in the tray", ON_OFF),
 +                ],
 +            },
@@ -12721,7 +13041,7 @@ index 0000000..53dd012
 +}
 diff --git a/wlui-settings/src/store.rs b/wlui-settings/src/store.rs
 new file mode 100644
-index 0000000..b0eb6a0
+index 00000000..36b2cec9
 --- /dev/null
 +++ b/wlui-settings/src/store.rs
 @@ -0,0 +1,521 @@
@@ -13118,7 +13438,7 @@ index 0000000..b0eb6a0
 +}
 +
 +/// Order of the tray applets, as install.sh writes them.
-+const TRAY_ORDER: &[&str] = &["NowPlaying", "Tray", "Keyboard", "SystemMonitor", "Network"];
++const TRAY_ORDER: &[&str] = &["NowPlaying", "Tray", "SystemMonitor", "Network", "Keyboard"];
 +
 +fn show_applet(name: &str, on: bool) -> Result<(), String> {
 +    let id = format!("{APP}.{name}");
@@ -13248,7 +13568,7 @@ index 0000000..b0eb6a0
 +}
 diff --git a/wlui-software/Cargo.toml b/wlui-software/Cargo.toml
 new file mode 100644
-index 0000000..bc6be2e
+index 00000000..bc6be2e5
 --- /dev/null
 +++ b/wlui-software/Cargo.toml
 @@ -0,0 +1,14 @@
@@ -13268,10 +13588,10 @@ index 0000000..bc6be2e
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-software/src/main.rs b/wlui-software/src/main.rs
 new file mode 100644
-index 0000000..1f8ad2e
+index 00000000..e233affb
 --- /dev/null
 +++ b/wlui-software/src/main.rs
-@@ -0,0 +1,1577 @@
+@@ -0,0 +1,1698 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Software: every installed app in one list, whichever way it was installed
@@ -13290,7 +13610,7 @@ index 0000000..1f8ad2e
 +    theme,
 +    widget::{self, button, icon},
 +};
-+use sources::{App, Category, Found, Installed, Pending, Source, Updates, format_size};
++use sources::{App, Category, Found, Installed, Pending, Progress, Source, Updates, format_size};
 +use std::{
 +    collections::{HashMap, HashSet},
 +    time::{Duration, Instant},
@@ -13393,6 +13713,14 @@ index 0000000..1f8ad2e
 +    auth: Option<Admin>,
 +    password: String,
 +    auth_error: Option<String>,
++    checking_password: bool,
++    /// The running (or last) update: what it is on, how far it is, how far the
++    /// bar has moved there, and its output.
++    step: String,
++    done: f32,
++    shown: f32,
++    log: Vec<String>,
++    log_open: bool,
 +    /// Size of each app's settings and data folder (Storage tab).
 +    data_sizes: HashMap<String, u64>,
 +    updates: Option<Updates>,
@@ -13446,7 +13774,10 @@ index 0000000..1f8ad2e
 +    DataSizes(HashMap<String, u64>),
 +    Password(String),
 +    SubmitPassword,
++    PasswordChecked(Result<(), String>),
 +    CancelPassword,
++    Progress(Progress),
++    ToggleLog,
 +    Check(bool),
 +    Checked(Box<Updates>),
 +    UpdateAll,
@@ -13497,9 +13828,17 @@ index 0000000..1f8ad2e
 +            }
 +            Admin::Update(items) => {
 +                self.state = UpdateState::Running;
-+                cosmic::Task::perform(blocking(move || sources::update_selected(&items, password.as_deref())), |r| {
-+                    cosmic::Action::App(Message::UpdatedAll(r.unwrap_or_else(|| Err("Failed".into()))))
-+                })
++                self.step = "Starting…".into();
++                (self.done, self.shown, self.log_open) = (0.0, 0.0, false);
++                self.log.clear();
++                let (tx, rx) = iced::futures::channel::mpsc::unbounded();
++                std::thread::spawn(move || {
++                    let result = sources::update_selected(&items, password.as_deref(), &mut |p| {
++                        let _ = tx.unbounded_send(p);
++                    });
++                    let _ = tx.unbounded_send(Progress::Done(result));
++                });
++                cosmic::Task::run(rx, |p| cosmic::Action::App(Message::Progress(p)))
 +            }
 +            Admin::Keep(p, keep) => cosmic::Task::perform(blocking(move || sources::set_held(&p, keep, password.as_deref())), |r| {
 +                cosmic::Action::App(Message::Kept(r.unwrap_or_else(|| Err("Failed".into()))))
@@ -13614,6 +13953,12 @@ index 0000000..1f8ad2e
 +            auth: None,
 +            password: String::new(),
 +            auth_error: None,
++            checking_password: false,
++            step: String::new(),
++            done: 0.0,
++            shown: 0.0,
++            log: Vec::new(),
++            log_open: false,
 +            data_sizes: HashMap::new(),
 +            updates: None,
 +            checked: None,
@@ -13671,7 +14016,19 @@ index 0000000..1f8ad2e
 +
 +    fn update(&mut self, message: Message) -> app::Task<Message> {
 +        match message {
-+            Message::Frame => {}
++            // The bar glides towards where the update is.
++            Message::Frame => self.shown += (self.done - self.shown) * 0.12,
++            Message::ToggleLog => self.log_open = !self.log_open,
++            Message::Progress(p) => match p {
++                Progress::Step { label, done } => (self.step, self.done) = (label, done.max(self.done)),
++                Progress::Line(line) => {
++                    self.log.push(line);
++                    if self.log.len() > 300 {
++                        self.log.remove(0);
++                    }
++                }
++                Progress::Done(r) => return self.update(Message::UpdatedAll(r)),
++            },
 +            Message::Tab(t) => {
 +                if self.tab != t {
 +                    self.error = None;
@@ -13771,9 +14128,30 @@ index 0000000..1f8ad2e
 +            Message::DataSizes(m) => self.data_sizes = m,
 +            Message::Password(p) => self.password = p,
 +            Message::SubmitPassword => {
-+                if let Some(action) = self.auth.clone() {
-+                    let pw = std::mem::take(&mut self.password);
-+                    return self.run_admin(action, Some(pw));
++                if self.auth.is_some() && !self.checking_password {
++                    self.checking_password = true;
++                    self.auth_error = None;
++                    let pw = self.password.clone();
++                    return cosmic::Task::perform(blocking(move || sources::check_password(&pw)), |r| {
++                        cosmic::Action::App(Message::PasswordChecked(r.unwrap_or_else(|| Err("Failed".into()))))
++                    });
++                }
++            }
++            Message::PasswordChecked(r) => {
++                self.checking_password = false;
++                match r {
++                    // Right: the card goes and the work starts.
++                    Ok(()) => {
++                        if let Some(action) = self.auth.take() {
++                            let pw = std::mem::take(&mut self.password);
++                            return self.run_admin(action, Some(pw));
++                        }
++                        self.password.clear();
++                    }
++                    Err(e) => {
++                        self.password.clear();
++                        self.auth_error = Some(e);
++                    }
 +                }
 +            }
 +            Message::CancelPassword => {
@@ -13792,6 +14170,9 @@ index 0000000..1f8ad2e
 +                self.busy = None;
 +            }
 +            Message::Check(refresh) => {
++                if self.state == UpdateState::Running {
++                    return cosmic::Task::none();
++                }
 +                self.updates = None;
 +                self.state = UpdateState::Ready;
 +                return self.check(refresh);
@@ -13810,7 +14191,12 @@ index 0000000..1f8ad2e
 +            }
 +            Message::UpdatedAll(r) => {
 +                if self.wrong_password(&r, Admin::Update(self.picked())) {
++                    self.state = UpdateState::Ready;
 +                    return cosmic::Task::none();
++                }
++                match &r {
++                    Ok(()) => (self.done, self.step) = (1.0, "Finished".into()),
++                    Err(_) => (self.log_open, self.step) = (true, "Finished with errors".into()),
 +                }
 +                self.state = UpdateState::Done(r);
 +            }
@@ -13925,6 +14311,10 @@ index 0000000..1f8ad2e
 +                return self.load();
 +            }
 +            Message::Closing => {
++                if self.state == UpdateState::Running {
++                    self.notify("Still installing updates. Close the window when they're done.".into());
++                    return cosmic::Task::none();
++                }
 +                // A removal still waiting for Undo happens now; the window stays
 +                // until it's done, and asks for the password if it needs one.
 +                if self.pending.is_some() {
@@ -14053,10 +14443,10 @@ index 0000000..1f8ad2e
 +                )
 +                .push(text_button("Cancel", false, Message::CancelPassword))
 +                .push(
-+                    button::custom(widget::text::body("Continue").font(cosmic::font::bold()))
++                    button::custom(widget::text::body(if self.checking_password { "Checking…" } else { "Continue" }).font(cosmic::font::bold()))
 +                        .padding([9, 20])
 +                        .class(wlui_common::primary())
-+                        .on_press(Message::SubmitPassword),
++                        .on_press_maybe((!self.checking_password).then_some(Message::SubmitPassword)),
 +                )
 +                .spacing(10)
 +                .align_y(Alignment::Center),
@@ -14568,13 +14958,16 @@ index 0000000..1f8ad2e
 +                    .spacing(3)
 +                    .width(Length::Fill),
 +            )
-+            .push(text_button("Check now", false, Message::Check(true)))
++            .push_maybe((self.state != UpdateState::Running).then(|| text_button("Check now", false, Message::Check(true))))
 +            .spacing(14)
 +            .align_y(Alignment::Center);
 +        if let Some((label, msg)) = main {
 +            head = head.push(button::custom(widget::text::body(label).font(cosmic::font::bold())).padding([10, 20]).class(wlui_common::primary()).on_press(msg));
 +        }
-+        let mut summary = widget::column::with_capacity(5).push(head).spacing(14);
++        let mut summary = widget::column::with_capacity(6).push(head).spacing(14);
++        if self.state != UpdateState::Ready {
++            summary = summary.push(self.progress_view());
++        }
 +        if !counts.is_empty() {
 +            summary = summary.push(stacked).push(legend);
 +        }
@@ -14660,7 +15053,7 @@ index 0000000..1f8ad2e
 +                    .push(widget::text(text).size(12).font(cosmic::font::semibold()).width(Length::Fixed(110.0)).align_x(iced::alignment::Horizontal::Right).class(theme::Text::Color(color)))
 +                    .spacing(14)
 +                    .align_y(Alignment::Center);
-+                if p.kind != sources::Kind::Firmware {
++                if p.kind != sources::Kind::Firmware && self.state != UpdateState::Running {
 +                    line = line.push(text_button(if p.held { "Allow updates" } else { "Keep version" }, false, Message::Keep(k.clone(), !p.held)));
 +                }
 +                card = card.push(widget::container(line).padding([8, 16]));
@@ -14695,6 +15088,50 @@ index 0000000..1f8ad2e
 +                .align_y(Alignment::Center),
 +        );
 +        widget::scrollable(widget::container(col.padding([16, 24, 22, 24])).padding([0, 8, 0, 0])).height(Length::Fill).into()
++    }
++
++    /// The progress bar, what it is on, and the output behind "Show log".
++    fn progress_view(&self) -> Element<'_, Message> {
++        let color = match &self.state {
++            UpdateState::Done(Err(_)) => HOT,
++            // A gentle pulse, so a long step still looks alive.
++            UpdateState::Running => Color { a: 0.8 + 0.2 * (wlui_common::clock() * 4.0).sin(), ..theme::active().cosmic().accent_color().into() },
++            _ => theme::active().cosmic().accent_color().into(),
++        };
++        let value = if self.state == UpdateState::Running { self.shown } else { self.done };
++        let filled = (value.clamp(0.0, 1.0) * 1000.0).round() as u16;
++        let mut bar = widget::row::with_capacity(2).height(Length::Fixed(8.0));
++        if filled > 0 {
++            bar = bar.push(widget::container(widget::Space::new()).width(Length::FillPortion(filled)).height(Length::Fill).class(fill(color, 4.0)));
++        }
++        if filled < 1000 {
++            bar = bar.push(widget::Space::new().width(Length::FillPortion(1000 - filled)));
++        }
++        let mut col = widget::column::with_capacity(4)
++            .push(widget::container(bar).width(Length::Fill).class(track(4.0)))
++            .push(
++                widget::row::with_capacity(3)
++                    .push(widget::text::caption(self.step.clone()).width(Length::Fill).class(theme::Text::Custom(muted)))
++                    .push(widget::text::caption(format!("{:.0}%", value * 100.0)).font(cosmic::font::mono()))
++                    .push(text_button(if self.log_open { "Hide log" } else { "Show log" }, false, Message::ToggleLog))
++                    .spacing(12)
++                    .align_y(Alignment::Center),
++            )
++            .spacing(8);
++        if self.log_open {
++            let text = if self.log.is_empty() { "No output yet".to_string() } else { self.log.join("\n") };
++            col = col.push(
++                widget::container(
++                    widget::scrollable(widget::text(text).size(11).font(cosmic::font::mono()).width(Length::Fill))
++                        .anchor_bottom()
++                        .height(Length::Fixed(180.0)),
++                )
++                .padding([10, 12])
++                .width(Length::Fill)
++                .class(surface(0.06, 0.10, 10.0)),
++            );
++        }
++        col.into()
 +    }
 +
 +    fn checked_text(&self) -> String {
@@ -14846,15 +15283,19 @@ index 0000000..1f8ad2e
 +impl Software {
 +    /// Something is moving: keep drawing frames (only then).
 +    fn animating(&self) -> bool {
-+        self.tab_reveal.running() || self.menu_reveal.running() || self.ask_reveal.running() || self.auth_reveal.running()
++        self.state == UpdateState::Running
++            || self.tab_reveal.running()
++            || self.menu_reveal.running()
++            || self.ask_reveal.running()
++            || self.auth_reveal.running()
 +    }
 +}
 diff --git a/wlui-software/src/sources.rs b/wlui-software/src/sources.rs
 new file mode 100644
-index 0000000..59a16a7
+index 00000000..712d2101
 --- /dev/null
 +++ b/wlui-software/src/sources.rs
-@@ -0,0 +1,1052 @@
+@@ -0,0 +1,1158 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Installed apps and available updates from every place software comes
@@ -15341,9 +15782,13 @@ index 0000000..59a16a7
 +/// Run as root through sudo on the host, with the password typed into this
 +/// app (so there is no separate password window).
 +pub fn admin(args: &[&str], password: Option<&str>) -> Result<(), String> {
++    admin_with(&[], args, password)
++}
++
++fn admin_with(sudo: &[&str], args: &[&str], password: Option<&str>) -> Result<(), String> {
 +    use std::io::Write;
 +    let mut cmd = Command::new("flatpak-spawn");
-+    cmd.args(["--host", "sudo", "-S", "-p", ""]);
++    cmd.args(["--host", "sudo", "-S", "-p", ""]).args(sudo);
 +    if password.is_none() {
 +        cmd.arg("-n");
 +    }
@@ -15368,6 +15813,11 @@ index 0000000..59a16a7
 +    let out_s = String::from_utf8_lossy(&out.stdout);
 +    let line = err.lines().chain(out_s.lines()).rev().find(|l| !l.trim().is_empty()).unwrap_or("Failed");
 +    Err(line.trim().trim_start_matches("E: ").trim_start_matches("error: ").trim_start_matches("Error: ").to_string())
++}
++
++/// Is this the right password? `-k` ignores a password sudo still remembers.
++pub fn check_password(password: &str) -> Result<(), String> {
++    admin_with(&["-k"], &["true"], Some(password))
 +}
 +
 +/// Run on the host; a failure comes back as its last line of output.
@@ -15654,35 +16104,123 @@ index 0000000..59a16a7
 +}
 +
 +/// Install only these updates. System packages, Snaps and firmware use your password.
-+pub fn update_selected(items: &[Pending], password: Option<&str>) -> Result<(), String> {
-+    let ids = |k: Kind| items.iter().filter(|p| p.kind == k).map(|p| p.id.as_str()).collect::<Vec<_>>();
++pub fn update_selected(items: &[Pending], password: Option<&str>, report: &mut dyn FnMut(Progress)) -> Result<(), String> {
++    // Ask for the password before anything starts, whichever kind needs it.
++    if items.iter().any(|p| p.kind != Kind::Flatpak) {
++        admin(&["true"], password)?;
++    }
++    let total = items.len().max(1) as f32;
++    let mut finished = 0.0;
 +    let mut errors = Vec::new();
-+    let apt = ids(Kind::Apt);
++
++    // System packages go in one apt run, which reports its own percentage.
++    let apt: Vec<&str> = items.iter().filter(|p| p.kind == Kind::Apt).map(|p| p.id.as_str()).collect();
 +    if !apt.is_empty() {
-+        let mut args = vec!["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "--only-upgrade", "-y"];
++        let n = apt.len() as f32;
++        let label = format!("System packages ({})", apt.len());
++        report(Progress::Step { label: label.clone(), done: 0.0 });
++        let mut args = vec!["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "-o", "APT::Status-Fd=1", "install", "--only-upgrade", "-y"];
 +        args.extend(&apt);
-+        match admin(&args, password) {
-+            Err(e) if e == WRONG_PASSWORD => return Err(e),
-+            Err(e) => errors.push(format!("System: {e}")),
-+            Ok(()) => {}
++        let result = stream(&args, true, password, &mut |line| match apt_status(line) {
++            Some((part, what)) => report(Progress::Step { label: format!("{label} · {what}"), done: n * part / total }),
++            None => report(Progress::Line(line.to_string())),
++        });
++        if let Err(e) = result {
++            errors.push(format!("System: {e}"));
 +        }
++        finished += n;
 +    }
-+    let flat = ids(Kind::Flatpak);
-+    if !flat.is_empty() {
-+        let mut args = vec!["flatpak", "update", "-y", "--noninteractive"];
-+        args.extend(&flat);
-+        run(&args).unwrap_or_else(|e| errors.push(format!("Flatpak: {e}")));
-+    }
-+    let snaps = ids(Kind::Snap);
-+    if !snaps.is_empty() {
-+        let mut args = vec!["snap", "refresh"];
-+        args.extend(&snaps);
-+        admin(&args, password).unwrap_or_else(|e| errors.push(format!("Snap: {e}")));
-+    }
-+    for id in ids(Kind::Firmware) {
-+        admin(&["fwupdmgr", "update", "-y", "--no-reboot-check", id], password).unwrap_or_else(|e| errors.push(format!("Firmware: {e}")));
++    for p in items.iter().filter(|p| p.kind != Kind::Apt) {
++        report(Progress::Step { label: p.name.clone(), done: finished / total });
++        let (args, root): (Vec<&str>, bool) = match p.kind {
++            Kind::Flatpak => (vec!["flatpak", "update", "-y", "--noninteractive", &p.id], false),
++            Kind::Snap => (vec!["snap", "refresh", &p.id], true),
++            _ => (vec!["fwupdmgr", "update", "-y", "--no-reboot-check", &p.id], true),
++        };
++        report(Progress::Line(format!("$ {}", args.join(" "))));
++        if let Err(e) = stream(&args, root, password, &mut |line| report(Progress::Line(line.to_string()))) {
++            errors.push(format!("{}: {e}", p.name));
++        }
++        finished += 1.0;
 +    }
 +    if errors.is_empty() { Ok(()) } else { Err(errors.join(" · ")) }
++}
++
++/// What a running update reports back.
++#[derive(Debug, Clone)]
++pub enum Progress {
++    /// What is being installed and how much of the whole is done, 0 to 1.
++    Step { label: String, done: f32 },
++    /// A line of output, for the log.
++    Line(String),
++    Done(Result<(), String>),
++}
++
++/// "pmstatus:pkg:42.5:Installing pkg" → how far apt is (download is the first
++/// 40 %) and what it is doing.
++fn apt_status(line: &str) -> Option<(f32, String)> {
++    let (kind, rest) = line.split_once(':')?;
++    let (from, span) = match kind {
++        "dlstatus" => (0.0, 0.4),
++        "pmstatus" => (0.4, 0.6),
++        _ => return None,
++    };
++    let fields: Vec<&str> = rest.split(':').collect();
++    let (i, percent) = fields.iter().enumerate().skip(1).find_map(|(i, f)| f.parse::<f32>().ok().map(|p| (i, p)))?;
++    Some((from + span * (percent / 100.0).clamp(0.0, 1.0), fields[i + 1..].join(":")))
++}
++
++/// Run on the host, handing over each line of output as it appears.
++fn stream(args: &[&str], root: bool, password: Option<&str>, line: &mut dyn FnMut(&str)) -> Result<(), String> {
++    use std::io::{BufRead, BufReader, Read, Write};
++    let mut cmd = Command::new("flatpak-spawn");
++    cmd.arg("--host");
++    if root {
++        cmd.args(["sudo", "-S", "-p", ""]);
++        if password.is_none() {
++            cmd.arg("-n");
++        }
++        cmd.arg("--");
++    }
++    // Errors join the output, so one pipe has everything in order.
++    cmd.args(["sh", "-c", "exec \"$@\" 2>&1", "sh"]).args(args);
++    let mut child = cmd
++        .stdin(std::process::Stdio::piped())
++        .stdout(std::process::Stdio::piped())
++        .stderr(std::process::Stdio::piped())
++        .spawn()
++        .map_err(|e| e.to_string())?;
++    if let Some(mut stdin) = child.stdin.take() {
++        let _ = writeln!(stdin, "{}", password.unwrap_or(""));
++    }
++    let mut last = String::new();
++    let mut apt_error = None;
++    if let Some(out) = child.stdout.take() {
++        for chunk in BufReader::new(out).split(b'\n').map_while(Result::ok) {
++            for text in String::from_utf8_lossy(&chunk).split('\r').map(str::trim_end).filter(|t| !t.trim().is_empty()) {
++                if text.starts_with("E: ") {
++                    apt_error = Some(text[3..].to_string());
++                }
++                if !text.starts_with("pmstatus:") && !text.starts_with("dlstatus:") {
++                    last = text.trim().to_string();
++                }
++                line(text);
++            }
++        }
++    }
++    let mut err = String::new();
++    if let Some(mut e) = child.stderr.take() {
++        let _ = e.read_to_string(&mut err);
++    }
++    if child.wait().map_err(|e| e.to_string())?.success() {
++        return Ok(());
++    }
++    for text in err.lines().filter(|t| !t.trim().is_empty()) {
++        line(text);
++        last = text.trim().to_string();
++    }
++    let message = apt_error.unwrap_or(last);
++    Err(if message.is_empty() { "Failed".into() } else { message.trim_start_matches("error: ").trim_start_matches("Error: ").to_string() })
 +}
 +
 +/// Keep an app or package at its version (or let it update again).
@@ -15752,6 +16290,15 @@ index 0000000..59a16a7
 +#[cfg(test)]
 +mod tests {
 +    use super::*;
++
++    #[test]
++    fn reads_apt_status() {
++        let (part, what) = apt_status("pmstatus:libc6:i386:50.0000:Unpacking libc6").unwrap();
++        assert!((part - 0.7).abs() < 0.001);
++        assert_eq!(what, "Unpacking libc6");
++        assert!((apt_status("dlstatus:1:100:Retrieving file").unwrap().0 - 0.4).abs() < 0.001);
++        assert!(apt_status("Reading package lists...").is_none());
++    }
 +
 +    #[test]
 +    fn sizes() {
@@ -15909,7 +16456,7 @@ index 0000000..59a16a7
 +}
 diff --git a/wlui-sysmon/Cargo.toml b/wlui-sysmon/Cargo.toml
 new file mode 100644
-index 0000000..4e190ee
+index 00000000..4e190ee4
 --- /dev/null
 +++ b/wlui-sysmon/Cargo.toml
 @@ -0,0 +1,16 @@
@@ -15931,7 +16478,7 @@ index 0000000..4e190ee
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-sysmon/src/chart.rs b/wlui-sysmon/src/chart.rs
 new file mode 100644
-index 0000000..c1ffa6e
+index 00000000..c1ffa6e2
 --- /dev/null
 +++ b/wlui-sysmon/src/chart.rs
 @@ -0,0 +1,77 @@
@@ -16014,7 +16561,7 @@ index 0000000..c1ffa6e
 +}
 diff --git a/wlui-sysmon/src/main.rs b/wlui-sysmon/src/main.rs
 new file mode 100644
-index 0000000..5b66845
+index 00000000..6da44fae
 --- /dev/null
 +++ b/wlui-sysmon/src/main.rs
 @@ -0,0 +1,927 @@
@@ -16341,7 +16888,7 @@ index 0000000..5b66845
 +        widget::autosize::autosize(
 +            button::custom(
 +                widget::container(icon(icon::from_svg_bytes(PULSE_SVG).symbolic(true)).size(wlui_common::TRAY_ICON))
-+                    .center_x(Length::Fixed(h * 0.8))
++                    .center_x(Length::Fixed(h))
 +                    .center_y(Length::Fixed(h)),
 +            )
 +            .padding(0)
@@ -16947,7 +17494,7 @@ index 0000000..5b66845
 +}
 diff --git a/wlui-sysmon/src/stats.rs b/wlui-sysmon/src/stats.rs
 new file mode 100644
-index 0000000..c799be3
+index 00000000..c799be31
 --- /dev/null
 +++ b/wlui-sysmon/src/stats.rs
 @@ -0,0 +1,420 @@
@@ -17373,7 +17920,7 @@ index 0000000..c799be3
 +}
 diff --git a/wlui-sysmon/src/storage.rs b/wlui-sysmon/src/storage.rs
 new file mode 100644
-index 0000000..2fceb46
+index 00000000..2fceb461
 --- /dev/null
 +++ b/wlui-sysmon/src/storage.rs
 @@ -0,0 +1,151 @@
