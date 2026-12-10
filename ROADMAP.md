@@ -26,6 +26,7 @@ share them, and put shared look and helpers in `wlui-common`.
 | Software: own password sheet (sudo, no separate prompt), Storage tab, categorised updates with Safe updates and Keep version | `wlui-software` |
 | Lock screen for COSMIC 1.10, 1.11 and 1.12 | `lockscreen/`, CI matrix |
 | Own tray: every background app behind one ^ button in a glass grid (COSMIC's status area, patched) instead of Status Hub; higher-contrast glass; Get apps in Software; Game mode tile; settings with aligned controls, segmented switches, page cards | `cosmic-applet-status-area`, `wlui-*` |
+| Popups fade (and overlay panels slide) in and out with shared timings; Start, tray and keyboard popups fade | `wlui-common::anim` |
 | Working on the patch as normal code | `scripts/dev.sh` |
 
 ## Decisions
@@ -58,8 +59,7 @@ share them, and put shared look and helpers in `wlui-common`.
    D-Bus signal that Steam, Discord and file managers already send.
 5. **First-run setup**: the Settings app's first launch, with the four steps from
    the design (layout, look, taskbar, extras incl. driftpaper).
-6. **Start menu open animation** (it is an xdg popup, sized by COSMIC).
-7. **Password prompts elsewhere**: mounting internal drives in the system monitor
+6. **Password prompts elsewhere**: mounting internal drives in the system monitor
    still uses COSMIC's own prompt (Software asks in its own window now).
 
 ## Not planned here
