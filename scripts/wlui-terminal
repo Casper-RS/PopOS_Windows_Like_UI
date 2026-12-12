@@ -1,0 +1,131 @@
+#!/bin/sh
+# Drop-down terminal (Super+`): kitty's quick-access terminal in the Windows-like UI glass.
+#
+#   wlui-terminal     show it, or hide it when it is showing
+#
+# It drops from the top of the screen, 1120 px wide (less on small screens) and
+# 440 px tall, with rounded tabs marked by a dot in your accent colour. Clicking
+# outside hides it. Ctrl+Shift+T opens a tab, Ctrl+Shift+Q closes one.
+#
+# The look is written to ~/.config/windows-like-ui/terminal/ on every run, so it
+# follows accent colour changes. Your own kitty.conf still applies (keys, shell,
+# font size); only the look is ours. Needs kitty 0.42 or newer.
+set -eu
+
+DIR="$HOME/.config/windows-like-ui/terminal"
+COSMIC="$HOME/.config/cosmic"
+WIDTH=1120
+HEIGHT=440
+mkdir -p "$DIR"
+
+kitten=$(command -v kitten || true)
+[ -n "$kitten" ] || kitten="$HOME/.local/kitty.app/bin/kitten"
+[ -x "$kitten" ] || { echo "wlui-terminal: kitty is not installed" >&2; exit 1; }
+
+# Accent colour from the COSMIC theme (a hex string, or red/green/blue in older files).
+theme=Dark
+[ "$(cat "$COSMIC/com.system76.CosmicTheme.Mode/v1/is_dark" 2>/dev/null)" = false ] && theme=Light
+accent_file="$COSMIC/com.system76.CosmicTheme.$theme/v1/accent"
+accent=$(grep -o '#[0-9A-Fa-f]\{6\}' "$accent_file" 2>/dev/null | head -n 1 || true)
+[ -n "$accent" ] || accent=$(awk '{ while (match($0, /(red|green|blue): *[0-9.]+/)) {
+        v = substr($0, RSTART, RLENGTH); sub(/.*: */, "", v); c[++n] = v
+        $0 = substr($0, RSTART + RLENGTH)
+        if (n == 3) { printf "#%02x%02x%02x\n", c[1]*255, c[2]*255, c[3]*255; exit } } }' \
+    "$accent_file" 2>/dev/null || true)
+[ -n "$accent" ] || accent="#7dd3c0"
+hex=${accent#?}
+
+# The screen it opens on: the X11 primary if set, else the one at the top left.
+# Prints "name logical-width". kitty can't move the terminal to another screen
+# once it exists, so this only matters the first time it opens.
+screen=$(cosmic-randr list --kdl 2>/dev/null | awk '
+    /^output / { name = $2; gsub(/"/, "", name); on = ($3 == "enabled=#true"); s = 1; t = 0; p = 0; w = 0 }
+    on && $1 == "scale" { s = $2 }
+    on && $1 == "position" { x = $2; y = $3 }
+    on && $1 == "transform" { t = ($2 ~ /90|270/) }
+    on && $1 == "xwayland_primary" && $2 == "#true" { p = 1 }
+    on && $1 == "mode" && /current=#true/ { w = (t ? $3 : $2) }
+    on && /^}/ && w > 0 {
+        lw = int(w / s)
+        if (p) { pick = name " " lw; primary = 1 }
+        else if (!primary && (x == 0 && y == 0 || pick == "")) pick = name " " lw
+    }
+    END { print pick }')
+output=${screen% *}
+screen_w=${screen#* }
+case $screen_w in ''|*[!0-9]*) output=""; screen_w=0 ;; esac
+width=$WIDTH
+[ "$screen_w" -gt 0 ] && [ "$width" -gt $((screen_w - 48)) ] && width=$((screen_w - 48))
+margin=0
+[ "$screen_w" -gt 0 ] && margin=$(((screen_w - width) / 2))
+
+cat > "$DIR/kitty.conf" <<EOF
+# Written by wlui-terminal; changes are overwritten. Put your own settings in kitty.conf.
+font_family JetBrains Mono
+font_size 10
+window_padding_width 10 16
+confirm_os_window_close 0
+cursor_shape block
+cursor_blink_interval 0.5
+background_blur 32
+
+foreground #c9ced9
+background #14171e
+cursor #eef0f4
+cursor_text_color #14171e
+selection_foreground #0e1117
+selection_background $accent
+url_color #8ab4ff
+color0  #1b1f27
+color8  #8c93a3
+color1  #f28b82
+color9  #f6a49c
+color2  #6ee59a
+color10 #8eedb2
+color3  #f0c06a
+color11 #f5d08f
+color4  #8ab4ff
+color12 #a8c7ff
+color5  #c79bff
+color13 #d7b6ff
+color6  $accent
+color14 $accent
+color7  #c9ced9
+color15 #eef0f4
+
+# Tabs: rounded pills on the glass, the active one lighter with an accent dot.
+tab_bar_edge top
+tab_bar_style powerline
+tab_powerline_style round
+tab_bar_min_tabs 1
+tab_bar_margin_width 8
+tab_bar_margin_height 6 4
+tab_bar_background #14171e
+tab_bar_margin_color #14171e
+active_tab_background #2b2f37
+active_tab_foreground #ffffff
+active_tab_font_style normal
+inactive_tab_background #14171e
+inactive_tab_foreground #a7adbb
+inactive_tab_font_style normal
+tab_title_max_length 24
+tab_title_template " {fmt.fg._4a4f59}●{fmt.fg.tab} {title} "
+active_tab_title_template " {fmt.fg._$hex}●{fmt.fg.tab} {title} "
+EOF
+
+{
+    echo "# Written by wlui-terminal; changes are overwritten."
+    [ -f "$HOME/.config/kitty/kitty.conf" ] && echo "kitty_conf $HOME/.config/kitty/kitty.conf"
+    echo "kitty_conf $DIR/kitty.conf"
+    echo "app_id wlui-terminal"
+    echo "edge none"
+    echo "lines ${HEIGHT}px"
+    echo "columns ${width}px"
+    echo "margin_left $margin"
+    echo "margin_top 0"
+    [ -n "$output" ] && echo "output_name $output"
+    echo "background_opacity 0.88"
+    echo "hide_on_focus_loss yes"
+} > "$DIR/quick-access-terminal.conf"
+
+exec "$kitten" quick-access-terminal --config "$DIR/quick-access-terminal.conf" "$@"

@@ -1,0 +1,71 @@
+diff --git a/cosmic-panel-bin/src/space_container/toplevel.rs b/cosmic-panel-bin/src/space_container/toplevel.rs
+index f52f5c9..1d92a62 100644
+--- a/cosmic-panel-bin/src/space_container/toplevel.rs
++++ b/cosmic-panel-bin/src/space_container/toplevel.rs
+@@ -24,7 +24,7 @@ impl ToplevelInfoSpace for SpaceContainer {
+             .panel_tx
+             .send(crate::PanelCalloopMsg::UpdateToplevel(info.foreign_toplevel.clone()));
+ 
+-        let is_maximized = info.state.contains(&zcosmic_toplevel_handle_v1::State::Maximized);
++        let is_maximized = self.counts_as_maximized(info);
+         if is_maximized {
+             self.add_maximized(info);
+         }
+@@ -45,7 +45,8 @@ impl ToplevelInfoSpace for SpaceContainer {
+             .send(crate::PanelCalloopMsg::UpdateToplevel(info.foreign_toplevel.clone()));
+         self.apply_toplevel_changes();
+ 
+-        let is_maximized = info.state.contains(&zcosmic_toplevel_handle_v1::State::Maximized);
++        let is_maximized = self.counts_as_maximized(info);
++
+         let was_maximized =
+             self.maximized_toplevels.iter().any(|t| t.foreign_toplevel == info.foreign_toplevel);
+ 
+@@ -98,6 +99,47 @@ impl ToplevelManagerSpace for SpaceContainer {
+ }
+ 
+ impl SpaceContainer {
++    /// Maximized, or (Windows-like UI) snapped so that it touches a panel: a
++    /// window against a screen side, at least half the screen tall, reaching
++    /// the panel's edge. The panel turns solid for both, as on Windows.
++    fn counts_as_maximized(&self, info: &ToplevelInfo) -> bool {
++        use zcosmic_toplevel_handle_v1::State;
++        if info.state.contains(&State::Maximized) {
++            return true;
++        }
++        if info.state.contains(&State::Minimized) || info.state.contains(&State::Fullscreen) {
++            return false;
++        }
++        const NEAR: i32 = 16;
++        info.geometry.iter().any(|(output, g)| {
++            let Some((w, h)) = self
++                .outputs
++                .iter()
++                .find(|(o, ..)| o == output)
++                .and_then(|(_, _, i)| i.logical_size)
++            else {
++                return false;
++            };
++            let left = g.x <= NEAR;
++            let right = g.x + g.width >= w - NEAR;
++            let top = g.y <= NEAR;
++            let bottom = g.y + g.height >= h - NEAR;
++            let snapped = (left || right) && g.height >= h / 2 - NEAR * 2;
++            snapped
++                && self.space_list.iter().filter(|s| s.output.as_ref().is_some_and(|(o, ..)| o == output)).any(|s| {
++                    // A panel that doesn't reserve space overlaps the window's
++                    // edge; one that does sits next to it.
++                    let reach = if s.config.exclusive_zone { s.config.get_effective_anchor_gap() as i32 + 80 } else { NEAR };
++                    match s.config.anchor {
++                        PanelAnchor::Bottom => g.y + g.height >= h - reach,
++                        PanelAnchor::Top => g.y <= reach,
++                        PanelAnchor::Left => left && (top || bottom || g.x <= reach),
++                        PanelAnchor::Right => right && (top || bottom || g.x + g.width >= w - reach),
++                    }
++                })
++        })
++    }
++
+     fn sync_maximized(&mut self, f: impl FnOnce(&mut Self)) {
+         let pre_maximixed_outputs = self.maximized_outputs();
+         f(self);

@@ -23,12 +23,26 @@ else
     echo "No backup found; leaving the panel configuration as it is." >&2
 fi
 
-rm -f "$HOME/.config/autostart/$APP.Clipboard.desktop" "$HOME/.local/bin/wlui-tint"
+rm -f "$HOME/.config/autostart/$APP.Clipboard.desktop" "$HOME/.local/bin/wlui-tint" \
+    "$HOME/.local/bin/wlui-terminal"
+rm -rf "$HOME/.config/windows-like-ui/terminal"
+# COSMIC's own gap between snapped windows.
+for theme in Dark Light; do
+    for part in "" .Builder; do
+        f="$CFG/com.system76.CosmicTheme.$theme$part/v1/gaps"
+        [ -f "$f" ] && printf '(0, 8)' > "$f"
+    done
+done
 rm -rf "$HOME/.local/share/fonts/windows-like-ui"
 if [ -f "$HOME/.local/share/windows-like-ui/lockscreen-installed" ]; then
     rm -f "$HOME/.local/bin/cosmic-greeter"
     pkill -x -u "$(id -un)" cosmic-greeter || true
     echo "Restored the stock lock screen."
+fi
+if [ -f "$HOME/.local/share/windows-like-ui/panel-installed" ]; then
+    rm -f "$HOME/.local/bin/cosmic-panel"
+    pkill -x -u "$(id -un)" cosmic-panel || true
+    echo "Restored the stock panel."
 fi
 rm -rf "$HOME/.local/share/windows-like-ui"
 flatpak kill "$APP" 2>/dev/null || true

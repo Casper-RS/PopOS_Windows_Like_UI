@@ -483,7 +483,7 @@ index ecee2da..ef8b7ec 100644
  anyhow.workspace = true
  cctk.workspace = true
 diff --git a/cosmic-app-list/src/app.rs b/cosmic-app-list/src/app.rs
-index 3e5a3a6..b6a5033 100755
+index 3e5a3a6..2dfd56f 100755
 --- a/cosmic-app-list/src/app.rs
 +++ b/cosmic-app-list/src/app.rs
 @@ -1,6 +1,7 @@
@@ -494,20 +494,22 @@ index 3e5a3a6..b6a5033 100755
  use crate::{
      fl,
      wayland_subscription::{
-@@ -32,7 +33,7 @@ use cosmic::{
+@@ -32,7 +33,8 @@ use cosmic::{
          advanced::text::{Ellipsize, EllipsizeHeightLimit},
          clipboard::mime::{AllowedMimeTypes, AsMimeTypes},
          event::listen_with,
 -        platform_specific::shell::commands::popup::{destroy_popup, get_popup},
 +        platform_specific::shell::commands::popup::{destroy_popup, get_popup, reposition},
++        platform_specific::shell::wayland::commands::layer_surface::destroy_layer_surface,
          runtime::{core::event, dnd::peek_dnd, platform_specific::wayland::CornerRadius},
          widget::{
              Column, Row, column, mouse_area, row,
-@@ -61,7 +62,13 @@ use cosmic_app_list_config::{APP_ID, AppListConfig};
+@@ -61,7 +63,14 @@ use cosmic_app_list_config::{APP_ID, AppListConfig};
  use cosmic_protocols::toplevel_info::v1::client::zcosmic_toplevel_handle_v1::State;
  use futures::future::pending;
  use rustc_hash::FxHashMap;
 -use std::{borrow::Cow, path::PathBuf, rc::Rc, str::FromStr, time::Duration};
++use std::collections::HashMap;
 +use std::{
 +    borrow::Cow,
 +    path::PathBuf,
@@ -518,7 +520,146 @@ index 3e5a3a6..b6a5033 100755
  use switcheroo_control::Gpu;
  use tokio::time::sleep;
  use url::Url;
-@@ -367,6 +374,13 @@ struct CosmicAppList {
+@@ -190,6 +199,7 @@ impl DockItem {
+         dot_border_radius: [f32; 4],
+         window_id: window::Id,
+         filter: Option<&dyn Fn(&ToplevelInfo) -> bool>,
++        badge: Option<&crate::badges::Badge>,
+     ) -> Element<'_, Message> {
+         let Self {
+             toplevels,
+@@ -218,7 +228,32 @@ impl DockItem {
+         .width(app_icon.icon_size.into())
+         .height(app_icon.icon_size.into());
+ 
+-        let indicator = {
++        let urgent = badge.is_some_and(|b| b.urgent);
++        let progress = badge.and_then(|b| b.progress).filter(|_| applet.is_horizontal());
++        let indicator = if let Some(p) = progress {
++            // Download or copy progress: an accent bar under the icon.
++            let w = f32::from(app_icon.icon_size) * 0.9;
++            let h = (app_icon.dot_radius * 2.0).max(3.0);
++            let done = (w * p as f32).round();
++            container(
++                row![
++                    container(horizontal_space().width(Length::Fixed(done)))
++                        .height(Length::Fixed(h))
++                        .class(theme::Container::custom(move |theme| container::Style {
++                            background: Some(Background::Color(theme.cosmic().accent_color().into())),
++                            border: Border { radius: (h / 2.0).into(), ..Default::default() },
++                            ..Default::default()
++                        })),
++                ]
++                .width(Length::Fixed(w)),
++            )
++            .height(Length::Fixed(h))
++            .class(theme::Container::custom(move |_| container::Style {
++                background: Some(Background::Color(cosmic::iced::Color::from_rgba(1.0, 1.0, 1.0, 0.2))),
++                border: Border { radius: (h / 2.0).into(), ..Default::default() },
++                ..Default::default()
++            }))
++        } else {
+             let container = if toplevel_count <= 1 {
+                 vertical_space().height(Length::Fixed(0.0))
+             } else {
+@@ -238,7 +273,9 @@ impl DockItem {
+                 container
+             } else {
+                 container.class(theme::Container::custom(move |theme| container::Style {
+-                    background: if is_focused {
++                    background: if urgent {
++                        Some(Background::Color(cosmic::iced::Color::from_rgb8(0xf0, 0xc0, 0x6a)))
++                    } else if is_focused {
+                         Some(Background::Color(theme.cosmic().accent_color().into()))
+                     } else {
+                         Some(Background::Color(theme.cosmic().on_bg_color().into()))
+@@ -252,16 +289,49 @@ impl DockItem {
+             }
+         };
+ 
++        // Unread count: a small red pill on the icon's top right corner.
++        let icon_el: Element<'_, Message> = match badge.and_then(|b| b.count) {
++            Some(n) if n > 0 => {
++                let label = if n > 99 { "99+".to_string() } else { n.to_string() };
++                let size = (f32::from(app_icon.icon_size) * 0.5).clamp(14.0, 20.0);
++                let pill = container(
++                    text(label)
++                        .size(size * 0.62)
++                        .font(cosmic::font::bold())
++                        .class(theme::Text::Color(cosmic::iced::Color::WHITE)),
++                )
++                .center_y(Length::Fixed(size))
++                .padding([0.0, size * 0.28])
++                .class(theme::Container::custom(move |_| container::Style {
++                    background: Some(Background::Color(cosmic::iced::Color::from_rgb8(0xff, 0x6b, 0x6b))),
++                    border: Border {
++                        radius: (size / 2.0).into(),
++                        width: 2.0,
++                        color: cosmic::iced::Color::from_rgba(0.08, 0.09, 0.12, 0.9),
++                    },
++                    ..Default::default()
++                }));
++                cosmic::iced::widget::stack![
++                    cosmic_icon.clone(),
++                    container(pill)
++                        .width(Length::Fixed(f32::from(app_icon.icon_size) + size * 0.35))
++                        .align_x(Alignment::End),
++                ]
++                .into()
++            }
++            _ => cosmic_icon.clone().into(),
++        };
++
+         let icon_wrapper: Element<_> = match applet.anchor {
+             PanelAnchor::Left => row([
+                 indicator.into(),
+                 horizontal_space().width(Length::Fixed(1.0)).into(),
+-                cosmic_icon.clone().into(),
++                icon_el,
+             ])
+             .align_y(Alignment::Center)
+             .into(),
+             PanelAnchor::Right => row([
+-                cosmic_icon.clone().into(),
++                icon_el,
+                 horizontal_space().width(Length::Fixed(1.0)).into(),
+                 indicator.into(),
+             ])
+@@ -270,12 +340,12 @@ impl DockItem {
+             PanelAnchor::Top => column([
+                 indicator.into(),
+                 vertical_space().height(Length::Fixed(1.0)).into(),
+-                cosmic_icon.clone().into(),
++                icon_el,
+             ])
+             .align_x(Alignment::Center)
+             .into(),
+             PanelAnchor::Bottom => column([
+-                cosmic_icon.clone().into(),
++                icon_el,
+                 vertical_space().height(Length::Fixed(1.0)).into(),
+                 indicator.into(),
+             ])
+@@ -359,6 +429,18 @@ pub struct Popup {
+ struct CosmicAppList {
+     core: cosmic::app::Core,
+     popup: Option<Popup>,
++    /// Windows snapped to a screen half on this output, for snap suggestions.
++    snapped: Vec<(ExtForeignToplevelHandleV1, crate::snap::Side)>,
++    /// The snap suggestions picker, while open.
++    snap_assist: Option<crate::snap::Assist>,
++    /// A window we just snapped ourselves: no new suggestions for it.
++    snap_ignore: Option<ExtForeignToplevelHandleV1>,
++    /// `wtype` is on the host, so picking a window can snap it.
++    has_wtype: bool,
++    /// Progress and counts apps put on their icons, by lowercase app id.
++    badges: HashMap<String, (crate::badges::Badge, (i64, f64))>,
++    /// Jump list of the app whose right-click menu is open.
++    jump: Option<std::rc::Rc<crate::jumplist::JumpList>>,
+     subscription_ctr: u32,
+     item_ctr: u32,
+     desktop_entries: Vec<DesktopEntry>,
+@@ -367,6 +449,13 @@ struct CosmicAppList {
      dnd_source: Option<(window::Id, DockItem, DndAction, Option<usize>)>,
      config: AppListConfig,
      wayland_sender: Option<Sender<WaylandRequest>>,
@@ -532,7 +673,7 @@ index 3e5a3a6..b6a5033 100755
      seat: Option<WlSeat>,
      rectangle_tracker: Option<RectangleTracker<DockItemId>>,
      rectangles: FxHashMap<DockItemId, iced::Rectangle>,
-@@ -377,14 +391,54 @@ struct CosmicAppList {
+@@ -377,14 +466,54 @@ struct CosmicAppList {
      output_list: FxHashMap<WlOutput, OutputInfo>,
      locales: Vec<String>,
      hovered_toplevel: Option<ExtForeignToplevelHandleV1>,
@@ -587,11 +728,25 @@ index 3e5a3a6..b6a5033 100755
  }
  
  #[derive(Debug, Clone)]
-@@ -392,10 +446,20 @@ enum Message {
+@@ -392,10 +521,34 @@ enum Message {
      Wayland(WaylandUpdate),
      PinApp(u32),
      UnpinApp(u32),
 +    ToggleAutohide,
++    /// Snap suggestions: put this window in the free half.
++    SnapPick(ExtForeignToplevelHandleV1),
++    /// Snap suggestions: close without picking.
++    SnapCancel,
++    /// A click on the picker itself (keeps it open).
++    SnapKeep,
++    SnapFrame,
++    HasWtype(bool),
++    /// An app changed its progress or unread count.
++    Badge(crate::badges::Update),
++    /// Open a jump list item: the Exec line that opens it.
++    JumpOpen(String),
++    /// Pin or unpin a jump list item for this app.
++    JumpPin(String, String, crate::jumplist::Item),
 +    ShowDesktop,
 +    PanelMenu(window::Id),
      Popup(u32, window::Id),
@@ -608,11 +763,141 @@ index 3e5a3a6..b6a5033 100755
      GpuRequest(Option<Vec<Gpu>>),
      CloseRequested(window::Id),
      ClosePopup,
-@@ -423,6 +487,14 @@ enum Message {
+@@ -423,6 +576,144 @@ enum Message {
      Surface(surface::Action<Message>),
  }
  
 +impl CosmicAppList {
++    /// Notes snapped windows; opens the snap suggestions when `info` was just
++    /// snapped to a half of this output and other windows could fill the other.
++    fn check_snap(&mut self, info: &ToplevelInfo, may_open: bool) -> Option<app::Task<Message>> {
++        let (output, size) = self
++            .output_list
++            .iter()
++            .find(|(_, o)| o.name.as_deref() == Some(self.core.applet.output_name.as_str()))
++            .and_then(|(output, o)| Some((output.clone(), o.logical_size?)))?;
++        let side = crate::snap::snapped_side(info, &output, size);
++        let handle = &info.foreign_toplevel;
++        let before = self.snapped.iter().find(|(h, _)| h == handle).map(|(_, s)| *s);
++        self.snapped.retain(|(h, _)| h != handle);
++        if let Some(side) = side {
++            self.snapped.push((handle.clone(), side));
++        }
++        let side = side.filter(|s| may_open && before != Some(*s))?;
++        if self.snap_ignore.as_ref() == Some(handle) {
++            self.snap_ignore = None;
++            return None;
++        }
++        if self.snap_assist.is_some()
++            || !wlui_common::flag("snap-assist", true)
++            || self.snapped.iter().any(|(h, s)| *s == side.other() && h != handle)
++            || self.snap_candidates(handle).is_empty()
++        {
++            return None;
++        }
++        let surface = window::Id::unique();
++        let mut reveal = wlui_common::Reveal::default();
++        reveal.start();
++        self.snap_assist = Some(crate::snap::Assist { surface, free: side.other(), reveal });
++        Some(wlui_common::open_overlay(surface, "wlui-snap-assist"))
++    }
++
++    /// Windows that could go in the free half: on this screen and workspace,
++    /// not minimized, not snapped already, not the one just snapped.
++    fn snap_candidates(&self, snapped: &ExtForeignToplevelHandleV1) -> Vec<(&ToplevelInfo, &DockItem)> {
++        use cosmic::cctk::cosmic_protocols::toplevel_info::v1::client::zcosmic_toplevel_handle_v1::State;
++        self.active_list
++            .iter()
++            .chain(self.pinned_list.iter())
++            .flat_map(|item| item.toplevels.iter().map(move |(info, _)| (info, item)))
++            .filter(|(info, _)| {
++                info.foreign_toplevel != *snapped
++                    && !info.state.contains(&State::Minimized)
++                    && !self.snapped.iter().any(|(h, _)| *h == info.foreign_toplevel)
++                    && self.is_on_current_monitor_and_workspace(info)
++            })
++            .collect()
++    }
++
++    /// The picker: a glass panel in the free half with a card per window.
++    fn snap_view(&self, a: &crate::snap::Assist) -> Element<'_, Message> {
++        let snapped = self.snapped.iter().find(|(_, s)| *s == a.free.other()).map(|(h, _)| h.clone());
++        let candidates = snapped.as_ref().map(|h| self.snap_candidates(h)).unwrap_or_default();
++        let screen_w = self
++            .output_list
++            .values()
++            .find(|o| o.name.as_deref() == Some(self.core.applet.output_name.as_str()))
++            .and_then(|o| o.logical_size)
++            .map_or(1920.0, |(w, _)| w as f32);
++
++        let mut grid = column![].spacing(10);
++        for chunk in candidates.chunks(3) {
++            let mut line = row![].spacing(10);
++            for (info, item) in chunk {
++                let icon = cosmic::widget::icon(
++                    fde::IconSource::from_unknown(item.desktop_info.icon().unwrap_or_default()).as_cosmic_icon(),
++                )
++                .size(40);
++                let title = if info.title.is_empty() {
++                    item.desktop_info.full_name(&self.locales).unwrap_or_default().into_owned()
++                } else {
++                    info.title.clone()
++                };
++                line = line.push(
++                    button::custom(
++                        column![
++                            icon,
++                            text::body(title).ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(2))),
++                        ]
++                        .spacing(10)
++                        .align_x(Alignment::Center),
++                    )
++                    .padding(12)
++                    .width(Length::FillPortion(1))
++                    .height(Length::Fixed(118.0))
++                    .class(Button::MenuItem)
++                    .on_press(Message::SnapPick(info.foreign_toplevel.clone())),
++                );
++            }
++            for _ in chunk.len()..3 {
++                line = line.push(horizontal_space().width(Length::FillPortion(1)));
++            }
++            grid = grid.push(line);
++        }
++        let hint = if self.has_wtype {
++            "Pick a window for this side · Esc skips"
++        } else {
++            "Picking focuses the window; to snap it here too: sudo apt install wtype"
++        };
++        let panel = mouse_area(
++            container(
++                column![
++                    text::body("Snap a window here").font(cosmic::font::semibold()),
++                    grid,
++                    text::caption(hint),
++                ]
++                .spacing(12),
++            )
++            .padding(16)
++            .width(crate::snap::panel_width(screen_w))
++            .class(wlui_common::glass_at(a.reveal.progress())),
++        )
++        .on_press(Message::SnapKeep);
++        let free_half = mouse_area(container(panel).center(Length::Fill)).on_press(Message::SnapCancel);
++        let other_half = mouse_area(container(horizontal_space()).width(Length::Fill).height(Length::Fill))
++            .on_press(Message::SnapCancel);
++        let halves = match a.free {
++            crate::snap::Side::Left => row![free_half, other_half],
++            crate::snap::Side::Right => row![other_half, free_half],
++        };
++        halves.width(Length::Fill).height(Length::Fill).into()
++    }
++
++    /// What the app shows on its icon (progress, unread count), if anything.
++    fn badge_for(&self, item: &DockItem) -> Option<&crate::badges::Badge> {
++        self.badges.get(&item.desktop_info.id().to_lowercase()).map(|(b, _)| b)
++    }
++
 +    /// Pinned items on screen: a pinned item being dragged is hidden in its old slot.
 +    fn visible_pinned_len(&self) -> usize {
 +        let dragged_pinned = self.dnd_source.as_ref().is_some_and(|(_, _, _, pos)| pos.is_some());
@@ -623,7 +908,7 @@ index 3e5a3a6..b6a5033 100755
  fn index_in_list(
      mut list_len: usize,
      item_size: f32,
-@@ -488,21 +560,23 @@ fn toplevel_button<'a>(
+@@ -488,21 +779,23 @@ fn toplevel_button<'a>(
      handle: ExtForeignToplevelHandleV1,
      is_focused: bool,
      is_hovered: bool,
@@ -654,7 +939,7 @@ index 3e5a3a6..b6a5033 100755
                  width: border,
                  radius: 1.0.into(),
              },
-@@ -535,7 +609,7 @@ fn toplevel_button<'a>(
+@@ -535,7 +828,7 @@ fn toplevel_button<'a>(
      stack![preview, close_button_overlay]
          .apply(button::custom)
          .on_press(Message::Toggle(handle.clone()))
@@ -663,7 +948,7 @@ index 3e5a3a6..b6a5033 100755
          .width(Length::Fixed(TOPLEVEL_BUTTON_WIDTH))
          .height(Length::Fixed(TOPLEVEL_BUTTON_HEIGHT))
          .padding(4)
-@@ -547,7 +621,7 @@ fn toplevel_button<'a>(
+@@ -547,7 +840,7 @@ fn toplevel_button<'a>(
          .apply(Element::from)
  }
  
@@ -672,7 +957,7 @@ index 3e5a3a6..b6a5033 100755
      let radius = theme::active()
          .cosmic()
          .radius_m()
-@@ -558,12 +632,17 @@ fn window_menu_style(selected: bool) -> cosmic::theme::Button {
+@@ -558,12 +851,17 @@ fn window_menu_style(selected: bool) -> cosmic::theme::Button {
              let a = button::Catalog::active(theme, focused, selected, &Button::AppletMenu);
              button::Style {
                  background: if selected {
@@ -693,7 +978,7 @@ index 3e5a3a6..b6a5033 100755
                  border_radius: radius.into(),
                  outline_width: 0.0,
                  ..a
-@@ -643,6 +722,25 @@ fn find_desktop_entries<'a>(
+@@ -643,6 +941,25 @@ fn find_desktop_entries<'a>(
  }
  
  impl CosmicAppList {
@@ -719,7 +1004,7 @@ index 3e5a3a6..b6a5033 100755
      // Cache all desktop entries to use when new apps are added to the dock.
      fn update_desktop_entries(&mut self) {
          self.desktop_entries = fde::Iter::new(fde::default_paths())
-@@ -841,6 +939,22 @@ impl CosmicAppList {
+@@ -841,6 +1158,22 @@ impl CosmicAppList {
          self.currently_active_toplevel().contains(handle)
      }
  
@@ -742,7 +1027,21 @@ index 3e5a3a6..b6a5033 100755
      // Check if a specific toplevel button is currently hovered
      fn is_hovered(&self, handle: &ExtForeignToplevelHandleV1) -> bool {
          self.hovered_toplevel.as_ref() == Some(handle)
-@@ -890,6 +1004,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -873,9 +1206,10 @@ impl cosmic::Application for CosmicAppList {
+ 
+         (
+             app_list,
+-            Task::perform(try_get_gpus(), |gpus| {
+-                cosmic::Action::App(Message::GpuRequest(gpus))
+-            }),
++            Task::batch([
++                Task::perform(try_get_gpus(), |gpus| cosmic::Action::App(Message::GpuRequest(gpus))),
++                Task::perform(async { crate::snap::has_wtype() }, |w| cosmic::Action::App(Message::HasWtype(w))),
++            ]),
+         )
+     }
+ 
+@@ -890,6 +1224,7 @@ impl cosmic::Application for CosmicAppList {
      fn update(&mut self, message: Self::Message) -> app::Task<Self::Message> {
          match message {
              Message::Popup(id, parent_window_id) => {
@@ -750,7 +1049,18 @@ index 3e5a3a6..b6a5033 100755
                  if let Some(Popup {
                      parent,
                      id: popup_id,
-@@ -998,50 +1113,23 @@ impl cosmic::Application for CosmicAppList {
+@@ -911,6 +1246,10 @@ impl cosmic::Application for CosmicAppList {
+                     .find(|t| t.id == id)
+                     .cloned()
+                 {
++                    self.jump = Some(std::rc::Rc::new(crate::jumplist::for_app(
++                        toplevel_group.desktop_info.id(),
++                        toplevel_group.desktop_info.exec().unwrap_or_default(),
++                    )));
+                     let Some(rectangle) = self.rectangles.get(&toplevel_group.id.into()).copied()
+                     else {
+                         tracing::error!("No rectangle found for toplevel group");
+@@ -998,50 +1337,23 @@ impl cosmic::Application for CosmicAppList {
                          dock_item: toplevel_group.clone(),
                          popup_type: PopupType::ToplevelList,
                      });
@@ -811,7 +1121,7 @@ index 3e5a3a6..b6a5033 100755
                                  popup_settings
                              },
                              None,
-@@ -1050,6 +1138,205 @@ impl cosmic::Application for CosmicAppList {
+@@ -1050,6 +1362,205 @@ impl cosmic::Application for CosmicAppList {
                      return popup_task;
                  }
              }
@@ -1017,7 +1327,7 @@ index 3e5a3a6..b6a5033 100755
              Message::ToplevelHoverChanged(handle, entering) => {
                  match (entering, &self.hovered_toplevel) {
                      (true, _) => self.hovered_toplevel = Some(handle),
-@@ -1089,6 +1376,47 @@ impl cosmic::Application for CosmicAppList {
+@@ -1089,6 +1600,98 @@ impl cosmic::Application for CosmicAppList {
                      return destroy_popup(popup_id);
                  }
              }
@@ -1052,6 +1362,57 @@ index 3e5a3a6..b6a5033 100755
 +                let settings = self.core.applet.get_popup_settings(parent, id, None, None, None);
 +                return cosmic::iced::platform_specific::shell::commands::popup::get_popup(settings);
 +            }
++            Message::HasWtype(w) => self.has_wtype = w,
++            Message::SnapKeep => {}
++            Message::SnapCancel => {
++                if let Some(a) = self.snap_assist.as_mut() {
++                    a.reveal.close();
++                }
++            }
++            Message::SnapFrame => {
++                let done = self.snap_assist.as_ref().is_some_and(|a| a.reveal.closing() && a.reveal.closed());
++                if done && let Some(a) = self.snap_assist.take() {
++                    return destroy_layer_surface(a.surface);
++                }
++            }
++            Message::SnapPick(handle) => {
++                let Some(a) = self.snap_assist.take() else { return Task::none() };
++                let (surface, free) = (a.surface, a.free);
++                // Focus it, then COSMIC's Super+Shift+Arrow snaps the focused window.
++                if let Some(tx) = self.wayland_sender.as_ref() {
++                    let _ = tx.send(WaylandRequest::Toplevel(ToplevelRequest::Activate(handle.clone())));
++                }
++                if self.has_wtype {
++                    self.snap_ignore = Some(handle);
++                    crate::snap::press_snap_keys(free);
++                }
++                return destroy_layer_surface(surface);
++            }
++            Message::Badge(update) => {
++                let key = update.app_id.to_lowercase();
++                let entry = self.badges.entry(key.clone()).or_default();
++                update.merge_into(&mut entry.0, &mut entry.1);
++                if entry.0 == crate::badges::Badge::default() {
++                    self.badges.remove(&key);
++                }
++            }
++            Message::JumpOpen(exec) => {
++                if let Some(tx) = self.wayland_sender.as_ref() {
++                    let _ = tx.send(WaylandRequest::TokenRequest {
++                        app_id: Self::APP_ID.to_string(),
++                        exec,
++                        gpu_idx: None,
++                        terminal: false,
++                    });
++                }
++                if let Some(p) = self.popup.take() {
++                    return destroy_popup(p.id);
++                }
++            }
++            Message::JumpPin(app_id, exec, item) => {
++                crate::jumplist::toggle_pin(&app_id, &item);
++                self.jump = Some(std::rc::Rc::new(crate::jumplist::for_app(&app_id, &exec)));
++            }
 +            Message::ToggleAutohide => {
 +                if let Some(id) = self.panel_menu.take() {
 +                    return Task::batch([destroy_popup(id), self.update(Message::ToggleAutohide)]);
@@ -1065,7 +1426,7 @@ index 3e5a3a6..b6a5033 100755
              Message::Activate(handle) => {
                  if let Some(tx) = self.wayland_sender.as_ref() {
                      let _ = tx.send(WaylandRequest::Toplevel(ToplevelRequest::Activate(handle)));
-@@ -1194,7 +1522,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1194,7 +1797,7 @@ impl cosmic::Application for CosmicAppList {
                      PanelAnchor::Top | PanelAnchor::Bottom => x as f32,
                      PanelAnchor::Left | PanelAnchor::Right => y as f32,
                  };
@@ -1074,7 +1435,7 @@ index 3e5a3a6..b6a5033 100755
                  let index = index_in_list(num_pinned, item_size as f32, 4.0, None, pos_in_list);
                  self.dnd_offer = Some(DndOffer {
                      preview_index: index,
-@@ -1216,7 +1544,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1216,7 +1819,7 @@ impl cosmic::Application for CosmicAppList {
                      PanelAnchor::Top | PanelAnchor::Bottom => x as f32,
                      PanelAnchor::Left | PanelAnchor::Right => y as f32,
                  };
@@ -1083,7 +1444,27 @@ index 3e5a3a6..b6a5033 100755
                  let index = index_in_list(
                      num_pinned,
                      item_size as f32,
-@@ -1503,6 +1831,19 @@ impl cosmic::Application for CosmicAppList {
+@@ -1310,6 +1913,19 @@ impl cosmic::Application for CosmicAppList {
+                 }
+             }
+             Message::Wayland(event) => {
++                // A window just snapped to one half: offer the others for the other half.
++                if let WaylandUpdate::Toplevel(ToplevelUpdate::Update(info)) = &event
++                    && let Some(open) = self.check_snap(info, true)
++                {
++                    return Task::batch([open, self.update(Message::Wayland(event))]);
++                }
++                // Windows already snapped when they appear (or when the taskbar starts).
++                if let WaylandUpdate::Toplevel(ToplevelUpdate::Add(info)) = &event {
++                    let _ = self.check_snap(info, false);
++                }
++                if let WaylandUpdate::Toplevel(ToplevelUpdate::Remove(handle)) = &event {
++                    self.snapped.retain(|(h, _)| h != handle);
++                }
+                 match event {
+                     WaylandUpdate::Init(tx) => {
+                         self.wayland_sender.replace(tx);
+@@ -1503,6 +2119,19 @@ impl cosmic::Application for CosmicAppList {
                                      .map(|(k, v)| (k.clone(), v.clone())),
                              );
                          }
@@ -1103,7 +1484,7 @@ index 3e5a3a6..b6a5033 100755
                          tokio::spawn(async move {
                              cosmic::desktop::spawn_desktop_exec(
                                  exec,
-@@ -1540,6 +1881,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1540,6 +2169,7 @@ impl cosmic::Application for CosmicAppList {
                  }
              },
              Message::ClosePopup => {
@@ -1111,7 +1492,7 @@ index 3e5a3a6..b6a5033 100755
                  if let Some(p) = self.popup.take() {
                      return destroy_popup(p.id);
                  }
-@@ -1590,6 +1932,9 @@ impl cosmic::Application for CosmicAppList {
+@@ -1590,6 +2220,9 @@ impl cosmic::Application for CosmicAppList {
                          .collect();
              }
              Message::CloseRequested(id) => {
@@ -1121,7 +1502,7 @@ index 3e5a3a6..b6a5033 100755
                  if Some(id) == self.popup.as_ref().map(|p| p.id) {
                      self.popup = None;
                  }
-@@ -1753,6 +2098,34 @@ impl cosmic::Application for CosmicAppList {
+@@ -1753,6 +2386,34 @@ impl cosmic::Application for CosmicAppList {
      }
  
      fn view(&self) -> Element<'_, Message> {
@@ -1156,7 +1537,7 @@ index 3e5a3a6..b6a5033 100755
          let focused_item = self.currently_active_toplevel();
          let theme = self.core.system_theme();
          let dot_radius = theme.cosmic().radius_xs();
-@@ -1781,9 +2154,17 @@ impl cosmic::Application for CosmicAppList {
+@@ -1781,9 +2442,17 @@ impl cosmic::Application for CosmicAppList {
          } else {
              0
          };
@@ -1174,7 +1555,7 @@ index 3e5a3a6..b6a5033 100755
              .rev()
              .filter(|f| {
                  if favorite_to_remove > 0 && f.toplevels.is_empty() {
-@@ -1810,7 +2191,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1810,20 +2479,21 @@ impl cosmic::Application for CosmicAppList {
                          dock_item.as_icon(
                              &self.core.applet,
                              self.rectangle_tracker.as_ref(),
@@ -1183,7 +1564,13 @@ index 3e5a3a6..b6a5033 100755
                              self.config.enable_drag_source,
                              self.gpus.as_deref(),
                              filtered_is_focused,
-@@ -1823,7 +2204,7 @@ impl cosmic::Application for CosmicAppList {
+                             dot_radius,
+                             self.core.main_window_id().unwrap(),
+                             Some(&|info| self.is_on_current_monitor_and_workspace(info)),
++                            self.badge_for(dock_item),
+                         ),
+                         dock_item
+                             .desktop_info
                              .full_name(&self.locales)
                              .unwrap_or_default()
                              .into_owned(),
@@ -1192,7 +1579,15 @@ index 3e5a3a6..b6a5033 100755
                          Message::Surface,
                          None,
                      )
-@@ -1894,6 +2275,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1877,6 +2547,7 @@ impl cosmic::Application for CosmicAppList {
+                     dot_radius,
+                     self.core.main_window_id().unwrap(),
+                     Some(&|info| self.is_on_current_monitor_and_workspace(info)),
++                    self.badge_for(item),
+                 ),
+             );
+         } else if self.is_listening_for_dnd && self.pinned_list.is_empty() {
+@@ -1894,6 +2565,7 @@ impl cosmic::Application for CosmicAppList {
          let filtered_active_list: Vec<_> = self
              .active_list
              .iter()
@@ -1200,7 +1595,7 @@ index 3e5a3a6..b6a5033 100755
              .filter(|dock_item| {
                  dock_item.toplevels.iter().any(|(toplevel_info, _)| {
                      self.is_on_current_monitor_and_workspace(toplevel_info)
-@@ -1923,7 +2305,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1923,20 +2595,21 @@ impl cosmic::Application for CosmicAppList {
                              dock_item.as_icon(
                                  &self.core.applet,
                                  self.rectangle_tracker.as_ref(),
@@ -1209,7 +1604,13 @@ index 3e5a3a6..b6a5033 100755
                                  self.config.enable_drag_source,
                                  self.gpus.as_deref(),
                                  filtered_is_focused,
-@@ -1936,7 +2318,7 @@ impl cosmic::Application for CosmicAppList {
+                                 dot_radius,
+                                 self.core.main_window_id().unwrap(),
+                                 Some(&|info| self.is_on_current_monitor_and_workspace(info)),
++                                self.badge_for(dock_item),
+                             ),
+                             dock_item
+                                 .desktop_info
                                  .full_name(&self.locales)
                                  .unwrap_or_default()
                                  .into_owned(),
@@ -1218,7 +1619,7 @@ index 3e5a3a6..b6a5033 100755
                              Message::Surface,
                              None,
                          )
-@@ -2072,6 +2454,10 @@ impl cosmic::Application for CosmicAppList {
+@@ -2072,6 +2745,10 @@ impl cosmic::Application for CosmicAppList {
              }
          }
  
@@ -1229,8 +1630,13 @@ index 3e5a3a6..b6a5033 100755
          self.core
              .applet
              .autosize_window(content)
-@@ -2082,6 +2468,33 @@ impl cosmic::Application for CosmicAppList {
+@@ -2080,8 +2757,38 @@ impl cosmic::Application for CosmicAppList {
+     }
+ 
      fn view_window(&self, id: window::Id) -> Element<'_, Message> {
++        if let Some(a) = self.snap_assist.as_ref().filter(|a| a.surface == id) {
++            return self.snap_view(a);
++        }
          let theme = self.core.system_theme();
  
 +        if self.panel_menu == Some(id) {
@@ -1263,7 +1669,65 @@ index 3e5a3a6..b6a5033 100755
          if let Some((_, item, _, _)) = self.dnd_source.as_ref().filter(|s| s.0 == id) {
              cosmic::widget::icon(
                  fde::IconSource::from_unknown(item.desktop_info.icon().unwrap_or_default())
-@@ -2221,6 +2634,24 @@ impl cosmic::Application for CosmicAppList {
+@@ -2130,6 +2837,57 @@ impl cosmic::Application for CosmicAppList {
+                     let mut content =
+                         menu::menu_column::MenuColumn::with_capacity(4).align_x(Alignment::Center);
+ 
++                    // Jump list: pinned items, then recent ones, each with a pin button.
++                    if let Some(jump) = self.jump.as_deref() {
++                        let app_id = desktop_info.id().to_string();
++                        let exec = desktop_info.exec().unwrap_or_default().to_string();
++                        let section = |title: &'static str| {
++                            container(text::caption(title).class(cosmic::theme::Text::Custom(|t| {
++                                let c: cosmic::iced::Color = t.cosmic().background(false).on.into();
++                                cosmic::iced::widget::text::Style { color: Some(cosmic::iced::Color { a: 0.66, ..c }), ..Default::default() }
++                            })))
++                            .padding([6, 12, 2, 12])
++                            .width(Length::Fill)
++                        };
++                        let row_for = |item: &crate::jumplist::Item, pinned: bool| {
++                            let open = crate::jumplist::exec_for(&app_id, &exec, item);
++                            let pin_icon = if pinned { "pin-symbolic" } else { "view-pin-symbolic" };
++                            row![
++                                menu_button(
++                                    row![
++                                        icon::from_name(item.kind.icon()).size(14),
++                                        text::body(item.label.clone())
++                                            .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1))),
++                                    ]
++                                    .spacing(10)
++                                    .align_y(Alignment::Center),
++                                )
++                                .on_press(Message::JumpOpen(open)),
++                                button::icon(from_name(pin_icon).size(13))
++                                    .class(if pinned { Button::Suggested } else { Button::Icon })
++                                    .padding(6)
++                                    .on_press(Message::JumpPin(app_id.clone(), exec.clone(), item.clone())),
++                            ]
++                            .spacing(2)
++                            .align_y(Alignment::Center)
++                        };
++                        if !jump.pinned.is_empty() {
++                            content = content.push(section("Pinned"));
++                            for item in &jump.pinned {
++                                content = content.push(row_for(item, true));
++                            }
++                        }
++                        if !jump.recent.is_empty() {
++                            content = content.push(section(jump.title));
++                            for item in &jump.recent {
++                                content = content.push(row_for(item, false));
++                            }
++                        }
++                        if !jump.pinned.is_empty() || !jump.recent.is_empty() {
++                            content = content.push(divider::horizontal::light());
++                        }
++                    }
++
+                     if let Some(exec) = desktop_info.exec() {
+                         if !toplevels.is_empty() {
+                             content =
+@@ -2221,6 +2979,24 @@ impl cosmic::Application for CosmicAppList {
                          }),
                      );
  
@@ -1288,7 +1752,7 @@ index 3e5a3a6..b6a5033 100755
                      if !toplevels.is_empty() {
                          content = content.push(divider::horizontal::light());
                          content = match toplevels.len() {
-@@ -2236,7 +2667,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -2236,7 +3012,7 @@ impl cosmic::Application for CosmicAppList {
                      }
                      self.core
                          .applet
@@ -1297,7 +1761,7 @@ index 3e5a3a6..b6a5033 100755
                              container(content)
                                  .padding(1)
                                  .height(Length::Shrink)
-@@ -2251,7 +2682,28 @@ impl cosmic::Application for CosmicAppList {
+@@ -2251,7 +3027,28 @@ impl cosmic::Application for CosmicAppList {
                          )
                          .into()
                  }
@@ -1327,7 +1791,7 @@ index 3e5a3a6..b6a5033 100755
                      PanelAnchor::Left | PanelAnchor::Right => {
                          let mut content =
                              column![].padding(8).align_x(Alignment::Center).spacing(8);
-@@ -2262,13 +2714,17 @@ impl cosmic::Application for CosmicAppList {
+@@ -2262,13 +3059,17 @@ impl cosmic::Application for CosmicAppList {
                                  info.foreign_toplevel.clone(),
                                  self.is_focused(&info.foreign_toplevel),
                                  self.is_hovered(&info.foreign_toplevel),
@@ -1350,7 +1814,7 @@ index 3e5a3a6..b6a5033 100755
                      }
                      PanelAnchor::Bottom | PanelAnchor::Top => {
                          let mut content = row![].padding(8).align_y(Alignment::Center).spacing(8);
-@@ -2279,15 +2735,20 @@ impl cosmic::Application for CosmicAppList {
+@@ -2279,15 +3080,20 @@ impl cosmic::Application for CosmicAppList {
                                  info.foreign_toplevel.clone(),
                                  self.is_focused(&info.foreign_toplevel),
                                  self.is_hovered(&info.foreign_toplevel),
@@ -1377,7 +1841,15 @@ index 3e5a3a6..b6a5033 100755
              }
          } else if self
              .overflow_active_popup
-@@ -2379,14 +2840,8 @@ impl cosmic::Application for CosmicAppList {
+@@ -2339,6 +3145,7 @@ impl cosmic::Application for CosmicAppList {
+                                 dot_radius,
+                                 id,
+                                 Some(&|info| self.is_on_current_monitor_and_workspace(info)),
++                                self.badge_for(dock_item),
+                             ),
+                             dock_item
+                                 .desktop_info
+@@ -2379,14 +3186,8 @@ impl cosmic::Application for CosmicAppList {
              };
              self.core
                  .applet
@@ -1394,7 +1866,15 @@ index 3e5a3a6..b6a5033 100755
                  .into()
          } else if self
              .overflow_favorites_popup
-@@ -2486,14 +2941,8 @@ impl cosmic::Application for CosmicAppList {
+@@ -2447,6 +3248,7 @@ impl cosmic::Application for CosmicAppList {
+                                 dot_radius,
+                                 id,
+                                 Some(&|info| self.is_on_current_monitor_and_workspace(info)),
++                                self.badge_for(dock_item),
+                             ),
+                             dock_item
+                                 .desktop_info
+@@ -2486,14 +3288,8 @@ impl cosmic::Application for CosmicAppList {
              };
              self.core
                  .applet
@@ -1411,7 +1891,7 @@ index 3e5a3a6..b6a5033 100755
                  .into()
          } else {
              let suggested = self.core.applet.suggested_size(false);
-@@ -2505,7 +2954,13 @@ impl cosmic::Application for CosmicAppList {
+@@ -2505,8 +3301,29 @@ impl cosmic::Application for CosmicAppList {
      }
  
      fn subscription(&self) -> Subscription<Message> {
@@ -1420,12 +1900,28 @@ index 3e5a3a6..b6a5033 100755
 +        } else {
 +            Subscription::none()
 +        };
++        let snap = match &self.snap_assist {
++            Some(a) => Subscription::batch([
++                wlui_common::frames(a.reveal.running() || a.reveal.closing()).map(|_| Message::SnapFrame),
++                listen_with(|e, _, _| match e {
++                    cosmic::iced::core::Event::Keyboard(cosmic::iced::keyboard::Event::KeyPressed {
++                        key: cosmic::iced::keyboard::Key::Named(cosmic::iced::keyboard::key::Named::Escape),
++                        ..
++                    }) => Some(Message::SnapCancel),
++                    _ => None,
++                }),
++            ]),
++            None => Subscription::none(),
++        };
          Subscription::batch([
 +            anim,
++            snap,
              wayland_subscription().map(Message::Wayland),
++            crate::badges::subscription().map(Message::Badge),
              listen_with(|e, _, id| match e {
                  cosmic::iced::core::Event::PlatformSpecific(event::PlatformSpecific::Wayland(
-@@ -2517,6 +2972,14 @@ impl cosmic::Application for CosmicAppList {
+                     event::wayland::Event::Seat(e, seat),
+@@ -2517,6 +3334,14 @@ impl cosmic::Application for CosmicAppList {
                  cosmic::iced::core::Event::Mouse(
                      cosmic::iced::core::mouse::Event::ButtonPressed(_),
                  ) => Some(Message::Pressed(id)),
@@ -1440,7 +1936,7 @@ index 3e5a3a6..b6a5033 100755
                  _ => None,
              }),
              rectangle_tracker_subscription(0).map(|update| Message::Rectangle(update.1)),
-@@ -2596,3 +3059,139 @@ impl AsMimeTypes for DndPathBuf {
+@@ -2596,3 +3421,139 @@ impl AsMimeTypes for DndPathBuf {
          Some(Cow::Owned(self.0.to_str()?.as_bytes().to_vec()))
      }
  }
@@ -1579,6 +2075,672 @@ index 3e5a3a6..b6a5033 100755
 +        let _ = fs::create_dir_all(dir);
 +    }
 +    let _ = fs::write(path, out);
++}
+diff --git a/cosmic-app-list/src/badges.rs b/cosmic-app-list/src/badges.rs
+new file mode 100644
+index 0000000..42f5c20
+--- /dev/null
++++ b/cosmic-app-list/src/badges.rs
+@@ -0,0 +1,137 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! Progress and unread counts on taskbar icons, from the
++//! `com.canonical.Unity.LauncherEntry` D-Bus signal that Steam, Discord, file
++//! managers and many others already send.
++
++use std::collections::HashMap;
++
++use cosmic::iced::{
++    Subscription,
++    futures::{SinkExt, StreamExt, channel::mpsc::Sender},
++    stream,
++};
++use zbus::zvariant::OwnedValue;
++
++/// What an app shows on its icon right now.
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct Badge {
++    /// Unread count, when the app asks to show it.
++    pub count: Option<i64>,
++    /// Progress from 0 to 1, when the app asks to show it.
++    pub progress: Option<f64>,
++    /// The app wants attention.
++    pub urgent: bool,
++}
++
++/// One signal: only the properties it carries change.
++#[derive(Debug, Clone, Default)]
++pub struct Update {
++    pub app_id: String,
++    count: Option<i64>,
++    count_visible: Option<bool>,
++    progress: Option<f64>,
++    progress_visible: Option<bool>,
++    urgent: Option<bool>,
++}
++
++impl Update {
++    /// Apply this signal to what the app showed before.
++    pub fn merge_into(&self, badge: &mut Badge, last: &mut (i64, f64)) {
++        if let Some(c) = self.count {
++            last.0 = c;
++        }
++        if let Some(p) = self.progress {
++            last.1 = p.clamp(0.0, 1.0);
++        }
++        match self.count_visible {
++            Some(true) => badge.count = Some(last.0),
++            Some(false) => badge.count = None,
++            None if badge.count.is_some() => badge.count = Some(last.0),
++            None => {}
++        }
++        match self.progress_visible {
++            Some(true) => badge.progress = Some(last.1),
++            Some(false) => badge.progress = None,
++            None if badge.progress.is_some() => badge.progress = Some(last.1),
++            None => {}
++        }
++        if let Some(u) = self.urgent {
++            badge.urgent = u;
++        }
++    }
++}
++
++/// The desktop id an app URI names: "application://org.x.Y.desktop" → "org.x.Y".
++pub fn app_id_from_uri(uri: &str) -> String {
++    let id = uri.strip_prefix("application://").unwrap_or(uri);
++    id.strip_suffix(".desktop").unwrap_or(id).to_string()
++}
++
++pub fn subscription() -> Subscription<Update> {
++    struct LauncherEntry;
++    Subscription::run_with(std::any::TypeId::of::<LauncherEntry>(), |_| {
++        stream::channel(16, |mut output: Sender<Update>| async move {
++            if let Err(err) = listen(&mut output).await {
++                tracing::error!("taskbar badges: {err}");
++            }
++            std::future::pending::<()>().await;
++        })
++    })
++}
++
++async fn listen(output: &mut Sender<Update>) -> zbus::Result<()> {
++    let conn = zbus::Connection::session().await?;
++    let rule = zbus::MatchRule::builder()
++        .msg_type(zbus::message::Type::Signal)
++        .interface("com.canonical.Unity.LauncherEntry")?
++        .member("Update")?
++        .build();
++    let mut signals = zbus::MessageStream::for_match_rule(rule, &conn, None).await?;
++    while let Some(msg) = signals.next().await {
++        let Ok(msg) = msg else { continue };
++        let Ok((uri, props)) = msg.body().deserialize::<(String, HashMap<String, OwnedValue>)>() else {
++            continue;
++        };
++        let _ = output.send(parse(&uri, &props)).await;
++    }
++    Ok(())
++}
++
++fn parse(uri: &str, props: &HashMap<String, OwnedValue>) -> Update {
++    let int = |k: &str| {
++        props.get(k).and_then(|v| {
++            i64::try_from(v).ok().or_else(|| i32::try_from(v).ok().map(i64::from)).or_else(|| u32::try_from(v).ok().map(i64::from))
++        })
++    };
++    let bool_ = |k: &str| props.get(k).and_then(|v| bool::try_from(v).ok());
++    Update {
++        app_id: app_id_from_uri(uri),
++        count: int("count"),
++        count_visible: bool_("count-visible"),
++        progress: props.get("progress").and_then(|v| f64::try_from(v).ok()),
++        progress_visible: bool_("progress-visible"),
++        urgent: bool_("urgent"),
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn partial_updates_merge() {
++        let mut badge = Badge::default();
++        let mut last = (0, 0.0);
++        Update { count: Some(3), count_visible: Some(true), ..Default::default() }.merge_into(&mut badge, &mut last);
++        assert_eq!(badge.count, Some(3));
++        Update { count: Some(5), ..Default::default() }.merge_into(&mut badge, &mut last);
++        assert_eq!(badge.count, Some(5));
++        Update { progress: Some(0.4), progress_visible: Some(true), ..Default::default() }.merge_into(&mut badge, &mut last);
++        assert_eq!(badge.progress, Some(0.4));
++        Update { count_visible: Some(false), progress_visible: Some(false), ..Default::default() }
++            .merge_into(&mut badge, &mut last);
++        assert_eq!(badge, Badge::default());
++        assert_eq!(app_id_from_uri("application://org.gnome.Nautilus.desktop"), "org.gnome.Nautilus");
++    }
++}
+diff --git a/cosmic-app-list/src/jumplist.rs b/cosmic-app-list/src/jumplist.rs
+new file mode 100644
+index 0000000..c658de4
+--- /dev/null
++++ b/cosmic-app-list/src/jumplist.rs
+@@ -0,0 +1,385 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! Jump lists: recent things for an app in its taskbar right-click menu, read
++//! from what apps already store. JetBrains IDEs → recent projects, terminals →
++//! SSH hosts from ~/.ssh/config, file managers → recent folders, other apps →
++//! files they opened (recently-used.xbel). Items can be pinned to the top.
++
++use std::{
++    fs,
++    path::{Path, PathBuf},
++};
++
++/// How many recent items a menu shows.
++const RECENT: usize = 6;
++
++#[derive(Debug, Clone, PartialEq)]
++pub struct Item {
++    pub label: String,
++    /// What the app opens: a path, or an SSH host for terminals.
++    pub target: String,
++    pub kind: Kind,
++}
++
++#[derive(Debug, Clone, Copy, PartialEq)]
++pub enum Kind {
++    Project,
++    Folder,
++    File,
++    Host,
++}
++
++impl Kind {
++    pub fn icon(self) -> &'static str {
++        match self {
++            Kind::Project | Kind::Folder => "folder-symbolic",
++            Kind::File => "text-x-generic-symbolic",
++            Kind::Host => "utilities-terminal-symbolic",
++        }
++    }
++}
++
++pub struct JumpList {
++    pub title: &'static str,
++    pub pinned: Vec<Item>,
++    pub recent: Vec<Item>,
++}
++
++/// The jump list for an app, from its id and Exec line.
++pub fn for_app(app_id: &str, exec: &str) -> JumpList {
++    let id = app_id.to_lowercase();
++    let program = program_name(exec);
++    let (title, mut recent) = if is_jetbrains(&id) {
++        ("Recent projects", jetbrains_projects(&id))
++    } else if is_terminal(&id, &program) {
++        ("SSH hosts", ssh_hosts())
++    } else if is_file_manager(&id, &program) {
++        ("Recent folders", recent_files(None, true))
++    } else {
++        ("Recent files", recent_files(Some(&program), false))
++    };
++    let pinned: Vec<Item> = read_pins(app_id);
++    recent.retain(|item| !pinned.iter().any(|p| p.target == item.target));
++    recent.truncate(RECENT);
++    JumpList { title, pinned, recent }
++}
++
++/// The Exec line that opens `item` in the app.
++pub fn exec_for(app_id: &str, exec: &str, item: &Item) -> String {
++    // Drop the field codes (%U, %f, ...) and add the target.
++    let base: Vec<&str> = exec.split_whitespace().filter(|a| !a.starts_with('%')).collect();
++    let base = base.join(" ");
++    if item.kind == Kind::Host {
++        let id = app_id.to_lowercase();
++        let ssh = format!("ssh {}", quote(&item.target));
++        return if id.contains("kitty") {
++            format!("{base} {ssh}")
++        } else if id.contains("gnome-terminal") || id.contains("ptyxis") {
++            format!("{base} -- {ssh}")
++        } else {
++            format!("{base} -e {ssh}")
++        };
++    }
++    format!("{base} {}", quote(&item.target))
++}
++
++/// Pin or unpin an item for an app.
++pub fn toggle_pin(app_id: &str, item: &Item) {
++    let mut all = read_all_pins();
++    if let Some(i) = all.iter().position(|(a, p)| a == app_id && p.target == item.target) {
++        all.remove(i);
++    } else {
++        all.push((app_id.to_string(), item.clone()));
++    }
++    let text: String = all
++        .iter()
++        .map(|(a, p)| format!("{a}\t{}\t{}\t{}\n", kind_name(p.kind), p.target, p.label))
++        .collect();
++    let path = pins_path();
++    if let Some(dir) = path.parent() {
++        let _ = fs::create_dir_all(dir);
++    }
++    let _ = fs::write(path, text);
++}
++
++fn pins_path() -> PathBuf {
++    wlui_common::settings_dir().join("jump-pins")
++}
++
++fn kind_name(kind: Kind) -> &'static str {
++    match kind {
++        Kind::Project => "project",
++        Kind::Folder => "folder",
++        Kind::File => "file",
++        Kind::Host => "host",
++    }
++}
++
++fn read_all_pins() -> Vec<(String, Item)> {
++    let text = fs::read_to_string(pins_path()).unwrap_or_default();
++    text.lines()
++        .filter_map(|line| {
++            let mut parts = line.splitn(4, '\t');
++            let (app, kind, target, label) = (parts.next()?, parts.next()?, parts.next()?, parts.next()?);
++            let kind = match kind {
++                "project" => Kind::Project,
++                "folder" => Kind::Folder,
++                "host" => Kind::Host,
++                _ => Kind::File,
++            };
++            Some((app.to_string(), Item { label: label.to_string(), target: target.to_string(), kind }))
++        })
++        .collect()
++}
++
++fn read_pins(app_id: &str) -> Vec<Item> {
++    read_all_pins().into_iter().filter(|(a, _)| a == app_id).map(|(_, p)| p).collect()
++}
++
++/// POSIX single quotes, which the launcher's shell-style splitting understands.
++fn quote(s: &str) -> String {
++    format!("'{}'", s.replace('\'', r"'\''"))
++}
++
++fn home() -> PathBuf {
++    std::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from)
++}
++
++/// The program an Exec line runs, without its path ("flatpak run x" → "x").
++fn program_name(exec: &str) -> String {
++    let mut words = exec.split_whitespace().filter(|w| !w.contains('='));
++    let first = words.next().unwrap_or_default();
++    let first = if first.ends_with("flatpak") {
++        words.find(|w| !w.starts_with('-') && *w != "run").unwrap_or_default()
++    } else {
++        first
++    };
++    Path::new(first).file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default()
++}
++
++const JETBRAINS: &[&str] = &[
++    "pycharm", "idea", "intellij", "webstorm", "clion", "goland", "rider", "rustrover", "phpstorm", "datagrip",
++    "rubymine", "dataspell", "fleet", "aqua", "writerside",
++];
++
++fn is_jetbrains(id: &str) -> bool {
++    id.contains("jetbrains") || JETBRAINS.iter().any(|p| id.contains(p))
++}
++
++fn is_terminal(id: &str, program: &str) -> bool {
++    ["kitty", "terminal", "alacritty", "wezterm", "foot", "konsole", "ptyxis", "ghostty", "tilix", "cosmic-term"]
++        .iter()
++        .any(|t| id.contains(t) || program.contains(t))
++}
++
++fn is_file_manager(id: &str, program: &str) -> bool {
++    ["cosmic-files", "nautilus", "nemo", "thunar", "dolphin", "pcmanfm"].iter().any(|t| id.contains(t) || program.contains(t))
++}
++
++/// Recent projects from the newest matching JetBrains config folder (also the
++/// Flatpak's), newest first.
++fn jetbrains_projects(id: &str) -> Vec<Item> {
++    let product = JETBRAINS.iter().find(|p| id.contains(*p)).copied().unwrap_or("idea");
++    let product = if product == "intellij" { "idea" } else { product };
++    let home = home();
++    let mut roots = vec![home.join(".config/JetBrains")];
++    if let Ok(apps) = fs::read_dir(home.join(".var/app")) {
++        roots.extend(apps.flatten().map(|a| a.path().join("config/JetBrains")));
++    }
++    let mut configs: Vec<(std::time::SystemTime, PathBuf)> = roots
++        .iter()
++        .filter_map(|root| fs::read_dir(root).ok())
++        .flatten()
++        .flatten()
++        .filter(|d| {
++            let name = d.file_name().to_string_lossy().to_lowercase();
++            name.starts_with(product) || (product == "idea" && name.starts_with("intellijidea"))
++        })
++        .filter_map(|d| {
++            let file = d.path().join("options/recentProjects.xml");
++            Some((fs::metadata(&file).ok()?.modified().ok()?, file))
++        })
++        .collect();
++    configs.sort_by_key(|(t, _)| std::cmp::Reverse(*t));
++    let Some((_, file)) = configs.first() else { return Vec::new() };
++    let Ok(xml) = fs::read_to_string(file) else { return Vec::new() };
++
++    // <entry key="$USER_HOME$/x"> ... <option name="projectOpenTimestamp" value="…" />
++    let home_str = home.to_string_lossy().to_string();
++    let mut projects: Vec<(u64, String)> = Vec::new();
++    for chunk in xml.split("<entry key=\"").skip(1) {
++        let Some(end) = chunk.find('"') else { continue };
++        let path = chunk[..end].replace("$USER_HOME$", &home_str);
++        let stamp = chunk
++            .split("name=\"projectOpenTimestamp\" value=\"")
++            .nth(1)
++            .and_then(|s| s.split('"').next())
++            .and_then(|s| s.parse().ok())
++            .unwrap_or(0);
++        if path.starts_with('/') && !projects.iter().any(|(_, p)| *p == path) {
++            projects.push((stamp, path));
++        }
++    }
++    projects.sort_by_key(|(t, _)| std::cmp::Reverse(*t));
++    projects
++        .into_iter()
++        .filter(|(_, p)| Path::new(p).exists())
++        .map(|(_, path)| Item { label: base_name(&path), target: path, kind: Kind::Project })
++        .collect()
++}
++
++/// `Host` names from ~/.ssh/config, skipping patterns.
++fn ssh_hosts() -> Vec<Item> {
++    let text = fs::read_to_string(home().join(".ssh/config")).unwrap_or_default();
++    let mut hosts = Vec::new();
++    for line in text.lines() {
++        let line = line.trim();
++        let Some((key, rest)) = line.split_once(char::is_whitespace) else { continue };
++        if !key.eq_ignore_ascii_case("host") {
++            continue;
++        }
++        for host in rest.split_whitespace() {
++            if !host.contains(['*', '?', '!']) && !hosts.iter().any(|h: &Item| h.target == host) {
++                hosts.push(Item { label: host.to_string(), target: host.to_string(), kind: Kind::Host });
++            }
++        }
++    }
++    hosts
++}
++
++/// Files from recently-used.xbel, newest first: the ones `program` opened, or
++/// (for file managers) the folders that recent files are in.
++fn recent_files(program: Option<&str>, folders: bool) -> Vec<Item> {
++    let xbel = fs::read_to_string(home().join(".local/share/recently-used.xbel")).unwrap_or_default();
++    let mut found: Vec<(String, String)> = Vec::new(); // (modified, path)
++    for chunk in xbel.split("<bookmark ").skip(1) {
++        let attr = |name: &str| {
++            chunk.split(&format!("{name}=\"")).nth(1).and_then(|s| s.split('"').next()).map(str::to_string)
++        };
++        let Some(path) = attr("href").and_then(|h| h.strip_prefix("file://").map(percent_decode)) else { continue };
++        let modified = attr("modified").unwrap_or_default();
++        if let Some(program) = program {
++            // <bookmark:application name="…" exec="&apos;gedit %u&apos;" …/>
++            let used_by = chunk.split("<bookmark:application ").skip(1).any(|app| {
++                app.split("exec=\"").nth(1).and_then(|s| s.split('"').next()).is_some_and(|e| {
++                    program_name(&e.replace("&apos;", "").replace("&quot;", "")) == program
++                })
++            });
++            if !used_by {
++                continue;
++            }
++        }
++        let path = if folders {
++            match Path::new(&path).parent() {
++                Some(p) => p.to_string_lossy().to_string(),
++                None => continue,
++            }
++        } else {
++            path
++        };
++        found.push((modified, path));
++    }
++    found.sort_by(|a, b| b.0.cmp(&a.0));
++    let mut items: Vec<Item> = Vec::new();
++    for (_, path) in found {
++        if items.iter().any(|i| i.target == path) || !Path::new(&path).exists() {
++            continue;
++        }
++        let kind = if folders { Kind::Folder } else { Kind::File };
++        items.push(Item { label: base_name(&path), target: path, kind });
++    }
++    items
++}
++
++fn base_name(path: &str) -> String {
++    Path::new(path).file_name().map_or_else(|| path.to_string(), |n| n.to_string_lossy().to_string())
++}
++
++/// `%20` and friends back to bytes.
++fn percent_decode(s: &str) -> String {
++    let bytes = s.as_bytes();
++    let mut out = Vec::with_capacity(bytes.len());
++    let mut i = 0;
++    while i < bytes.len() {
++        if bytes[i] == b'%'
++            && i + 2 < bytes.len()
++            && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16)
++        {
++            out.push(v);
++            i += 3;
++            continue;
++        }
++        out.push(bytes[i]);
++        i += 1;
++    }
++    String::from_utf8_lossy(&out).to_string()
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn decodes_and_quotes() {
++        assert_eq!(percent_decode("/home/a/My%20File.txt"), "/home/a/My File.txt");
++        assert_eq!(quote("it's"), r"'it'\''s'");
++        assert_eq!(program_name("/usr/bin/flatpak run --branch=stable com.jetbrains.PyCharm %f"), "com.jetbrains.pycharm");
++        assert_eq!(program_name("gedit %U"), "gedit");
++    }
++
++    #[test]
++    fn exec_lines() {
++        let host = Item { label: "vps".into(), target: "vps".into(), kind: Kind::Host };
++        assert_eq!(exec_for("kitty", "kitty", &host), "kitty ssh 'vps'");
++        assert_eq!(exec_for("com.system76.CosmicTerm", "cosmic-term", &host), "cosmic-term -e ssh 'vps'");
++        let file = Item { label: "a b".into(), target: "/x/a b".into(), kind: Kind::File };
++        assert_eq!(exec_for("org.gnome.TextEditor", "gnome-text-editor %U", &file), "gnome-text-editor '/x/a b'");
++    }
++
++    #[test]
++    fn reads_what_apps_store() {
++        let home = std::env::temp_dir().join(format!("wlui-jump-{}", std::process::id()));
++        let opts = home.join(".config/JetBrains/PyCharm2025.2/options");
++        fs::create_dir_all(&opts).unwrap();
++        fs::create_dir_all(home.join("code/wlui")).unwrap();
++        fs::create_dir_all(home.join("code/old")).unwrap();
++        fs::write(
++            opts.join("recentProjects.xml"),
++            r#"<map><entry key="$USER_HOME$/code/old"><value><RecentProjectMetaInfo><option name="projectOpenTimestamp" value="100" /></RecentProjectMetaInfo></value></entry>
++<entry key="$USER_HOME$/code/wlui"><value><RecentProjectMetaInfo><option name="projectOpenTimestamp" value="200" /></RecentProjectMetaInfo></value></entry>
++<entry key="$USER_HOME$/code/gone"><value/></entry></map>"#,
++        )
++        .unwrap();
++        fs::create_dir_all(home.join(".ssh")).unwrap();
++        fs::write(home.join(".ssh/config"), "Host homelab vps\n  User c\nHost *\n  ForwardAgent no\n").unwrap();
++        fs::create_dir_all(home.join(".local/share")).unwrap();
++        let file = home.join("code/wlui/notes one.txt");
++        fs::write(&file, "x").unwrap();
++        fs::write(
++            home.join(".local/share/recently-used.xbel"),
++            format!(
++                r#"<xbel><bookmark href="file://{}" modified="2026-12-01T10:00:00Z"><info><metadata><bookmark:applications><bookmark:application name="Text Editor" exec="&apos;gnome-text-editor %u&apos;" count="1"/></bookmark:applications></metadata></info></bookmark></xbel>"#,
++                file.to_string_lossy().replace(' ', "%20")
++            ),
++        )
++        .unwrap();
++        // SAFETY: only this test reads HOME.
++        unsafe { std::env::set_var("HOME", &home) };
++
++        let jb = for_app("com.jetbrains.PyCharm-Community", "pycharm %f");
++        assert_eq!(jb.recent.iter().map(|i| i.label.as_str()).collect::<Vec<_>>(), ["wlui", "old"]);
++        let term = for_app("kitty", "kitty");
++        assert_eq!(term.recent.iter().map(|i| i.label.as_str()).collect::<Vec<_>>(), ["homelab", "vps"]);
++        let editor = for_app("org.gnome.TextEditor", "gnome-text-editor %U");
++        assert_eq!(editor.recent.len(), 1);
++        assert_eq!(editor.recent[0].label, "notes one.txt");
++        let files = for_app("com.system76.CosmicFiles", "cosmic-files %U");
++        assert_eq!(files.recent[0].label, "wlui");
++
++        toggle_pin("kitty", &term.recent[1]);
++        let term = for_app("kitty", "kitty");
++        assert_eq!(term.pinned[0].label, "vps");
++        assert_eq!(term.recent.len(), 1);
++        let _ = fs::remove_dir_all(home);
++    }
++}
+diff --git a/cosmic-app-list/src/lib.rs b/cosmic-app-list/src/lib.rs
+index 51079cc..6cfccb0 100644
+--- a/cosmic-app-list/src/lib.rs
++++ b/cosmic-app-list/src/lib.rs
+@@ -2,6 +2,9 @@
+ // SPDX-License-Identifier: GPL-3.0-only
+ 
+ mod app;
++mod badges;
++mod jumplist;
++mod snap;
+ mod localize;
+ mod wayland_handler;
+ mod wayland_subscription;
+diff --git a/cosmic-app-list/src/snap.rs b/cosmic-app-list/src/snap.rs
+new file mode 100644
+index 0000000..da85a60
+--- /dev/null
++++ b/cosmic-app-list/src/snap.rs
+@@ -0,0 +1,112 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! Snap suggestions, like Windows' Snap Assist: after you snap a window to one
++//! half of the screen, a glass picker on the other half offers your other
++//! windows. Picking one focuses it and presses COSMIC's own Super+Shift+Arrow
++//! (with `wtype` on the host), which snaps it into the free half. COSMIC gives
++//! other programs no way to place windows, so this is the only route.
++
++use cosmic::cctk::{
++    cosmic_protocols::toplevel_info::v1::client::zcosmic_toplevel_handle_v1::State,
++    toplevel_info::{ToplevelGeometry, ToplevelInfo},
++    wayland_client::protocol::wl_output::WlOutput,
++};
++use cosmic::iced::{Length, window};
++
++/// Which half of the screen a window is snapped to.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum Side {
++    Left,
++    Right,
++}
++
++impl Side {
++    pub fn other(self) -> Side {
++        match self {
++            Side::Left => Side::Right,
++            Side::Right => Side::Left,
++        }
++    }
++
++    /// The key COSMIC's "move window" shortcut uses for this side.
++    fn key(self) -> &'static str {
++        match self {
++            Side::Left => "Left",
++            Side::Right => "Right",
++        }
++    }
++}
++
++/// How far off a snapped edge or size may be (gaps, borders), in logical px.
++const SLACK: i32 = 24;
++
++/// The half a window is snapped to on `output` (logical `size`), if any.
++pub fn snapped_side(info: &ToplevelInfo, output: &WlOutput, size: (i32, i32)) -> Option<Side> {
++    if [State::Maximized, State::Minimized, State::Fullscreen].iter().any(|s| info.state.contains(s)) {
++        return None;
++    }
++    info.geometry.get(output).and_then(|g| side_of(g, size))
++}
++
++/// A snapped window is about half as wide, nearly as tall, against a side.
++fn side_of(g: &ToplevelGeometry, (w, h): (i32, i32)) -> Option<Side> {
++    let half = (g.width - w / 2).abs() <= SLACK;
++    let tall = g.height >= h * 3 / 4;
++    if !half || !tall {
++        None
++    } else if g.x <= SLACK {
++        Some(Side::Left)
++    } else if g.x + g.width >= w - SLACK {
++        Some(Side::Right)
++    } else {
++        None
++    }
++}
++
++/// The picker that is open.
++#[derive(Clone)]
++pub struct Assist {
++    pub surface: window::Id,
++    /// The half that is free (where the picked window goes).
++    pub free: Side,
++    pub reveal: wlui_common::Reveal,
++}
++
++/// Snap the focused window into `side` by pressing COSMIC's Super+Shift+Arrow
++/// on the host, a moment after it was focused.
++pub fn press_snap_keys(side: Side) {
++    let script = format!("sleep 0.2; exec wtype -M logo -M shift -k {} -m shift -m logo", side.key());
++    let _ = std::process::Command::new("flatpak-spawn").args(["--host", "sh", "-c", &script]).spawn();
++}
++
++/// Whether `wtype` is installed on the host.
++pub fn has_wtype() -> bool {
++    std::process::Command::new("flatpak-spawn")
++        .args(["--host", "sh", "-c", "command -v wtype"])
++        .output()
++        .is_ok_and(|o| o.status.success())
++}
++
++/// How wide the picker is on a screen `width` wide.
++pub fn panel_width(width: f32) -> Length {
++    Length::Fixed((width / 2.0 - 64.0).clamp(280.0, 560.0))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn with_geometry(x: i32, y: i32, width: i32, height: i32) -> Option<Side> {
++        side_of(&ToplevelGeometry { x, y, width, height }, (1920, 1080))
++    }
++
++    #[test]
++    fn halves() {
++        assert_eq!(with_geometry(0, 0, 960, 1080), Some(Side::Left));
++        assert_eq!(with_geometry(960, 0, 960, 1080), Some(Side::Right));
++        assert_eq!(with_geometry(8, 8, 948, 1064), Some(Side::Left));
++        assert_eq!(with_geometry(300, 100, 960, 900), None);
++        assert_eq!(with_geometry(0, 0, 960, 540), None);
++        assert_eq!(Side::Left.other(), Side::Right);
++    }
 +}
 diff --git a/cosmic-applet-input-sources/Cargo.toml b/cosmic-applet-input-sources/Cargo.toml
 index 4f1b3b8..d241ed6 100644
@@ -4681,7 +5843,7 @@ index 0000000..1b806d8
 +    ("➿️", "double curly loop"),
 +];
 diff --git a/cosmic-panel-button/src/lib.rs b/cosmic-panel-button/src/lib.rs
-index 68c55af..14ad83d 100644
+index 68c55af..0ce4359 100644
 --- a/cosmic-panel-button/src/lib.rs
 +++ b/cosmic-panel-button/src/lib.rs
 @@ -15,10 +15,20 @@ use cosmic::{
@@ -4797,7 +5959,7 @@ index 68c55af..14ad83d 100644
              }
              Msg::ConfigUpdated(conf) => {
                  self.config = conf
-@@ -143,11 +190,271 @@ impl cosmic::Application for Button {
+@@ -143,11 +190,275 @@ impl cosmic::Application for Button {
              Msg::Surface(a) => {
                  return cosmic::task::message(cosmic::Action::Surface(a));
              }
@@ -4867,6 +6029,10 @@ index 68c55af..14ad83d 100644
 +                search::Outcome::Copy(text) => {
 +                    let copy = iced::clipboard::write::<Msg>(text).map(cosmic::Action::App);
 +                    return Task::batch([copy, self.close_search()]);
++                }
++                search::Outcome::Activate(window) => {
++                    self.focus.activate(&window);
++                    return self.close_search();
 +                }
 +                search::Outcome::Run(cmd) => {
 +                    // The default terminal on the host; it stays open to show the output.
@@ -5069,7 +6235,7 @@ index 68c55af..14ad83d 100644
          // currently, panel being anchored to the left or right is a hard
          // override for icon, later if text is updated to wrap, we may
          // use Override::Text to override this behavior
-@@ -201,15 +508,150 @@ impl cosmic::Application for Button {
+@@ -201,15 +512,151 @@ impl cosmic::Application for Button {
      }
  
      fn subscription(&self) -> iced::Subscription<Self::Message> {
@@ -5172,6 +6338,7 @@ index 68c55af..14ad83d 100644
 +
 +    fn open_search(&mut self) -> app::Task<Msg> {
 +        self.search.open();
++        self.search.windows = self.focus.windows();
 +        self.caret_visible = true;
 +        let id = iced::window::Id::unique();
 +        self.popup = Some(id);
@@ -5221,7 +6388,7 @@ index 68c55af..14ad83d 100644
  pub fn run() -> iced::Result {
      let id = env::args()
          .nth(1)
-@@ -242,3 +684,39 @@ pub fn run() -> iced::Result {
+@@ -242,3 +689,39 @@ pub fn run() -> iced::Result {
      });
      cosmic::applet::run::<Button>(desktop)
  }
@@ -5263,10 +6430,10 @@ index 68c55af..14ad83d 100644
 +}
 diff --git a/cosmic-panel-button/src/search.rs b/cosmic-panel-button/src/search.rs
 new file mode 100644
-index 0000000..65d8497
+index 0000000..4a80e36
 --- /dev/null
 +++ b/cosmic-panel-button/src/search.rs
-@@ -0,0 +1,750 @@
+@@ -0,0 +1,816 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-style search popup for the taskbar search box: apps, settings
@@ -5363,6 +6530,8 @@ index 0000000..65d8497
 +    Copy(String),
 +    /// Run this command in a terminal on the host (`> command`).
 +    Run(String),
++    /// `@`: switch to this open window.
++    Activate(crate::shortcut::OpenWindow),
 +    /// Scroll the list so this share of it (0 = top, 1 = bottom) is in view.
 +    ScrollTo(f32),
 +}
@@ -5380,6 +6549,8 @@ index 0000000..65d8497
 +    Emoji(usize),
 +    /// `?`: one of the shortcuts Windows-like UI adds.
 +    Shortcut(usize),
++    /// `@`: an open window.
++    Window(usize),
 +}
 +
 +/// Shown for `?` (and Super+/): the shortcuts Windows-like UI adds.
@@ -5403,6 +6574,8 @@ index 0000000..65d8497
 +    recent_apps: Vec<String>,
 +    // Apps pinned to the Start menu (shared file with the Start applet).
 +    pinned: Vec<String>,
++    /// Open windows, set by the applet when the popup opens (`@`).
++    pub windows: Vec<crate::shortcut::OpenWindow>,
 +}
 +
 +impl Search {
@@ -5542,6 +6715,23 @@ index 0000000..65d8497
 +            );
 +            return;
 +        }
++        if let Some(term) = q.strip_prefix('@') {
++            // Every word typed must be in the title or the app's name; newest focus first.
++            let words: Vec<&str> = term.split_whitespace().collect();
++            let hits: Vec<Hit> = self
++                .windows
++                .iter()
++                .enumerate()
++                .rev()
++                .filter(|(_, w)| {
++                    let hay = format!("{} {} {}", w.title, w.app_id, self.app_name(&w.app_id)).to_lowercase();
++                    words.iter().all(|word| hay.contains(word))
++                })
++                .map(|(i, _)| Hit::Window(i))
++                .collect();
++            self.results.extend(hits);
++            return;
++        }
 +        if let Some(term) = q.strip_prefix('?') {
 +            let term = term.trim();
 +            self.results.extend(
@@ -5624,6 +6814,7 @@ index 0000000..65d8497
 +            Some(Hit::Setting(i)) => Outcome::OpenSetting(SETTINGS[i].0),
 +            Some(Hit::Folder(path)) => Outcome::OpenFolder(path),
 +            Some(Hit::Emoji(i)) => Outcome::Copy(crate::emoji_data::EMOJI[i].0.to_string()),
++            Some(Hit::Window(i)) => self.windows.get(i).cloned().map_or(Outcome::None, Outcome::Activate),
 +            Some(Hit::Shortcut(_)) | None => Outcome::None,
 +        }
 +    }
@@ -5746,6 +6937,7 @@ index 0000000..65d8497
 +                    Hit::Folder(_) => "Folders",
 +                    Hit::Emoji(_) => "Emoji",
 +                    Hit::Shortcut(_) => "Shortcuts",
++                    Hit::Window(_) => "Open windows",
 +                };
 +                if title != group {
 +                    group = title;
@@ -5793,6 +6985,31 @@ index 0000000..65d8497
 +                    .on_press(SearchMsg::Open(n))
 +                    .into(),
 +                    Hit::Emoji(_) => widget::Space::new().into(),
++                    Hit::Window(i) => {
++                        let w = &self.windows[*i];
++                        let app = self.app_for(&w.app_id);
++                        let icon: Element<'_, SearchMsg> = match app {
++                            Some(app) => icon(app.icon.as_cosmic_icon()).size(32).into(),
++                            None => icon::from_name(w.app_id.as_str()).size(32).into(),
++                        };
++                        let title = if w.title.is_empty() { self.app_name(&w.app_id) } else { w.title.clone() };
++                        menu_button(
++                            row![
++                                icon,
++                                column![
++                                    text::body(title).size(15.0),
++                                    text::caption(self.app_name(&w.app_id)).size(12.0),
++                                ]
++                                .width(Length::Fill),
++                                text::caption("Switch").size(13.0),
++                            ]
++                            .spacing(spacing.space_s)
++                            .align_y(Alignment::Center),
++                        )
++                        .class(if selected { highlighted() } else { theme::Button::AppletMenu })
++                        .on_press(SearchMsg::Open(n))
++                        .into()
++                    }
 +                    Hit::Shortcut(i) => {
 +                        let (keys, what) = SHORTCUTS[*i];
 +                        let mut chips = widget::row::with_capacity(4).spacing(4);
@@ -5819,7 +7036,8 @@ index 0000000..65d8497
 +        let hint = match self.query.trim().chars().next() {
 +            Some(':') => "Click or Enter copies the emoji · paste it with Ctrl+V",
 +            Some('?') => "Super / shows this list · Super . opens emoji",
-+            _ => "Right-click an app to pin it · sums and 5 ft to cm · : emoji · ? shortcuts · > run",
++            Some('@') => "Enter switches to the window",
++            _ => "Right-click an app to pin it · sums and 5 ft to cm · @ windows · : emoji · ? shortcuts · > run",
 +        };
 +        let footer = text::caption(hint).size(13.0)
 +            .apply_padding([spacing.space_xxs, spacing.space_s]);
@@ -5837,6 +7055,21 @@ index 0000000..65d8497
 +}
 +
 +impl Search {
++    /// The installed app behind a window's app id (also matched case-insensitively,
++    /// and by the app's window class).
++    fn app_for(&self, app_id: &str) -> Option<&DesktopEntryData> {
++        let id = app_id.to_lowercase();
++        self.apps.iter().find(|a| {
++            a.id.to_lowercase() == id
++                || a.id.to_lowercase().trim_end_matches(".desktop") == id
++                || a.wm_class.as_deref().is_some_and(|c| c.to_lowercase() == id)
++        })
++    }
++
++    fn app_name(&self, app_id: &str) -> String {
++        self.app_for(app_id).map_or_else(|| app_id.to_string(), |a| a.name.clone())
++    }
++
 +    /// Right-click pins the app to Start, or unpins it.
 +    fn pinnable<'a>(
 +        &self,
@@ -6019,10 +7252,10 @@ index 0000000..65d8497
 +}
 diff --git a/cosmic-panel-button/src/shortcut.rs b/cosmic-panel-button/src/shortcut.rs
 new file mode 100644
-index 0000000..959b203
+index 0000000..f7a9f9f
 --- /dev/null
 +++ b/cosmic-panel-button/src/shortcut.rs
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,278 @@
 +//! Keyboard shortcut for the search box: the shortcut emits a D-Bus signal that
 +//! every search box hears, and only the one on the monitor with the focused
 +//! window opens.
@@ -6039,14 +7272,19 @@ index 0000000..959b203
 +    cctk::{
 +        self,
 +        cosmic_protocols::toplevel_info::v1::client::zcosmic_toplevel_handle_v1::State as ToplevelState,
++        cosmic_protocols::toplevel_info::v1::client::zcosmic_toplevel_handle_v1::ZcosmicToplevelHandleV1,
++        cosmic_protocols::toplevel_management::v1::client::zcosmic_toplevel_manager_v1,
 +        sctk::{
 +            self,
 +            output::{OutputHandler, OutputState},
 +            registry::{ProvidesRegistryState, RegistryState},
++            seat::{SeatHandler, SeatState},
 +        },
 +        toplevel_info::{ToplevelInfoHandler, ToplevelInfoState},
++        toplevel_management::{ToplevelManagerHandler, ToplevelManagerState},
 +        wayland_client::{
-+            Connection, QueueHandle, globals::registry_queue_init, protocol::wl_output,
++            Connection, QueueHandle, WEnum, globals::registry_queue_init,
++            protocol::{wl_output, wl_seat},
 +        },
 +        wayland_protocols::ext::foreign_toplevel_list::v1::client::ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1,
 +    },
@@ -6101,6 +7339,18 @@ index 0000000..959b203
 +    first: Option<String>,
 +    /// Logical width of each monitor, by name.
 +    widths: Vec<(String, i32)>,
++    /// Open windows, for `@` in search.
++    windows: Vec<OpenWindow>,
++    /// What `activate` needs to bring a window forward.
++    activator: Option<(Connection, zcosmic_toplevel_manager_v1::ZcosmicToplevelManagerV1, wl_seat::WlSeat)>,
++}
++
++/// An open window: its title and app, and the handle to switch to it.
++#[derive(Clone, Debug)]
++pub struct OpenWindow {
++    pub title: String,
++    pub app_id: String,
++    handle: ZcosmicToplevelHandleV1,
 +}
 +
 +/// Knows which monitor the search box should open on.
@@ -6134,6 +7384,20 @@ index 0000000..959b203
 +        monitors.widths.iter().find(|(name, _)| name == output).map(|(_, w)| *w)
 +    }
 +
++    /// The open windows, the focused one last.
++    pub fn windows(&self) -> Vec<OpenWindow> {
++        self.0.lock().unwrap().windows.clone()
++    }
++
++    /// Bring a window forward (and to its workspace).
++    pub fn activate(&self, window: &OpenWindow) {
++        let monitors = self.0.lock().unwrap();
++        if let Some((conn, manager, seat)) = &monitors.activator {
++            manager.activate(&window.handle, seat);
++            let _ = conn.flush();
++        }
++    }
++
 +    pub fn opens_on(&self, output: &str) -> bool {
 +        let monitors = self.0.lock().unwrap();
 +        match monitors.focused.as_ref().or(monitors.first.as_ref()) {
@@ -6147,6 +7411,9 @@ index 0000000..959b203
 +    registry_state: RegistryState,
 +    output_state: OutputState,
 +    toplevel_info_state: ToplevelInfoState,
++    toplevel_manager_state: ToplevelManagerState,
++    seat_state: SeatState,
++    conn: Connection,
 +    monitors: Arc<Mutex<Monitors>>,
 +}
 +
@@ -6173,7 +7440,24 @@ index 0000000..959b203
 +            .filter_map(|o| self.output_state.info(&o))
 +            .filter_map(|info| Some((info.name?, info.logical_size?.0)))
 +            .collect();
-+        *self.monitors.lock().unwrap() = Monitors { focused, first, widths };
++        let mut windows: Vec<(bool, OpenWindow)> = self
++            .toplevel_info_state
++            .toplevels()
++            .filter_map(|t| {
++                Some((
++                    t.state.contains(&ToplevelState::Activated),
++                    OpenWindow { title: t.title.clone(), app_id: t.app_id.clone(), handle: t.cosmic_toplevel.clone()? },
++                ))
++            })
++            .collect();
++        windows.sort_by_key(|(active, _)| *active);
++        let windows = windows.into_iter().map(|(_, w)| w).collect();
++        let activator = self
++            .seat_state
++            .seats()
++            .next()
++            .map(|seat| (self.conn.clone(), self.toplevel_manager_state.manager.clone(), seat));
++        *self.monitors.lock().unwrap() = Monitors { focused, first, widths, windows, activator };
 +    }
 +}
 +
@@ -6185,6 +7469,9 @@ index 0000000..959b203
 +    let mut state = State {
 +        output_state: OutputState::new(&globals, &qh),
 +        toplevel_info_state: ToplevelInfoState::new(&registry_state, &qh),
++        toplevel_manager_state: ToplevelManagerState::new(&registry_state, &qh),
++        seat_state: SeatState::new(&globals, &qh),
++        conn: conn.clone(),
 +        registry_state,
 +        monitors,
 +    };
@@ -6198,7 +7485,7 @@ index 0000000..959b203
 +    fn registry(&mut self) -> &mut RegistryState {
 +        &mut self.registry_state
 +    }
-+    sctk::registry_handlers!(OutputState);
++    sctk::registry_handlers!(OutputState, SeatState);
 +}
 +
 +impl OutputHandler for State {
@@ -6219,7 +7506,32 @@ index 0000000..959b203
 +    fn toplevel_closed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &ExtForeignToplevelHandleV1) {}
 +}
 +
++impl SeatHandler for State {
++    fn seat_state(&mut self) -> &mut SeatState {
++        &mut self.seat_state
++    }
++    fn new_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
++    fn new_capability(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat, _: sctk::seat::Capability) {}
++    fn remove_capability(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat, _: sctk::seat::Capability) {}
++    fn remove_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
++}
++
++impl ToplevelManagerHandler for State {
++    fn toplevel_manager_state(&mut self) -> &mut ToplevelManagerState {
++        &mut self.toplevel_manager_state
++    }
++    fn capabilities(
++        &mut self,
++        _: &Connection,
++        _: &QueueHandle<Self>,
++        _: Vec<WEnum<zcosmic_toplevel_manager_v1::ZcosmicToplelevelManagementCapabilitiesV1>>,
++    ) {
++    }
++}
++
 +sctk::delegate_registry!(State);
++sctk::delegate_seat!(State);
++cctk::delegate_toplevel_manager!(State);
 +sctk::delegate_output!(State);
 +cctk::delegate_toplevel_info!(State);
 diff --git a/cosmic-panel-button/src/units.rs b/cosmic-panel-button/src/units.rs
@@ -7820,10 +9132,10 @@ index 0000000..ac800cb
 +}
 diff --git a/wlui-common/src/lib.rs b/wlui-common/src/lib.rs
 new file mode 100644
-index 0000000..675a2af
+index 0000000..d76aff0
 --- /dev/null
 +++ b/wlui-common/src/lib.rs
-@@ -0,0 +1,412 @@
+@@ -0,0 +1,449 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The pieces every Windows-like UI applet shares: the glass panel look, the
@@ -7876,6 +9188,43 @@ index 0000000..675a2af
 +/// Folder with the Windows-like UI settings: one small file per setting.
 +pub fn settings_dir() -> PathBuf {
 +    home().join(".config/windows-like-ui")
++}
++
++/// Shown when sudo turns the password down.
++pub const WRONG_PASSWORD: &str = "That password didn't work. Try again.";
++
++/// Run `args` as root on the host with sudo, the password typed into our own
++/// glass sheet (never COSMIC's prompt). Without a password sudo must not ask
++/// (`-n`). Extra sudo flags go in `sudo` (e.g. `-k`). A failure comes back as
++/// its last line of output, or [`WRONG_PASSWORD`].
++pub fn host_sudo(sudo: &[&str], args: &[&str], password: Option<&str>) -> Result<(), String> {
++    use std::io::Write;
++    let mut cmd = std::process::Command::new("flatpak-spawn");
++    cmd.args(["--host", "sudo", "-S", "-p", ""]).args(sudo);
++    if password.is_none() {
++        cmd.arg("-n");
++    }
++    cmd.arg("--").args(args);
++    let mut child = cmd
++        .stdin(std::process::Stdio::piped())
++        .stdout(std::process::Stdio::piped())
++        .stderr(std::process::Stdio::piped())
++        .spawn()
++        .map_err(|e| e.to_string())?;
++    if let Some(mut stdin) = child.stdin.take() {
++        let _ = writeln!(stdin, "{}", password.unwrap_or(""));
++    }
++    let out = child.wait_with_output().map_err(|e| e.to_string())?;
++    if out.status.success() {
++        return Ok(());
++    }
++    let err = String::from_utf8_lossy(&out.stderr);
++    if err.contains("incorrect password") || err.contains("Sorry, try again") || err.contains("password is required") {
++        return Err(WRONG_PASSWORD.into());
++    }
++    let out_s = String::from_utf8_lossy(&out.stdout);
++    let line = err.lines().chain(out_s.lines()).rev().find(|l| !l.trim().is_empty()).unwrap_or("Failed");
++    Err(line.trim().trim_start_matches("E: ").trim_start_matches("error: ").trim_start_matches("Error: ").to_string())
 +}
 +
 +/// A setting from `~/.config/windows-like-ui/<name>`, trimmed.
@@ -11983,18 +13332,597 @@ index 0000000..eda971b
 +tracing-subscriber.workspace = true
 +ureq = "3"
 +wlui-common = { path = "../wlui-common" }
+diff --git a/wlui-settings/src/firstrun.rs b/wlui-settings/src/firstrun.rs
+new file mode 100644
+index 0000000..fe9c50d
+--- /dev/null
++++ b/wlui-settings/src/firstrun.rs
+@@ -0,0 +1,572 @@
++//! First-run setup: four steps (layout, look, taskbar, extras) shown the first
++//! time Settings opens, and again from About → Run setup again. Choices are
++//! saved together on Finish; the preview on the right follows each click.
++
++use cosmic::{
++    Element,
++    iced::{self, Alignment, Color, Length},
++    theme,
++    widget::{self, button},
++};
++use wlui_common::{faint, muted, rad, soft, surface};
++
++const STEPS: [&str; 4] = ["Layout", "Look", "Taskbar", "Extras"];
++pub const ACCENTS: [(&str, &str); 5] =
++    [("Mint", "#7dd3c0"), ("Blue", "#8ab4ff"), ("Clay", "#e8a283"), ("Violet", "#c79bff"), ("Silver", "#c9ced9")];
++const FONTS: [&str; 3] = ["Geist", "Inter", "Manrope"];
++
++#[derive(Debug, Clone, Copy)]
++pub enum Field {
++    Layout,
++    Accent,
++    Font,
++    Bar,
++    Search,
++    Drift,
++    Extras,
++}
++
++#[derive(Debug, Clone)]
++pub enum Msg {
++    Step(usize),
++    Pick(Field, usize),
++    Back,
++    Next,
++    Skip,
++    Finish,
++}
++
++#[derive(Debug, Clone, Default)]
++pub struct FirstRun {
++    pub step: usize,
++    layout: usize,
++    accent: usize,
++    font: usize,
++    bar: usize,
++    search: usize,
++    drift: usize,
++    extras: usize,
++    /// Interface fonts that are installed, from [`FONTS`].
++    fonts: Vec<&'static str>,
++}
++
++/// What [`FirstRun::update`] asks the app to do.
++pub enum Outcome {
++    None,
++    /// Animate to another step.
++    Moved,
++    /// Close the wizard without saving.
++    Skip,
++    /// Save these settings, then close (and open driftpaper's page if asked).
++    Finish { writes: Vec<(&'static str, String)>, get_driftpaper: bool },
++}
++
++impl FirstRun {
++    /// Starts from the current settings, so Finish without changes keeps them.
++    pub fn new(value: impl Fn(&str) -> String, installed_fonts: &[String]) -> Self {
++        let fonts: Vec<&'static str> =
++            FONTS.iter().copied().filter(|f| *f == "Geist" || installed_fonts.iter().any(|i| i == f)).collect();
++        let accent = value("accent");
++        Self {
++            layout: usize::from(value("search-mode") == "shortcut" && value("autohide") == "true"),
++            accent: ACCENTS.iter().position(|(_, hex)| accent.eq_ignore_ascii_case(hex)).unwrap_or(0),
++            font: fonts.iter().position(|f| *f == value("font-ui")).unwrap_or(0),
++            bar: match (value("tint-mode").as_str(), value("taskbar-opacity").as_str()) {
++                ("neutral", "100") => 3,
++                ("neutral", _) => 0,
++                ("accent", _) => 1,
++                _ => 2,
++            },
++            search: usize::from(value("search-mode") == "shortcut"),
++            drift: 1,
++            extras: usize::from(value("show-sysmon") == "false"),
++            fonts,
++            step: 0,
++        }
++    }
++
++    pub fn update(&mut self, msg: Msg) -> Outcome {
++        match msg {
++            Msg::Step(i) => self.step = i.min(STEPS.len() - 1),
++            Msg::Back => self.step = self.step.saturating_sub(1),
++            Msg::Next => self.step = (self.step + 1).min(STEPS.len() - 1),
++            Msg::Pick(field, i) => {
++                match field {
++                    Field::Layout => {
++                        self.layout = i;
++                        // Minimal means search on Super R only.
++                        self.search = i;
++                    }
++                    Field::Accent => self.accent = i,
++                    Field::Font => self.font = i,
++                    Field::Bar => self.bar = i,
++                    Field::Search => self.search = i,
++                    Field::Drift => self.drift = i,
++                    Field::Extras => self.extras = i,
++                }
++                return Outcome::None;
++            }
++            Msg::Skip => return Outcome::Skip,
++            Msg::Finish => return Outcome::Finish { writes: self.writes(), get_driftpaper: self.drift == 0 },
++        }
++        Outcome::Moved
++    }
++
++    /// The settings the choices stand for, in the order they are saved.
++    pub fn writes(&self) -> Vec<(&'static str, String)> {
++        let mut w = vec![
++            ("autohide", (self.layout == 1).to_string()),
++            ("search-mode", if self.search == 1 { "shortcut" } else { "box" }.to_string()),
++            ("accent", ACCENTS[self.accent].1.to_string()),
++            ("font-ui", self.fonts.get(self.font).copied().unwrap_or("Geist").to_string()),
++            ("tint-mode", ["neutral", "accent", "wallpaper", "neutral"][self.bar].to_string()),
++            ("taskbar-opacity", if self.bar == 3 { "100" } else { "70" }.to_string()),
++        ];
++        let all = self.extras == 0;
++        w.push(("show-nowplaying", all.to_string()));
++        w.push(("show-sysmon", all.to_string()));
++        w.push(("show-network", "true".to_string()));
++        w.push(("window-gaps", "false".to_string()));
++        w
++    }
++
++    pub fn view(&self, progress: f32) -> Element<'_, Msg> {
++        let accent = hex(ACCENTS[self.accent].1);
++
++        // Step chips: done ones in the accent colour, the current one lit.
++        let mut steps = widget::row::with_capacity(STEPS.len() * 2).spacing(8).align_y(Alignment::Center);
++        for (i, name) in STEPS.iter().enumerate() {
++            if i > 0 {
++                steps = steps.push(
++                    widget::container(widget::Space::new().width(Length::Fixed(18.0)).height(Length::Fixed(1.0)))
++                        .class(surface(0.14, 0.0, 0.0)),
++                );
++            }
++            let (num_bg, num_fg) = if i < self.step {
++                (accent, Color::from_rgb(0.055, 0.067, 0.09))
++            } else if i == self.step {
++                (Color::from_rgb(0.933, 0.941, 0.957), Color::from_rgb(0.055, 0.067, 0.09))
++            } else {
++                (Color::from_rgba(1.0, 1.0, 1.0, 0.10), Color::from_rgb(0.55, 0.58, 0.64))
++            };
++            let current = i == self.step;
++            steps = steps.push(
++                button::custom(
++                    widget::row::with_capacity(2)
++                        .push(
++                            widget::container(
++                                widget::text((i + 1).to_string())
++                                    .size(11)
++                                    .font(cosmic::font::bold())
++                                    .class(theme::Text::Color(num_fg)),
++                            )
++                            .center(Length::Fixed(22.0))
++                            .class(theme::Container::custom(move |_| widget::container::Style {
++                                background: Some(num_bg.into()),
++                                border: iced::Border { radius: 11.0.into(), ..Default::default() },
++                                ..Default::default()
++                            })),
++                        )
++                        .push(widget::text(*name).size(13).font(cosmic::font::semibold()))
++                        .spacing(8)
++                        .align_y(Alignment::Center),
++                )
++                .padding([5, 14, 5, 6])
++                .class(chip(current, i <= self.step))
++                .on_press(Msg::Step(i)),
++            );
++        }
++
++        let (title, sub, blocks) = self.page();
++        let mut left = widget::column::with_capacity(blocks.len() + 1)
++            .spacing(18)
++            .width(Length::Fixed(430.0))
++            .push(
++                widget::column::with_capacity(2)
++                    .spacing(6)
++                    .push(widget::text(title).size(26).font(cosmic::font::bold()))
++                    .push(widget::text::body(sub).class(theme::Text::Custom(muted))),
++            );
++        for (label, cols, opts) in blocks {
++            let mut grid = widget::column::with_capacity(opts.len() / cols + 1).spacing(8);
++            for chunk in opts.chunks(cols) {
++                let mut line = widget::row::with_capacity(cols).spacing(8);
++                for o in chunk {
++                    line = line.push(self.option(o, accent));
++                }
++                for _ in chunk.len()..cols {
++                    line = line.push(widget::Space::new().width(Length::Fill));
++                }
++                grid = grid.push(line);
++            }
++            left = left.push(
++                widget::column::with_capacity(2)
++                    .spacing(8)
++                    .push(widget::text(label).size(13).font(cosmic::font::semibold()).class(theme::Text::Custom(soft)))
++                    .push(grid),
++            );
++        }
++
++        let right = widget::column::with_capacity(2)
++            .spacing(10)
++            .width(Length::Fill)
++            .push(widget::text::caption("Live preview").font(cosmic::font::semibold()).class(theme::Text::Custom(faint)))
++            .push(self.preview(accent));
++
++        let last = self.step == STEPS.len() - 1;
++        let mut footer = widget::row::with_capacity(4)
++            .spacing(8)
++            .align_y(Alignment::Center)
++            .push(wlui_common::action("Skip setup", wlui_common::ghost(false), Some(Msg::Skip)))
++            .push(widget::Space::new().width(Length::Fill));
++        if self.step > 0 {
++            footer = footer.push(wlui_common::action("Back", wlui_common::secondary(), Some(Msg::Back)));
++        }
++        footer = footer.push(if last {
++            wlui_common::action("Finish", wlui_common::primary(), Some(Msg::Finish))
++        } else {
++            wlui_common::action("Next", wlui_common::primary(), Some(Msg::Next))
++        });
++
++        let body = widget::row::with_capacity(2)
++            .spacing(28)
++            .push(wlui_common::unfold(left, progress))
++            .push(right)
++            .height(Length::Fill);
++
++        widget::container(
++            widget::column::with_capacity(3)
++                .spacing(26)
++                .padding([22, 28])
++                .push(steps)
++                .push(body)
++                .push(footer),
++        )
++        .width(Length::Fill)
++        .height(Length::Fill)
++        .into()
++    }
++
++    #[allow(clippy::type_complexity)]
++    fn page(&self) -> (&'static str, &'static str, Vec<(&'static str, usize, Vec<Opt>)>) {
++        let o = |field, i, name: &'static str, desc: &'static str| Opt { field, i, name, desc, swatch: None, font: None };
++        match self.step {
++            0 => (
++                "Welcome",
++                "Pick a starting layout. You can change everything later in these settings.",
++                vec![(
++                    "Layout",
++                    2,
++                    vec![
++                        o(Field::Layout, 0, "Windows 11 style", "Bottom taskbar, Start on the left, search pill"),
++                        o(Field::Layout, 1, "Minimal", "Taskbar hides until you point at it; search on Super R"),
++                    ],
++                )],
++            ),
++            1 => (
++                "Make it yours",
++                "Choose an accent colour and a font. The preview updates as you click.",
++                vec![
++                    (
++                        "Accent colour",
++                        5,
++                        ACCENTS
++                            .iter()
++                            .enumerate()
++                            .map(|(i, (name, hex))| Opt { swatch: Some(hex), ..o(Field::Accent, i, name, "") })
++                            .collect(),
++                    ),
++                    (
++                        "Interface font",
++                        3,
++                        self.fonts
++                            .iter()
++                            .enumerate()
++                            .map(|(i, f)| Opt { font: Some(f), ..o(Field::Font, i, f, "Aa Bb 123") })
++                            .collect(),
++                    ),
++                ],
++            ),
++            2 => (
++                "Taskbar",
++                "How the bar at the bottom looks and behaves.",
++                vec![
++                    (
++                        "Colour",
++                        2,
++                        vec![
++                            o(Field::Bar, 0, "Neutral glass", ""),
++                            o(Field::Bar, 1, "Accent tint", ""),
++                            o(Field::Bar, 2, "Match the wallpaper", ""),
++                            o(Field::Bar, 3, "Solid dark", ""),
++                        ],
++                    ),
++                    ("Search", 2, vec![o(Field::Search, 0, "Pill on the taskbar", ""), o(Field::Search, 1, "Only Super R", "")]),
++                ],
++            ),
++            _ => (
++                "Extras",
++                "Optional add-ons. Each one can be switched off later.",
++                vec![
++                    (
++                        "Animated wallpaper",
++                        2,
++                        vec![
++                            o(Field::Drift, 0, "Get driftpaper", "Particles, glow and music sync"),
++                            o(Field::Drift, 1, "Not now", ""),
++                        ],
++                    ),
++                    (
++                        "Features",
++                        2,
++                        vec![
++                            o(Field::Extras, 0, "Everything", "Now playing and the system monitor on the taskbar"),
++                            o(Field::Extras, 1, "Just the basics", "Taskbar, Start, search and the network button"),
++                        ],
++                    ),
++                ],
++            ),
++        }
++    }
++
++    fn picked(&self, field: Field) -> usize {
++        match field {
++            Field::Layout => self.layout,
++            Field::Accent => self.accent,
++            Field::Font => self.font,
++            Field::Bar => self.bar,
++            Field::Search => self.search,
++            Field::Drift => self.drift,
++            Field::Extras => self.extras,
++        }
++    }
++
++    /// One option card: a swatch or a font sample, a name, a short line.
++    fn option(&self, o: &Opt, accent: Color) -> Element<'static, Msg> {
++        let on = self.picked(o.field) == o.i;
++        let mut col = widget::column::with_capacity(3).spacing(8).width(Length::Fill);
++        if let Some(sw) = o.swatch {
++            let c = hex(sw);
++            col = col.push(
++                widget::container(widget::Space::new().width(Length::Fill).height(Length::Fixed(22.0))).class(
++                    theme::Container::custom(move |t| widget::container::Style {
++                        background: Some(c.into()),
++                        border: iced::Border { radius: rad(t, 8.0).into(), ..Default::default() },
++                        ..Default::default()
++                    }),
++                ),
++            );
++        }
++        let name = widget::text(o.name).size(if o.swatch.is_some() { 11 } else { 13 });
++        let name = match o.font {
++            Some(f) => name.font(iced::Font { weight: iced::font::Weight::Semibold, ..iced::Font::with_name(f) }).size(15),
++            None => name.font(cosmic::font::semibold()),
++        };
++        col = col.push(name);
++        if !o.desc.is_empty() {
++            col = col.push(widget::text::caption(o.desc).class(theme::Text::Custom(muted)));
++        }
++        button::custom(col)
++            .padding(10)
++            .width(Length::Fill)
++            .class(theme::Button::Custom {
++                active: Box::new(move |_, t| card_style(t, on, false, accent)),
++                disabled: Box::new(move |t| card_style(t, on, false, accent)),
++                hovered: Box::new(move |_, t| card_style(t, on, true, accent)),
++                pressed: Box::new(move |_, t| card_style(t, on, true, accent)),
++            })
++            .on_press(Msg::Pick(o.field, o.i))
++            .into()
++    }
++
++    /// A small desktop: a Start panel with accent tiles over a taskbar in the
++    /// chosen colour, the name in the chosen font.
++    fn preview(&self, accent: Color) -> Element<'static, Msg> {
++        let dark = Color::from_rgb(0.055, 0.067, 0.09);
++        let bar = match self.bar {
++            1 => mix(Color::from_rgb(0.11, 0.12, 0.15), accent, 0.22),
++            2 => mix(Color::from_rgb(0.11, 0.12, 0.15), Color::from_rgb(0.41, 0.50, 0.69), 0.22),
++            3 => dark,
++            _ => Color::from_rgb(0.11, 0.12, 0.15),
++        };
++        let bar_alpha = if self.bar == 3 { 1.0 } else { 0.8 };
++        let font = self.fonts.get(self.font).copied().unwrap_or("Geist");
++        let user = std::env::var("USER").map(|u| {
++            let mut c = u.chars();
++            c.next().map(|f| f.to_uppercase().chain(c).collect::<String>()).unwrap_or_default()
++        });
++
++        let mut tiles = widget::column::with_capacity(2).spacing(8);
++        for r in 0..2 {
++            let mut line = widget::row::with_capacity(4).spacing(8);
++            for c in 0..4 {
++                let fill = if r == 0 && c == 0 { accent } else { Color::from_rgba(1.0, 1.0, 1.0, 0.08) };
++                line = line.push(
++                    widget::container(widget::Space::new().width(Length::Fill).height(Length::Fixed(30.0))).class(
++                        theme::Container::custom(move |_| widget::container::Style {
++                            background: Some(fill.into()),
++                            border: iced::Border { radius: 8.0.into(), ..Default::default() },
++                            ..Default::default()
++                        }),
++                    ),
++                );
++            }
++            tiles = tiles.push(line);
++        }
++        let start = widget::container(
++            widget::column::with_capacity(3)
++                .spacing(10)
++                .push(pill_shape(Length::Fill, 22.0, Color::from_rgba(1.0, 1.0, 1.0, 0.07)))
++                .push(tiles)
++                .push(
++                    widget::text(user.unwrap_or_else(|_| "You".into()))
++                        .size(11)
++                        .font(iced::Font { weight: iced::font::Weight::Semibold, ..iced::Font::with_name(font) }),
++                ),
++        )
++        .padding(12)
++        .width(Length::Fixed(190.0))
++        .class(surface(0.0, 0.10, 12.0));
++
++        let mut taskbar = widget::row::with_capacity(4)
++            .spacing(6)
++            .align_y(Alignment::Center)
++            .push(
++                widget::container(widget::Space::new().width(Length::Fixed(8.0)).height(Length::Fixed(8.0)))
++                    .center(Length::Fixed(22.0))
++                    .class(theme::Container::custom(move |_| widget::container::Style {
++                        background: Some(Color::from_rgba(1.0, 1.0, 1.0, 0.08).into()),
++                        border: iced::Border { radius: 6.0.into(), ..Default::default() },
++                        ..Default::default()
++                    })),
++            );
++        if self.search == 0 {
++            taskbar = taskbar.push(pill_shape(Length::Fixed(90.0), 22.0, Color::from_rgba(1.0, 1.0, 1.0, 0.08)));
++        }
++        for _ in 0..3 {
++            taskbar = taskbar.push(pill_shape(Length::Fixed(22.0), 22.0, Color::from_rgba(1.0, 1.0, 1.0, 0.06)));
++        }
++        let taskbar = widget::container(taskbar)
++            .padding([0, 8])
++            .height(Length::Fixed(34.0))
++            .width(Length::Fill)
++            .center_y(Length::Fixed(34.0))
++            .class(theme::Container::custom(move |_| widget::container::Style {
++                background: Some(Color { a: bar_alpha, ..bar }.into()),
++                border: iced::Border { width: 1.0, color: Color::from_rgba(1.0, 1.0, 1.0, 0.10), ..Default::default() },
++                ..Default::default()
++            }));
++        // Minimal: the bar hides, so only a hint of it shows.
++        let taskbar: Element<'static, Msg> = if self.layout == 1 {
++            widget::column::with_capacity(2)
++                .push(
++                    widget::container(widget::text::caption("Taskbar hides until you point at the bottom").class(theme::Text::Custom(faint)))
++                        .padding([0, 12, 8, 12]),
++                )
++                .push(pill_shape(Length::Fill, 3.0, Color::from_rgba(1.0, 1.0, 1.0, 0.25)))
++                .into()
++        } else {
++            taskbar.into()
++        };
++
++        widget::container(
++            widget::column::with_capacity(3)
++                .push(widget::Space::new().height(Length::Fill))
++                .push(widget::container(start).padding([0, 16, 10, 16]))
++                .push(taskbar),
++        )
++        .width(Length::Fill)
++        .height(Length::Fill)
++        .class(theme::Container::custom(move |t| widget::container::Style {
++            background: Some(iced::Background::Gradient(iced::Gradient::Linear(
++                iced::gradient::Linear::new(iced::Radians(2.4))
++                    .add_stop(0.0, mix(dark, Color::from_rgb(0.41, 0.50, 0.69), 0.45))
++                    .add_stop(0.6, dark)
++                    .add_stop(1.0, mix(dark, Color::from_rgb(0.78, 0.48, 0.36), 0.25)),
++            ))),
++            border: iced::Border { radius: rad(t, 14.0).into(), width: 1.0, color: Color::from_rgba(1.0, 1.0, 1.0, 0.08) },
++            ..Default::default()
++        }))
++        .into()
++    }
++}
++
++struct Opt {
++    field: Field,
++    i: usize,
++    name: &'static str,
++    desc: &'static str,
++    swatch: Option<&'static str>,
++    font: Option<&'static str>,
++}
++
++fn pill_shape(width: Length, height: f32, fill: Color) -> Element<'static, Msg> {
++    widget::container(widget::Space::new().width(width).height(Length::Fixed(height)))
++        .class(theme::Container::custom(move |_| widget::container::Style {
++            background: Some(fill.into()),
++            border: iced::Border { radius: (height / 2.0).into(), ..Default::default() },
++            ..Default::default()
++        }))
++        .into()
++}
++
++fn chip(current: bool, reached: bool) -> theme::Button {
++    let style = move |hover: bool| {
++        let fg = if reached { Color::from_rgb(0.933, 0.941, 0.957) } else { Color::from_rgb(0.55, 0.58, 0.64) };
++        let bg = if current { 0.10 } else if hover { 0.06 } else { 0.0 };
++        button::Style {
++            background: (bg > 0.0).then(|| Color::from_rgba(1.0, 1.0, 1.0, bg).into()),
++            border_radius: 16.0.into(),
++            text_color: Some(fg),
++            icon_color: Some(fg),
++            ..button::Style::new()
++        }
++    };
++    theme::Button::Custom {
++        active: Box::new(move |_, _| style(false)),
++        disabled: Box::new(move |_| style(false)),
++        hovered: Box::new(move |_, _| style(true)),
++        pressed: Box::new(move |_, _| style(true)),
++    }
++}
++
++fn card_style(t: &cosmic::Theme, on: bool, hover: bool, accent: Color) -> button::Style {
++    let fg: Color = t.cosmic().background(false).on.into();
++    let bg = if on { 0.10 } else if hover { 0.07 } else { 0.04 };
++    button::Style {
++        background: Some(Color::from_rgba(1.0, 1.0, 1.0, bg).into()),
++        border_radius: rad(t, 12.0).into(),
++        border_width: 1.5,
++        border_color: if on { accent } else { Color::from_rgba(1.0, 1.0, 1.0, 0.07) },
++        text_color: Some(fg),
++        icon_color: Some(fg),
++        ..button::Style::new()
++    }
++}
++
++fn hex(s: &str) -> Color {
++    let v = u32::from_str_radix(s.trim_start_matches('#'), 16).unwrap_or(0x7dd3c0);
++    Color::from_rgb8((v >> 16) as u8, (v >> 8) as u8, v as u8)
++}
++
++fn mix(a: Color, b: Color, k: f32) -> Color {
++    Color::from_rgb(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn minimal_layout_writes_autohide_and_shortcut_search() {
++        let mut f = FirstRun::new(|id| crate::store::default(id).to_string(), &[]);
++        f.update(Msg::Pick(Field::Layout, 1));
++        f.update(Msg::Pick(Field::Bar, 3));
++        let w = f.writes();
++        let get = |k: &str| w.iter().find(|(id, _)| *id == k).map(|(_, v)| v.as_str());
++        assert_eq!(get("autohide"), Some("true"));
++        assert_eq!(get("search-mode"), Some("shortcut"));
++        assert_eq!(get("taskbar-opacity"), Some("100"));
++        assert_eq!(get("font-ui"), Some("Geist"));
++    }
++}
 diff --git a/wlui-settings/src/main.rs b/wlui-settings/src/main.rs
 new file mode 100644
-index 0000000..8c55af6
+index 0000000..eba454a
 --- /dev/null
 +++ b/wlui-settings/src/main.rs
-@@ -0,0 +1,775 @@
+@@ -0,0 +1,842 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-like UI settings: one window with a page per part of the UI.
 +//! Rows with › have advanced options that open inline; right-click any row
 +//! to reset it or copy where it is stored.
 +
++mod firstrun;
 +mod pages;
 +mod store;
 +
@@ -12064,6 +13992,8 @@ index 0000000..8c55af6
 +    driftpaper: Option<String>,
 +    update: Update,
 +    confirm_uninstall: bool,
++    /// First-run setup, shown instead of the pages while it is open.
++    first_run: Option<firstrun::FirstRun>,
 +}
 +
 +#[derive(Debug, Clone)]
@@ -12088,11 +14018,28 @@ index 0000000..8c55af6
 +    Installed(Result<String, String>),
 +    Uninstall(bool),
 +    OpenCosmicSettings,
++    FirstRun(firstrun::Msg),
++    /// First-run choices saved (or failed).
++    FirstRunSaved(Result<(), String>),
 +    /// Redraw for an animation.
 +    Frame,
 +}
 +
++/// First-run setup is shown once; About → Run setup again brings it back.
++fn mark_first_run_done() {
++    let dir = wlui_common::settings_dir();
++    let _ = std::fs::create_dir_all(&dir);
++    let _ = std::fs::write(dir.join("first-run-done"), "");
++}
++
 +impl SettingsApp {
++    fn open_first_run(&mut self) {
++        let values = self.values.clone();
++        let value = move |id: &str| values.get(id).cloned().unwrap_or_else(|| store::default(id).to_string());
++        self.first_run = Some(firstrun::FirstRun::new(value, &self.fonts));
++        self.page_reveal.start();
++    }
++
 +    fn save(&mut self, id: &'static str, value: String) -> app::Task<Message> {
 +        self.values.insert(id, value.clone());
 +        self.drafts.remove(id);
@@ -12139,7 +14086,12 @@ index 0000000..8c55af6
 +            driftpaper: None,
 +            update: Update::Idle,
 +            confirm_uninstall: false,
++            first_run: None,
 +        };
++        // The first time Settings opens, walk through the setup.
++        if !wlui_common::settings_dir().join("first-run-done").exists() {
++            app.open_first_run();
++        }
 +        let tasks = cosmic::Task::batch([
 +            cosmic::Task::perform(blocking(store::font_families), |f| cosmic::Action::App(Message::Fonts(f.unwrap_or_default()))),
 +            cosmic::Task::perform(blocking(store::driftpaper), |d| cosmic::Action::App(Message::Driftpaper(d.flatten()))),
@@ -12240,9 +14192,47 @@ index 0000000..8c55af6
 +                self.menu = None;
 +                return iced::clipboard::write(store::config_key(id));
 +            }
-+            Message::Fonts(f) => self.fonts = f,
++            Message::Fonts(f) => {
++                self.fonts = f;
++                // Fonts arrive after the wizard opened: offer the installed ones.
++                if self.first_run.as_ref().is_some_and(|fr| fr.step == 0) {
++                    self.open_first_run();
++                }
++            }
++            Message::FirstRun(msg) => {
++                let Some(fr) = self.first_run.as_mut() else { return cosmic::Task::none() };
++                match fr.update(msg) {
++                    firstrun::Outcome::None => {}
++                    firstrun::Outcome::Moved => self.page_reveal.start(),
++                    firstrun::Outcome::Skip => {
++                        self.first_run = None;
++                        mark_first_run_done();
++                        self.page_reveal.start();
++                    }
++                    firstrun::Outcome::Finish { writes, get_driftpaper } => {
++                        self.first_run = None;
++                        mark_first_run_done();
++                        self.page_reveal.start();
++                        for (id, value) in &writes {
++                            self.values.insert(id, value.clone());
++                        }
++                        let values = self.values.clone();
++                        // One after another: several of these touch the same files.
++                        let save = cosmic::Task::perform(
++                            blocking(move || writes.iter().try_for_each(|(id, v)| store::write(id, v, &values))),
++                            |r| cosmic::Action::App(Message::FirstRunSaved(r.unwrap_or_else(|| Err("Failed".into())))),
++                        );
++                        if get_driftpaper {
++                            return cosmic::Task::batch([save, self.update(Message::Button("driftpaper"))]);
++                        }
++                        return save;
++                    }
++                }
++            }
++            Message::FirstRunSaved(r) => self.error = r.err(),
 +            Message::Driftpaper(d) => self.driftpaper = d,
 +            Message::Button(id) => match id {
++                "first-run" => self.open_first_run(),
 +                "driftpaper" => {
 +                    let target = if self.driftpaper.is_some() {
 +                        "flatpak run io.github.casper_rs.driftpaper 2>/dev/null || driftpaper"
@@ -12303,6 +14293,9 @@ index 0000000..8c55af6
 +    }
 +
 +    fn view(&self) -> Element<'_, Message> {
++        if let Some(fr) = &self.first_run {
++            return fr.view(self.page_reveal.progress()).map(Message::FirstRun);
++        }
 +        let mut nav = widget::column::with_capacity(PAGES.len() + 2).spacing(2).padding([14, 10]).width(Length::Fixed(240.0)).height(Length::Fill);
 +        for (i, p) in PAGES.iter().enumerate() {
 +            let current = i == self.page;
@@ -12647,6 +14640,7 @@ index 0000000..8c55af6
 +                    "driftpaper" if self.driftpaper.is_some() => "Open driftpaper".to_string(),
 +                    "driftpaper" => "Get driftpaper".into(),
 +                    "shortcuts" => "Open".into(),
++                    "first-run" => "Run setup again".into(),
 +                    "uninstall" => "Uninstall…".into(),
 +                    _ => match &self.update {
 +                        Update::Checking => "Checking…".into(),
@@ -12766,10 +14760,10 @@ index 0000000..8c55af6
 +}
 diff --git a/wlui-settings/src/pages.rs b/wlui-settings/src/pages.rs
 new file mode 100644
-index 0000000..5c693f7
+index 0000000..f03eaf7
 --- /dev/null
 +++ b/wlui-settings/src/pages.rs
-@@ -0,0 +1,328 @@
+@@ -0,0 +1,336 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The pages of the settings app, as data: groups of rows, each with its
@@ -12866,6 +14860,13 @@ index 0000000..5c693f7
 +                        "Corners",
 +                        "Roundness of panels and buttons",
 +                        Kind::Select(&[("Round", "Round"), ("SlightlyRound", "Slightly round"), ("Square", "Square")]),
++                    ),
++                    row("window-gaps", "Gaps between snapped windows", "Off: windows snapped side by side touch, like Windows", ON_OFF),
++                    row(
++                        "snap-assist",
++                        "Suggest windows after snapping",
++                        "Snap one to a half and pick another for the other half (needs wtype)",
++                        ON_OFF,
 +                    ),
 +                ],
 +            },
@@ -13076,6 +15077,7 @@ index 0000000..5c693f7
 +            title: "Version",
 +            rows: &[
 +                row("update", "Windows-like UI", "", Kind::Button),
++                row("first-run", "First-run setup", "Layout, look, taskbar and extras in four steps", Kind::Button),
 +                row("uninstall", "Undo everything", "Restores your original panel and shortcuts", Kind::Button),
 +            ],
 +        }],
@@ -13100,10 +15102,10 @@ index 0000000..5c693f7
 +}
 diff --git a/wlui-settings/src/store.rs b/wlui-settings/src/store.rs
 new file mode 100644
-index 0000000..36b2cec
+index 0000000..d761445
 --- /dev/null
 +++ b/wlui-settings/src/store.rs
-@@ -0,0 +1,521 @@
+@@ -0,0 +1,529 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Where every setting lives, how to read it and how to change it. Most are
@@ -13137,6 +15139,9 @@ index 0000000..36b2cec
 +        "blur" => "Medium",
 +        "glass-opacity" => "94",
 +        "corners" => "Round",
++        // install.sh snaps windows edge to edge.
++        "window-gaps" => "false",
++        "snap-assist" => "true",
 +        "tint-mode" => "wallpaper",
 +        "tint-color" => "#e8a283",
 +        "tint-strength" => "22",
@@ -13187,6 +15192,7 @@ index 0000000..36b2cec
 +        "sysmon-unit" => "sysmon-unit",
 +        "sysmon-per-core" => "sysmon-per-core",
 +        "sysmon-unmounted" => "sysmon-unmounted",
++        "snap-assist" => "snap-assist",
 +        // Kept by wlui-tint and install.sh.
 +        "tint-mode" => "tint-mode",
 +        "tint-color" => "tint-color",
@@ -13210,6 +15216,7 @@ index 0000000..36b2cec
 +        "frosted" => format!("~/.config/cosmic/{theme}/frosted_system_interface"),
 +        "blur" => format!("~/.config/cosmic/{theme}/frosted"),
 +        "corners" => format!("~/.config/cosmic/{theme}/corner_radii"),
++        "window-gaps" => format!("~/.config/cosmic/{theme}/gaps"),
 +        "autohide" => format!("~/.config/cosmic/{DOCK}/autohide"),
 +        "autohide-wait" | "autohide-edge" => format!("~/.config/cosmic/{DOCK}/autohide_behavior"),
 +        "show-nowplaying" | "show-sysmon" | "show-network" => format!("~/.config/cosmic/{DOCK}/plugins_wings"),
@@ -13243,6 +15250,7 @@ index 0000000..36b2cec
 +                "frosted" => Some(builder.frosted_system_interface.to_string()),
 +                "blur" => Some(blur_name(builder.frosted).into()),
 +                "corners" => Some(roundness(&builder.corner_radii).into()),
++                "window-gaps" => Some((builder.gaps.1 > 0).to_string()),
 +                "autohide" => Some((!autohide.trim().is_empty() && autohide.trim() != "Never").to_string()),
 +                "autohide-wait" => ron_number(&behavior, "wait_time"),
 +                "autohide-edge" => ron_number(&behavior, "handle_size"),
@@ -13321,6 +15329,8 @@ index 0000000..36b2cec
 +            };
 +            edit_theme(|b| b.frosted = s)
 +        }
++        // COSMIC's own default is 8 px between snapped and tiled windows.
++        "window-gaps" => edit_theme(|b| b.gaps = (b.gaps.0, if value == "true" { 8 } else { 0 })),
 +        "corners" => {
 +            let r = match value {
 +                "SlightlyRound" => Roundness::SlightlyRound,
@@ -15351,10 +17361,10 @@ index 0000000..e233aff
 +}
 diff --git a/wlui-software/src/sources.rs b/wlui-software/src/sources.rs
 new file mode 100644
-index 0000000..712d210
+index 0000000..a53482d
 --- /dev/null
 +++ b/wlui-software/src/sources.rs
-@@ -0,0 +1,1158 @@
+@@ -0,0 +1,1132 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Installed apps and available updates from every place software comes
@@ -15836,7 +17846,7 @@ index 0000000..712d210
 +}
 +
 +/// Said when sudo didn't accept the password.
-+pub const WRONG_PASSWORD: &str = "That password didn't work. Try again.";
++pub use wlui_common::WRONG_PASSWORD;
 +
 +/// Run as root through sudo on the host, with the password typed into this
 +/// app (so there is no separate password window).
@@ -15845,33 +17855,7 @@ index 0000000..712d210
 +}
 +
 +fn admin_with(sudo: &[&str], args: &[&str], password: Option<&str>) -> Result<(), String> {
-+    use std::io::Write;
-+    let mut cmd = Command::new("flatpak-spawn");
-+    cmd.args(["--host", "sudo", "-S", "-p", ""]).args(sudo);
-+    if password.is_none() {
-+        cmd.arg("-n");
-+    }
-+    cmd.arg("--").args(args);
-+    let mut child = cmd
-+        .stdin(std::process::Stdio::piped())
-+        .stdout(std::process::Stdio::piped())
-+        .stderr(std::process::Stdio::piped())
-+        .spawn()
-+        .map_err(|e| e.to_string())?;
-+    if let Some(mut stdin) = child.stdin.take() {
-+        let _ = writeln!(stdin, "{}", password.unwrap_or(""));
-+    }
-+    let out = child.wait_with_output().map_err(|e| e.to_string())?;
-+    if out.status.success() {
-+        return Ok(());
-+    }
-+    let err = String::from_utf8_lossy(&out.stderr);
-+    if err.contains("incorrect password") || err.contains("Sorry, try again") || err.contains("password is required") {
-+        return Err(WRONG_PASSWORD.into());
-+    }
-+    let out_s = String::from_utf8_lossy(&out.stdout);
-+    let line = err.lines().chain(out_s.lines()).rev().find(|l| !l.trim().is_empty()).unwrap_or("Failed");
-+    Err(line.trim().trim_start_matches("E: ").trim_start_matches("error: ").trim_start_matches("Error: ").to_string())
++    wlui_common::host_sudo(sudo, args, password)
 +}
 +
 +/// Is this the right password? `-k` ignores a password sudo still remembers.
@@ -16620,10 +18604,10 @@ index 0000000..c1ffa6e
 +}
 diff --git a/wlui-sysmon/src/main.rs b/wlui-sysmon/src/main.rs
 new file mode 100644
-index 0000000..6da44fa
+index 0000000..13bd4b2
 --- /dev/null
 +++ b/wlui-sysmon/src/main.rs
-@@ -0,0 +1,927 @@
+@@ -0,0 +1,1008 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! System monitor: a pulse icon in the tray that opens a glass panel with live
@@ -16649,6 +18633,8 @@ index 0000000..6da44fa
 +use stats::{Gpu, Memory, Sensor};
 +use std::{collections::VecDeque, time::Duration};
 +use storage::{Storage, Volume};
++
++static PASSWORD_ID: std::sync::LazyLock<widget::Id> = std::sync::LazyLock::new(|| widget::Id::new("sysmon-password"));
 +use wlui_common::{Reveal, blocking, card, open_overlay, place_revealed, unfold};
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.SystemMonitor";
@@ -16722,6 +18708,9 @@ index 0000000..6da44fa
 +    /// Device being mounted or unmounted, and the last error.
 +    busy: Option<String>,
 +    error: Option<String>,
++    /// Drive waiting for your password (and whether to mount it), and what is typed.
++    ask: Option<(Volume, bool)>,
++    password: String,
 +    tab: Tab,
 +    /// Graph cards that are folded open, and their animations.
 +    open: [bool; 3],
@@ -16755,7 +18744,10 @@ index 0000000..6da44fa
 +    TogglePause,
 +    ToggleUnmounted,
 +    SetMounted(String, bool),
-+    Mounted(Result<(), String>),
++    Mounted(Volume, bool, Result<(), String>),
++    Password(String),
++    PasswordSubmit,
++    PasswordCancel,
 +    OpenApp,
 +}
 +
@@ -16767,6 +18759,22 @@ index 0000000..6da44fa
 +}
 +
 +impl Sysmon {
++    /// Mount or unmount in the background; the answer comes back as `Mounted`.
++    fn mount(&mut self, v: Volume, mount: bool, password: Option<String>) -> app::Task<Message> {
++        self.busy = Some(v.device.clone());
++        self.error = None;
++        Task::perform(
++            blocking(move || {
++                let r = storage::set_mounted(&v, mount, password.as_deref());
++                (v, r)
++            }),
++            move |r| match r {
++                Some((v, r)) => cosmic::Action::App(Message::Mounted(v, mount, r)),
++                None => cosmic::Action::App(Message::Noop),
++            },
++        )
++    }
++
 +    /// Start the close animation; the surface goes when it ends (see `finish_close`).
 +    fn begin_close(&mut self) -> app::Task<Message> {
 +        if self.popup.is_some() {
@@ -16843,6 +18851,8 @@ index 0000000..6da44fa
 +            io_speed: (0, 0),
 +            storage: Storage::default(),
 +            busy: None,
++            ask: None,
++            password: String::new(),
 +            error: None,
 +            tab: Tab::Performance,
 +            open: open_cards(),
@@ -16919,16 +18929,37 @@ index 0000000..6da44fa
 +            Message::TogglePause => self.paused = !self.paused,
 +            Message::ToggleUnmounted => self.show_unmounted = !self.show_unmounted,
 +            Message::SetMounted(device, mount) => {
-+                self.busy = Some(device.clone());
-+                self.error = None;
-+                return Task::perform(blocking(move || storage::set_mounted(&device, mount)), |r| {
-+                    cosmic::Action::App(Message::Mounted(r.unwrap_or_else(|| Err("Failed".into()))))
-+                });
++                let Some(v) = self.storage.mounted.iter().chain(&self.storage.unmounted).find(|v| v.device == device).cloned()
++                else {
++                    return Task::none();
++                };
++                return self.mount(v, mount, None);
 +            }
-+            Message::Mounted(result) => {
++            Message::Mounted(v, mount, result) => {
 +                self.busy = None;
-+                self.error = result.err();
++                match result {
++                    // Internal drives: ask in our own sheet, not COSMIC's prompt.
++                    Err(e) if e == storage::NEEDS_PASSWORD || e == wlui_common::WRONG_PASSWORD => {
++                        self.error = (e == wlui_common::WRONG_PASSWORD).then_some(e);
++                        self.ask = Some((v, mount));
++                        self.password.clear();
++                        return widget::text_input::focus(PASSWORD_ID.clone());
++                    }
++                    r => self.error = r.err(),
++                }
 +                return Self::load_storage();
++            }
++            Message::Password(p) => self.password = p,
++            Message::PasswordSubmit => {
++                if let Some((v, mount)) = self.ask.take() {
++                    let password = std::mem::take(&mut self.password);
++                    return self.mount(v, mount, Some(password));
++                }
++            }
++            Message::PasswordCancel => {
++                self.ask = None;
++                self.password.clear();
++                self.error = None;
 +            }
 +            Message::OpenApp => {
 +                // The full system monitor app, whichever one is installed.
@@ -17149,6 +19180,9 @@ index 0000000..6da44fa
 +                }
 +            }
 +        }
++        if let Some((v, mount)) = &self.ask {
++            col = col.push(self.password_sheet(v, *mount));
++        }
 +        if let Some(e) = &self.error {
 +            col = col.push(widget::text::caption(e.clone()).class(theme::Text::Custom(|_| iced::widget::text::Style { color: Some(HOT), ..Default::default() })));
 +        }
@@ -17156,6 +19190,37 @@ index 0000000..6da44fa
 +            col = col.push(widget::text::caption("Reading drives…"));
 +        }
 +        col.into()
++    }
++
++    /// Asks for your password right here, in the same glass as the rest.
++    fn password_sheet(&self, v: &Volume, mount: bool) -> Element<'_, Message> {
++        let what = if mount { "Mount" } else { "Unmount" };
++        let input = widget::secure_input("Password", self.password.as_str(), None, true)
++            .id(PASSWORD_ID.clone())
++            .password()
++            .on_input(Message::Password)
++            .on_submit(|_| Message::PasswordSubmit)
++            .width(Length::Fill);
++        widget::container(
++            widget::column::with_capacity(3)
++                .spacing(10)
++                .push(widget::text::body(format!("{what} {} needs your password", v.name)).font(cosmic::font::semibold()))
++                .push(input)
++                .push(
++                    widget::row::with_capacity(3)
++                        .spacing(8)
++                        .push(widget::space::horizontal())
++                        .push(wlui_common::action("Cancel", wlui_common::ghost(false), Some(Message::PasswordCancel)))
++                        .push(wlui_common::action(
++                            what,
++                            wlui_common::primary(),
++                            (!self.password.is_empty()).then_some(Message::PasswordSubmit),
++                        )),
++                ),
++        )
++        .padding(12)
++        .class(card())
++        .into()
 +    }
 +
 +    fn mount_button(&self, v: &Volume, mount: bool) -> Element<'_, Message> {
@@ -17979,10 +20044,10 @@ index 0000000..c799be3
 +}
 diff --git a/wlui-sysmon/src/storage.rs b/wlui-sysmon/src/storage.rs
 new file mode 100644
-index 0000000..2fceb46
+index 0000000..f4a193d
 --- /dev/null
 +++ b/wlui-sysmon/src/storage.rs
-@@ -0,0 +1,151 @@
+@@ -0,0 +1,195 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Drives from `lsblk` on the host: what is mounted (and how full), and which
@@ -18097,17 +20162,57 @@ index 0000000..2fceb46
 +}
 +
 +/// Mount or unmount a partition. Returns udisks' error message when it fails.
-+pub fn set_mounted(device: &str, mount: bool) -> Result<(), String> {
-+    let action = if mount { "mount" } else { "unmount" };
-+    let out = std::process::Command::new("flatpak-spawn")
-+        .args(["--host", "udisksctl", action, "--no-user-interaction", "-b", device])
-+        .output()
-+        .map_err(|e| e.to_string())?;
-+    if out.status.success() {
-+        Ok(())
-+    } else {
-+        Err(String::from_utf8_lossy(&out.stderr).lines().last().unwrap_or("Failed").trim().to_owned())
++/// [`set_mounted`] needs the password: udisks won't mount an internal drive
++/// for a normal user without asking, and we ask in our own sheet instead.
++pub const NEEDS_PASSWORD: &str = "needs-password";
++
++/// Mount or unmount a drive. Without a password this goes through udisks
++/// (enough for USB sticks); internal drives then answer [`NEEDS_PASSWORD`],
++/// and with the password they are mounted by sudo under /media/<you>/<name>.
++pub fn set_mounted(v: &Volume, mount: bool, password: Option<&str>) -> Result<(), String> {
++    let Some(password) = password else {
++        let action = if mount { "mount" } else { "unmount" };
++        let out = std::process::Command::new("flatpak-spawn")
++            .args(["--host", "udisksctl", action, "--no-user-interaction", "-b", &v.device])
++            .output()
++            .map_err(|e| e.to_string())?;
++        if out.status.success() {
++            return Ok(());
++        }
++        let err = String::from_utf8_lossy(&out.stderr);
++        if err.contains("NotAuthorized") || err.contains("Not authorized") {
++            return Err(NEEDS_PASSWORD.into());
++        }
++        return Err(err.lines().last().unwrap_or("Failed").trim().to_owned());
++    };
++    if !mount {
++        return wlui_common::host_sudo(&[], &["umount", &v.device], Some(password));
 +    }
++    let (target, options) = mount_plan(v);
++    wlui_common::host_sudo(
++        &[],
++        &["sh", "-c", r#"mkdir -p "$1" && mount -o "$3" "$2" "$1""#, "sh", &target, &v.device, &options],
++        Some(password),
++    )
++}
++
++/// Where a drive goes and with which options: /media/<you>/<label>, and for
++/// Windows file systems (which have no owners) files that belong to you.
++fn mount_plan(v: &Volume) -> (String, String) {
++    use std::os::unix::fs::MetadataExt;
++    let user = std::env::var("USER").unwrap_or_else(|_| "user".into());
++    let name: String = v.name.chars().map(|c| if c == '/' || c.is_control() { '_' } else { c }).collect();
++    let target = format!("/media/{user}/{}", name.trim_start_matches('.'));
++    let options = match v.fstype.as_str() {
++        "vfat" | "exfat" | "ntfs" | "ntfs3" | "msdos" => {
++            let (uid, gid) = std::env::var_os("HOME")
++                .and_then(|h| std::fs::metadata(h).ok())
++                .map_or((1000, 1000), |m| (m.uid(), m.gid()));
++            format!("uid={uid},gid={gid},umask=022")
++        }
++        _ => "defaults".to_string(),
++    };
++    (target, options)
 +}
 +
 +#[cfg(test)]
@@ -18128,6 +20233,10 @@ index 0000000..2fceb46
 +        let s = parse(json);
 +        let names: Vec<&str> = s.mounted.iter().map(|v| v.name.as_str()).collect();
 +        assert_eq!(names, vec!["System", "STICK"]);
++        let windows = &s.unmounted[0];
++        let (target, options) = mount_plan(windows);
++        assert!(target.ends_with("/Windows"), "{target}");
++        assert!(options.starts_with("uid="), "{options}");
 +        assert!(s.mounted[1].removable && !s.mounted[0].removable);
 +        assert_eq!(s.mounted[0].used, 412_000_000_000);
 +        assert_eq!(s.unmounted.len(), 1);
