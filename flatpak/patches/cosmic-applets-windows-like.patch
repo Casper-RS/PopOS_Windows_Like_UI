@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 08f54d35..d9060205 100644
+index 08f54d3..d906020 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -489,6 +489,29 @@ version = "1.5.1"
@@ -451,7 +451,7 @@ index 08f54d35..d9060205 100644
  name = "write16"
  version = "1.0.0"
 diff --git a/Cargo.toml b/Cargo.toml
-index 77d96a98..61604f64 100644
+index 77d96a9..61604f6 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -20,6 +20,15 @@ members = [
@@ -471,7 +471,7 @@ index 77d96a98..61604f64 100644
  
  resolver = "3"
 diff --git a/cosmic-app-list/Cargo.toml b/cosmic-app-list/Cargo.toml
-index ecee2da7..ef8b7ec8 100644
+index ecee2da..ef8b7ec 100644
 --- a/cosmic-app-list/Cargo.toml
 +++ b/cosmic-app-list/Cargo.toml
 @@ -5,6 +5,7 @@ edition = "2024"
@@ -483,7 +483,7 @@ index ecee2da7..ef8b7ec8 100644
  anyhow.workspace = true
  cctk.workspace = true
 diff --git a/cosmic-app-list/src/app.rs b/cosmic-app-list/src/app.rs
-index 3e5a3a6d..9824d13d 100755
+index 3e5a3a6..b6a5033 100755
 --- a/cosmic-app-list/src/app.rs
 +++ b/cosmic-app-list/src/app.rs
 @@ -1,6 +1,7 @@
@@ -608,7 +608,22 @@ index 3e5a3a6d..9824d13d 100755
      GpuRequest(Option<Vec<Gpu>>),
      CloseRequested(window::Id),
      ClosePopup,
-@@ -488,21 +552,23 @@ fn toplevel_button<'a>(
+@@ -423,6 +487,14 @@ enum Message {
+     Surface(surface::Action<Message>),
+ }
+ 
++impl CosmicAppList {
++    /// Pinned items on screen: a pinned item being dragged is hidden in its old slot.
++    fn visible_pinned_len(&self) -> usize {
++        let dragged_pinned = self.dnd_source.as_ref().is_some_and(|(_, _, _, pos)| pos.is_some());
++        self.pinned_list.len() - usize::from(dragged_pinned && !self.pinned_list.is_empty())
++    }
++}
++
+ fn index_in_list(
+     mut list_len: usize,
+     item_size: f32,
+@@ -488,21 +560,23 @@ fn toplevel_button<'a>(
      handle: ExtForeignToplevelHandleV1,
      is_focused: bool,
      is_hovered: bool,
@@ -639,7 +654,7 @@ index 3e5a3a6d..9824d13d 100755
                  width: border,
                  radius: 1.0.into(),
              },
-@@ -535,7 +601,7 @@ fn toplevel_button<'a>(
+@@ -535,7 +609,7 @@ fn toplevel_button<'a>(
      stack![preview, close_button_overlay]
          .apply(button::custom)
          .on_press(Message::Toggle(handle.clone()))
@@ -648,7 +663,7 @@ index 3e5a3a6d..9824d13d 100755
          .width(Length::Fixed(TOPLEVEL_BUTTON_WIDTH))
          .height(Length::Fixed(TOPLEVEL_BUTTON_HEIGHT))
          .padding(4)
-@@ -547,7 +613,7 @@ fn toplevel_button<'a>(
+@@ -547,7 +621,7 @@ fn toplevel_button<'a>(
          .apply(Element::from)
  }
  
@@ -657,7 +672,7 @@ index 3e5a3a6d..9824d13d 100755
      let radius = theme::active()
          .cosmic()
          .radius_m()
-@@ -558,12 +624,17 @@ fn window_menu_style(selected: bool) -> cosmic::theme::Button {
+@@ -558,12 +632,17 @@ fn window_menu_style(selected: bool) -> cosmic::theme::Button {
              let a = button::Catalog::active(theme, focused, selected, &Button::AppletMenu);
              button::Style {
                  background: if selected {
@@ -678,7 +693,7 @@ index 3e5a3a6d..9824d13d 100755
                  border_radius: radius.into(),
                  outline_width: 0.0,
                  ..a
-@@ -643,6 +714,25 @@ fn find_desktop_entries<'a>(
+@@ -643,6 +722,25 @@ fn find_desktop_entries<'a>(
  }
  
  impl CosmicAppList {
@@ -704,7 +719,7 @@ index 3e5a3a6d..9824d13d 100755
      // Cache all desktop entries to use when new apps are added to the dock.
      fn update_desktop_entries(&mut self) {
          self.desktop_entries = fde::Iter::new(fde::default_paths())
-@@ -841,6 +931,22 @@ impl CosmicAppList {
+@@ -841,6 +939,22 @@ impl CosmicAppList {
          self.currently_active_toplevel().contains(handle)
      }
  
@@ -727,7 +742,7 @@ index 3e5a3a6d..9824d13d 100755
      // Check if a specific toplevel button is currently hovered
      fn is_hovered(&self, handle: &ExtForeignToplevelHandleV1) -> bool {
          self.hovered_toplevel.as_ref() == Some(handle)
-@@ -890,6 +996,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -890,6 +1004,7 @@ impl cosmic::Application for CosmicAppList {
      fn update(&mut self, message: Self::Message) -> app::Task<Self::Message> {
          match message {
              Message::Popup(id, parent_window_id) => {
@@ -735,7 +750,7 @@ index 3e5a3a6d..9824d13d 100755
                  if let Some(Popup {
                      parent,
                      id: popup_id,
-@@ -998,50 +1105,23 @@ impl cosmic::Application for CosmicAppList {
+@@ -998,50 +1113,23 @@ impl cosmic::Application for CosmicAppList {
                          dock_item: toplevel_group.clone(),
                          popup_type: PopupType::ToplevelList,
                      });
@@ -796,7 +811,7 @@ index 3e5a3a6d..9824d13d 100755
                                  popup_settings
                              },
                              None,
-@@ -1050,6 +1130,205 @@ impl cosmic::Application for CosmicAppList {
+@@ -1050,6 +1138,205 @@ impl cosmic::Application for CosmicAppList {
                      return popup_task;
                  }
              }
@@ -1002,7 +1017,7 @@ index 3e5a3a6d..9824d13d 100755
              Message::ToplevelHoverChanged(handle, entering) => {
                  match (entering, &self.hovered_toplevel) {
                      (true, _) => self.hovered_toplevel = Some(handle),
-@@ -1089,6 +1368,47 @@ impl cosmic::Application for CosmicAppList {
+@@ -1089,6 +1376,47 @@ impl cosmic::Application for CosmicAppList {
                      return destroy_popup(popup_id);
                  }
              }
@@ -1050,7 +1065,25 @@ index 3e5a3a6d..9824d13d 100755
              Message::Activate(handle) => {
                  if let Some(tx) = self.wayland_sender.as_ref() {
                      let _ = tx.send(WaylandRequest::Toplevel(ToplevelRequest::Activate(handle)));
-@@ -1503,6 +1823,19 @@ impl cosmic::Application for CosmicAppList {
+@@ -1194,7 +1522,7 @@ impl cosmic::Application for CosmicAppList {
+                     PanelAnchor::Top | PanelAnchor::Bottom => x as f32,
+                     PanelAnchor::Left | PanelAnchor::Right => y as f32,
+                 };
+-                let num_pinned = self.pinned_list.len();
++                let num_pinned = self.visible_pinned_len();
+                 let index = index_in_list(num_pinned, item_size as f32, 4.0, None, pos_in_list);
+                 self.dnd_offer = Some(DndOffer {
+                     preview_index: index,
+@@ -1216,7 +1544,7 @@ impl cosmic::Application for CosmicAppList {
+                     PanelAnchor::Top | PanelAnchor::Bottom => x as f32,
+                     PanelAnchor::Left | PanelAnchor::Right => y as f32,
+                 };
+-                let num_pinned = self.pinned_list.len();
++                let num_pinned = self.visible_pinned_len();
+                 let index = index_in_list(
+                     num_pinned,
+                     item_size as f32,
+@@ -1503,6 +1831,19 @@ impl cosmic::Application for CosmicAppList {
                                      .map(|(k, v)| (k.clone(), v.clone())),
                              );
                          }
@@ -1070,7 +1103,7 @@ index 3e5a3a6d..9824d13d 100755
                          tokio::spawn(async move {
                              cosmic::desktop::spawn_desktop_exec(
                                  exec,
-@@ -1540,6 +1873,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1540,6 +1881,7 @@ impl cosmic::Application for CosmicAppList {
                  }
              },
              Message::ClosePopup => {
@@ -1078,7 +1111,7 @@ index 3e5a3a6d..9824d13d 100755
                  if let Some(p) = self.popup.take() {
                      return destroy_popup(p.id);
                  }
-@@ -1590,6 +1924,9 @@ impl cosmic::Application for CosmicAppList {
+@@ -1590,6 +1932,9 @@ impl cosmic::Application for CosmicAppList {
                          .collect();
              }
              Message::CloseRequested(id) => {
@@ -1088,7 +1121,7 @@ index 3e5a3a6d..9824d13d 100755
                  if Some(id) == self.popup.as_ref().map(|p| p.id) {
                      self.popup = None;
                  }
-@@ -1753,6 +2090,34 @@ impl cosmic::Application for CosmicAppList {
+@@ -1753,6 +2098,34 @@ impl cosmic::Application for CosmicAppList {
      }
  
      fn view(&self) -> Element<'_, Message> {
@@ -1123,7 +1156,25 @@ index 3e5a3a6d..9824d13d 100755
          let focused_item = self.currently_active_toplevel();
          let theme = self.core.system_theme();
          let dot_radius = theme.cosmic().radius_xs();
-@@ -1810,7 +2175,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1781,9 +2154,17 @@ impl cosmic::Application for CosmicAppList {
+         } else {
+             0
+         };
++        // While an icon is dragged over the taskbar it is drawn at the drop spot
++        // (the preview below), so hide it in its old place: a move, not a copy.
++        let dragged = self
++            .dnd_offer
++            .as_ref()
++            .and(self.dnd_source.as_ref())
++            .map(|(_, item, _, _)| item.id);
+         let favorites: Vec<_> = self
+             .pinned_list
+             .iter()
++            .filter(|f| Some(f.id) != dragged)
+             .rev()
+             .filter(|f| {
+                 if favorite_to_remove > 0 && f.toplevels.is_empty() {
+@@ -1810,7 +2191,7 @@ impl cosmic::Application for CosmicAppList {
                          dock_item.as_icon(
                              &self.core.applet,
                              self.rectangle_tracker.as_ref(),
@@ -1132,7 +1183,7 @@ index 3e5a3a6d..9824d13d 100755
                              self.config.enable_drag_source,
                              self.gpus.as_deref(),
                              filtered_is_focused,
-@@ -1823,7 +2188,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1823,7 +2204,7 @@ impl cosmic::Application for CosmicAppList {
                              .full_name(&self.locales)
                              .unwrap_or_default()
                              .into_owned(),
@@ -1141,7 +1192,15 @@ index 3e5a3a6d..9824d13d 100755
                          Message::Surface,
                          None,
                      )
-@@ -1923,7 +2288,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1894,6 +2275,7 @@ impl cosmic::Application for CosmicAppList {
+         let filtered_active_list: Vec<_> = self
+             .active_list
+             .iter()
++            .filter(|dock_item| Some(dock_item.id) != dragged)
+             .filter(|dock_item| {
+                 dock_item.toplevels.iter().any(|(toplevel_info, _)| {
+                     self.is_on_current_monitor_and_workspace(toplevel_info)
+@@ -1923,7 +2305,7 @@ impl cosmic::Application for CosmicAppList {
                              dock_item.as_icon(
                                  &self.core.applet,
                                  self.rectangle_tracker.as_ref(),
@@ -1150,7 +1209,7 @@ index 3e5a3a6d..9824d13d 100755
                                  self.config.enable_drag_source,
                                  self.gpus.as_deref(),
                                  filtered_is_focused,
-@@ -1936,7 +2301,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1936,7 +2318,7 @@ impl cosmic::Application for CosmicAppList {
                                  .full_name(&self.locales)
                                  .unwrap_or_default()
                                  .into_owned(),
@@ -1159,7 +1218,7 @@ index 3e5a3a6d..9824d13d 100755
                              Message::Surface,
                              None,
                          )
-@@ -2072,6 +2437,10 @@ impl cosmic::Application for CosmicAppList {
+@@ -2072,6 +2454,10 @@ impl cosmic::Application for CosmicAppList {
              }
          }
  
@@ -1170,7 +1229,7 @@ index 3e5a3a6d..9824d13d 100755
          self.core
              .applet
              .autosize_window(content)
-@@ -2082,6 +2451,33 @@ impl cosmic::Application for CosmicAppList {
+@@ -2082,6 +2468,33 @@ impl cosmic::Application for CosmicAppList {
      fn view_window(&self, id: window::Id) -> Element<'_, Message> {
          let theme = self.core.system_theme();
  
@@ -1204,7 +1263,7 @@ index 3e5a3a6d..9824d13d 100755
          if let Some((_, item, _, _)) = self.dnd_source.as_ref().filter(|s| s.0 == id) {
              cosmic::widget::icon(
                  fde::IconSource::from_unknown(item.desktop_info.icon().unwrap_or_default())
-@@ -2221,6 +2617,24 @@ impl cosmic::Application for CosmicAppList {
+@@ -2221,6 +2634,24 @@ impl cosmic::Application for CosmicAppList {
                          }),
                      );
  
@@ -1229,7 +1288,7 @@ index 3e5a3a6d..9824d13d 100755
                      if !toplevels.is_empty() {
                          content = content.push(divider::horizontal::light());
                          content = match toplevels.len() {
-@@ -2236,7 +2650,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -2236,7 +2667,7 @@ impl cosmic::Application for CosmicAppList {
                      }
                      self.core
                          .applet
@@ -1238,7 +1297,7 @@ index 3e5a3a6d..9824d13d 100755
                              container(content)
                                  .padding(1)
                                  .height(Length::Shrink)
-@@ -2251,7 +2665,28 @@ impl cosmic::Application for CosmicAppList {
+@@ -2251,7 +2682,28 @@ impl cosmic::Application for CosmicAppList {
                          )
                          .into()
                  }
@@ -1268,7 +1327,7 @@ index 3e5a3a6d..9824d13d 100755
                      PanelAnchor::Left | PanelAnchor::Right => {
                          let mut content =
                              column![].padding(8).align_x(Alignment::Center).spacing(8);
-@@ -2262,13 +2697,17 @@ impl cosmic::Application for CosmicAppList {
+@@ -2262,13 +2714,17 @@ impl cosmic::Application for CosmicAppList {
                                  info.foreign_toplevel.clone(),
                                  self.is_focused(&info.foreign_toplevel),
                                  self.is_hovered(&info.foreign_toplevel),
@@ -1291,7 +1350,7 @@ index 3e5a3a6d..9824d13d 100755
                      }
                      PanelAnchor::Bottom | PanelAnchor::Top => {
                          let mut content = row![].padding(8).align_y(Alignment::Center).spacing(8);
-@@ -2279,15 +2718,20 @@ impl cosmic::Application for CosmicAppList {
+@@ -2279,15 +2735,20 @@ impl cosmic::Application for CosmicAppList {
                                  info.foreign_toplevel.clone(),
                                  self.is_focused(&info.foreign_toplevel),
                                  self.is_hovered(&info.foreign_toplevel),
@@ -1318,7 +1377,7 @@ index 3e5a3a6d..9824d13d 100755
              }
          } else if self
              .overflow_active_popup
-@@ -2379,14 +2823,8 @@ impl cosmic::Application for CosmicAppList {
+@@ -2379,14 +2840,8 @@ impl cosmic::Application for CosmicAppList {
              };
              self.core
                  .applet
@@ -1335,7 +1394,7 @@ index 3e5a3a6d..9824d13d 100755
                  .into()
          } else if self
              .overflow_favorites_popup
-@@ -2486,14 +2924,8 @@ impl cosmic::Application for CosmicAppList {
+@@ -2486,14 +2941,8 @@ impl cosmic::Application for CosmicAppList {
              };
              self.core
                  .applet
@@ -1352,7 +1411,7 @@ index 3e5a3a6d..9824d13d 100755
                  .into()
          } else {
              let suggested = self.core.applet.suggested_size(false);
-@@ -2505,7 +2937,13 @@ impl cosmic::Application for CosmicAppList {
+@@ -2505,7 +2954,13 @@ impl cosmic::Application for CosmicAppList {
      }
  
      fn subscription(&self) -> Subscription<Message> {
@@ -1366,7 +1425,7 @@ index 3e5a3a6d..9824d13d 100755
              wayland_subscription().map(Message::Wayland),
              listen_with(|e, _, id| match e {
                  cosmic::iced::core::Event::PlatformSpecific(event::PlatformSpecific::Wayland(
-@@ -2517,6 +2955,14 @@ impl cosmic::Application for CosmicAppList {
+@@ -2517,6 +2972,14 @@ impl cosmic::Application for CosmicAppList {
                  cosmic::iced::core::Event::Mouse(
                      cosmic::iced::core::mouse::Event::ButtonPressed(_),
                  ) => Some(Message::Pressed(id)),
@@ -1381,7 +1440,7 @@ index 3e5a3a6d..9824d13d 100755
                  _ => None,
              }),
              rectangle_tracker_subscription(0).map(|update| Message::Rectangle(update.1)),
-@@ -2596,3 +3042,139 @@ impl AsMimeTypes for DndPathBuf {
+@@ -2596,3 +3059,139 @@ impl AsMimeTypes for DndPathBuf {
          Some(Cow::Owned(self.0.to_str()?.as_bytes().to_vec()))
      }
  }
@@ -1522,7 +1581,7 @@ index 3e5a3a6d..9824d13d 100755
 +    let _ = fs::write(path, out);
 +}
 diff --git a/cosmic-applet-input-sources/Cargo.toml b/cosmic-applet-input-sources/Cargo.toml
-index 4f1b3b85..d241ed6e 100644
+index 4f1b3b8..d241ed6 100644
 --- a/cosmic-applet-input-sources/Cargo.toml
 +++ b/cosmic-applet-input-sources/Cargo.toml
 @@ -5,6 +5,7 @@ edition = "2024"
@@ -1534,7 +1593,7 @@ index 4f1b3b85..d241ed6e 100644
  cosmic-comp-config = { git = "https://github.com/pop-os/cosmic-comp.git", rev = "5eb5af4" }
  futures.workspace = true
 diff --git a/cosmic-applet-input-sources/src/lib.rs b/cosmic-applet-input-sources/src/lib.rs
-index d22d3e7b..68a78270 100644
+index d22d3e7..68a7827 100644
 --- a/cosmic-applet-input-sources/src/lib.rs
 +++ b/cosmic-applet-input-sources/src/lib.rs
 @@ -15,7 +15,7 @@ use cosmic::{
@@ -1732,7 +1791,7 @@ index d22d3e7b..68a78270 100644
 +        .to_uppercase()
 +}
 diff --git a/cosmic-applet-notifications/src/lib.rs b/cosmic-applet-notifications/src/lib.rs
-index 4041d486..d1deb2a5 100644
+index 4041d48..d1deb2a 100644
 --- a/cosmic-applet-notifications/src/lib.rs
 +++ b/cosmic-applet-notifications/src/lib.rs
 @@ -2,7 +2,7 @@
@@ -1755,7 +1814,7 @@ index 4041d486..d1deb2a5 100644
  use subscriptions::notifications::{self, NotificationsAppletProxy};
  use tokio::sync::mpsc::Sender;
 diff --git a/cosmic-applet-power/Cargo.toml b/cosmic-applet-power/Cargo.toml
-index b07cc151..2ed91890 100644
+index b07cc15..2ed9189 100644
 --- a/cosmic-applet-power/Cargo.toml
 +++ b/cosmic-applet-power/Cargo.toml
 @@ -5,6 +5,7 @@ edition = "2024"
@@ -1767,7 +1826,7 @@ index b07cc151..2ed91890 100644
  i18n-embed.workspace = true
  libcosmic.workspace = true
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
-index c75d3e03..77c5e187 100644
+index c75d3e0..77c5e18 100644
 --- a/cosmic-applet-power/src/lib.rs
 +++ b/cosmic-applet-power/src/lib.rs
 @@ -1,10 +1,11 @@
@@ -2582,7 +2641,7 @@ index c75d3e03..77c5e187 100644
 +}
 diff --git a/cosmic-applet-power/src/start.rs b/cosmic-applet-power/src/start.rs
 new file mode 100644
-index 00000000..df244e49
+index 0000000..df244e4
 --- /dev/null
 +++ b/cosmic-applet-power/src/start.rs
 @@ -0,0 +1,214 @@
@@ -2801,7 +2860,7 @@ index 00000000..df244e49
 +    face.is_file().then_some(face)
 +}
 diff --git a/cosmic-applet-status-area/Cargo.toml b/cosmic-applet-status-area/Cargo.toml
-index 61951d2e..94100513 100644
+index 61951d2..9410051 100644
 --- a/cosmic-applet-status-area/Cargo.toml
 +++ b/cosmic-applet-status-area/Cargo.toml
 @@ -14,3 +14,4 @@ tracing.workspace = true
@@ -2810,7 +2869,7 @@ index 61951d2e..94100513 100644
  zbus.workspace = true
 +wlui-common = { path = "../wlui-common" }
 diff --git a/cosmic-applet-status-area/src/components/app.rs b/cosmic-applet-status-area/src/components/app.rs
-index 18551a02..d14215eb 100644
+index 18551a0..d14215e 100644
 --- a/cosmic-applet-status-area/src/components/app.rs
 +++ b/cosmic-applet-status-area/src/components/app.rs
 @@ -30,6 +30,8 @@ use crate::{
@@ -3044,7 +3103,7 @@ index 18551a02..d14215eb 100644
      applet: &'a cosmic::applet::Context,
      menu: &'a status_menu::State,
 diff --git a/cosmic-panel-button/Cargo.toml b/cosmic-panel-button/Cargo.toml
-index 9e8e266f..b71d87df 100644
+index 9e8e266..b71d87d 100644
 --- a/cosmic-panel-button/Cargo.toml
 +++ b/cosmic-panel-button/Cargo.toml
 @@ -12,3 +12,5 @@ tracing-subscriber.workspace = true
@@ -3055,7 +3114,7 @@ index 9e8e266f..b71d87df 100644
 +wlui-common = { path = "../wlui-common" }
 diff --git a/cosmic-panel-button/src/calc.rs b/cosmic-panel-button/src/calc.rs
 new file mode 100644
-index 00000000..f0880ca0
+index 0000000..f0880ca
 --- /dev/null
 +++ b/cosmic-panel-button/src/calc.rs
 @@ -0,0 +1,125 @@
@@ -3186,7 +3245,7 @@ index 00000000..f0880ca0
 +}
 diff --git a/cosmic-panel-button/src/emoji_data.rs b/cosmic-panel-button/src/emoji_data.rs
 new file mode 100644
-index 00000000..1b806d8d
+index 0000000..1b806d8
 --- /dev/null
 +++ b/cosmic-panel-button/src/emoji_data.rs
 @@ -0,0 +1,1431 @@
@@ -4622,7 +4681,7 @@ index 00000000..1b806d8d
 +    ("➿️", "double curly loop"),
 +];
 diff --git a/cosmic-panel-button/src/lib.rs b/cosmic-panel-button/src/lib.rs
-index 68c55af0..14ad83d7 100644
+index 68c55af..14ad83d 100644
 --- a/cosmic-panel-button/src/lib.rs
 +++ b/cosmic-panel-button/src/lib.rs
 @@ -15,10 +15,20 @@ use cosmic::{
@@ -5204,7 +5263,7 @@ index 68c55af0..14ad83d7 100644
 +}
 diff --git a/cosmic-panel-button/src/search.rs b/cosmic-panel-button/src/search.rs
 new file mode 100644
-index 00000000..65d84970
+index 0000000..65d8497
 --- /dev/null
 +++ b/cosmic-panel-button/src/search.rs
 @@ -0,0 +1,750 @@
@@ -5960,7 +6019,7 @@ index 00000000..65d84970
 +}
 diff --git a/cosmic-panel-button/src/shortcut.rs b/cosmic-panel-button/src/shortcut.rs
 new file mode 100644
-index 00000000..959b203b
+index 0000000..959b203
 --- /dev/null
 +++ b/cosmic-panel-button/src/shortcut.rs
 @@ -0,0 +1,199 @@
@@ -6165,7 +6224,7 @@ index 00000000..959b203b
 +cctk::delegate_toplevel_info!(State);
 diff --git a/cosmic-panel-button/src/units.rs b/cosmic-panel-button/src/units.rs
 new file mode 100644
-index 00000000..4af2688e
+index 0000000..4af2688
 --- /dev/null
 +++ b/cosmic-panel-button/src/units.rs
 @@ -0,0 +1,160 @@
@@ -6331,7 +6390,7 @@ index 00000000..4af2688e
 +}
 diff --git a/wlui-clipboard/Cargo.toml b/wlui-clipboard/Cargo.toml
 new file mode 100644
-index 00000000..a6d8623d
+index 0000000..a6d8623
 --- /dev/null
 +++ b/wlui-clipboard/Cargo.toml
 @@ -0,0 +1,20 @@
@@ -6357,7 +6416,7 @@ index 00000000..a6d8623d
 +wayland-protocols-misc = { version = "0.3", features = ["client"] }
 diff --git a/wlui-clipboard/src/main.rs b/wlui-clipboard/src/main.rs
 new file mode 100644
-index 00000000..000c3d35
+index 0000000..000c3d3
 --- /dev/null
 +++ b/wlui-clipboard/src/main.rs
 @@ -0,0 +1,493 @@
@@ -6856,7 +6915,7 @@ index 00000000..000c3d35
 +}
 diff --git a/wlui-clipboard/src/store.rs b/wlui-clipboard/src/store.rs
 new file mode 100644
-index 00000000..dac8bc17
+index 0000000..dac8bc1
 --- /dev/null
 +++ b/wlui-clipboard/src/store.rs
 @@ -0,0 +1,54 @@
@@ -6916,7 +6975,7 @@ index 00000000..dac8bc17
 +}
 diff --git a/wlui-clipboard/src/wayland.rs b/wlui-clipboard/src/wayland.rs
 new file mode 100644
-index 00000000..31e2dd2a
+index 0000000..31e2dd2
 --- /dev/null
 +++ b/wlui-clipboard/src/wayland.rs
 @@ -0,0 +1,459 @@
@@ -7381,7 +7440,7 @@ index 00000000..31e2dd2a
 +delegate_noop!(State: ignore ZwpVirtualKeyboardV1);
 diff --git a/wlui-common/Cargo.toml b/wlui-common/Cargo.toml
 new file mode 100644
-index 00000000..a4f47047
+index 0000000..a4f4704
 --- /dev/null
 +++ b/wlui-common/Cargo.toml
 @@ -0,0 +1,10 @@
@@ -7397,7 +7456,7 @@ index 00000000..a4f47047
 +libcosmic.workspace = true
 diff --git a/wlui-common/icons/settings.svg b/wlui-common/icons/settings.svg
 new file mode 100644
-index 00000000..05d34317
+index 0000000..05d3431
 --- /dev/null
 +++ b/wlui-common/icons/settings.svg
 @@ -0,0 +1,18 @@
@@ -7421,7 +7480,7 @@ index 00000000..05d34317
 +</svg>
 diff --git a/wlui-common/icons/software.svg b/wlui-common/icons/software.svg
 new file mode 100644
-index 00000000..157c14dd
+index 0000000..157c14d
 --- /dev/null
 +++ b/wlui-common/icons/software.svg
 @@ -0,0 +1,16 @@
@@ -7443,7 +7502,7 @@ index 00000000..157c14dd
 +</svg>
 diff --git a/wlui-common/src/anim.rs b/wlui-common/src/anim.rs
 new file mode 100644
-index 00000000..ac800cbe
+index 0000000..ac800cb
 --- /dev/null
 +++ b/wlui-common/src/anim.rs
 @@ -0,0 +1,312 @@
@@ -7761,7 +7820,7 @@ index 00000000..ac800cbe
 +}
 diff --git a/wlui-common/src/lib.rs b/wlui-common/src/lib.rs
 new file mode 100644
-index 00000000..675a2af2
+index 0000000..675a2af
 --- /dev/null
 +++ b/wlui-common/src/lib.rs
 @@ -0,0 +1,412 @@
@@ -8179,7 +8238,7 @@ index 00000000..675a2af2
 +}
 diff --git a/wlui-common/src/ui.rs b/wlui-common/src/ui.rs
 new file mode 100644
-index 00000000..85ca876a
+index 0000000..85ca876
 --- /dev/null
 +++ b/wlui-common/src/ui.rs
 @@ -0,0 +1,220 @@
@@ -8405,7 +8464,7 @@ index 00000000..85ca876a
 +}
 diff --git a/wlui-dimmer/Cargo.toml b/wlui-dimmer/Cargo.toml
 new file mode 100644
-index 00000000..80d3bd37
+index 0000000..80d3bd3
 --- /dev/null
 +++ b/wlui-dimmer/Cargo.toml
 @@ -0,0 +1,13 @@
@@ -8424,7 +8483,7 @@ index 00000000..80d3bd37
 +tracing-subscriber.workspace = true
 diff --git a/wlui-dimmer/src/main.rs b/wlui-dimmer/src/main.rs
 new file mode 100644
-index 00000000..06356ccd
+index 0000000..06356cc
 --- /dev/null
 +++ b/wlui-dimmer/src/main.rs
 @@ -0,0 +1,187 @@
@@ -8617,7 +8676,7 @@ index 00000000..06356ccd
 +}
 diff --git a/wlui-flyout/Cargo.toml b/wlui-flyout/Cargo.toml
 new file mode 100644
-index 00000000..46bf8b78
+index 0000000..46bf8b7
 --- /dev/null
 +++ b/wlui-flyout/Cargo.toml
 @@ -0,0 +1,16 @@
@@ -8639,7 +8698,7 @@ index 00000000..46bf8b78
 +tracing-subscriber.workspace = true
 diff --git a/wlui-flyout/src/main.rs b/wlui-flyout/src/main.rs
 new file mode 100644
-index 00000000..c0b30b4b
+index 0000000..c0b30b4
 --- /dev/null
 +++ b/wlui-flyout/src/main.rs
 @@ -0,0 +1,343 @@
@@ -8988,7 +9047,7 @@ index 00000000..c0b30b4b
 +}
 diff --git a/wlui-flyout/src/notices.rs b/wlui-flyout/src/notices.rs
 new file mode 100644
-index 00000000..1ad65158
+index 0000000..1ad6515
 --- /dev/null
 +++ b/wlui-flyout/src/notices.rs
 @@ -0,0 +1,224 @@
@@ -9218,7 +9277,7 @@ index 00000000..1ad65158
 +}
 diff --git a/wlui-network/Cargo.toml b/wlui-network/Cargo.toml
 new file mode 100644
-index 00000000..e9b9eaa0
+index 0000000..e9b9eaa
 --- /dev/null
 +++ b/wlui-network/Cargo.toml
 @@ -0,0 +1,14 @@
@@ -9238,7 +9297,7 @@ index 00000000..e9b9eaa0
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-network/src/main.rs b/wlui-network/src/main.rs
 new file mode 100644
-index 00000000..50dd1c4a
+index 0000000..50dd1c4
 --- /dev/null
 +++ b/wlui-network/src/main.rs
 @@ -0,0 +1,911 @@
@@ -10155,7 +10214,7 @@ index 00000000..50dd1c4a
 +}
 diff --git a/wlui-network/src/net.rs b/wlui-network/src/net.rs
 new file mode 100644
-index 00000000..2aff9f3e
+index 0000000..2aff9f3
 --- /dev/null
 +++ b/wlui-network/src/net.rs
 @@ -0,0 +1,342 @@
@@ -10503,7 +10562,7 @@ index 00000000..2aff9f3e
 +}
 diff --git a/wlui-network/src/quick.rs b/wlui-network/src/quick.rs
 new file mode 100644
-index 00000000..103235ac
+index 0000000..103235a
 --- /dev/null
 +++ b/wlui-network/src/quick.rs
 @@ -0,0 +1,153 @@
@@ -10662,7 +10721,7 @@ index 00000000..103235ac
 +}
 diff --git a/wlui-nowplaying/Cargo.toml b/wlui-nowplaying/Cargo.toml
 new file mode 100644
-index 00000000..4864a524
+index 0000000..4864a52
 --- /dev/null
 +++ b/wlui-nowplaying/Cargo.toml
 @@ -0,0 +1,19 @@
@@ -10687,7 +10746,7 @@ index 00000000..4864a524
 +zbus.workspace = true
 diff --git a/wlui-nowplaying/src/lyrics.rs b/wlui-nowplaying/src/lyrics.rs
 new file mode 100644
-index 00000000..413e7d9c
+index 0000000..413e7d9
 --- /dev/null
 +++ b/wlui-nowplaying/src/lyrics.rs
 @@ -0,0 +1,169 @@
@@ -10862,7 +10921,7 @@ index 00000000..413e7d9c
 +}
 diff --git a/wlui-nowplaying/src/main.rs b/wlui-nowplaying/src/main.rs
 new file mode 100644
-index 00000000..51f073a3
+index 0000000..51f073a
 --- /dev/null
 +++ b/wlui-nowplaying/src/main.rs
 @@ -0,0 +1,863 @@
@@ -11731,7 +11790,7 @@ index 00000000..51f073a3
 +}
 diff --git a/wlui-nowplaying/src/mpris.rs b/wlui-nowplaying/src/mpris.rs
 new file mode 100644
-index 00000000..7ba048d3
+index 0000000..7ba048d
 --- /dev/null
 +++ b/wlui-nowplaying/src/mpris.rs
 @@ -0,0 +1,168 @@
@@ -11905,7 +11964,7 @@ index 00000000..7ba048d3
 +}
 diff --git a/wlui-settings/Cargo.toml b/wlui-settings/Cargo.toml
 new file mode 100644
-index 00000000..eda971b1
+index 0000000..eda971b
 --- /dev/null
 +++ b/wlui-settings/Cargo.toml
 @@ -0,0 +1,15 @@
@@ -11926,7 +11985,7 @@ index 00000000..eda971b1
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-settings/src/main.rs b/wlui-settings/src/main.rs
 new file mode 100644
-index 00000000..8c55af6c
+index 0000000..8c55af6
 --- /dev/null
 +++ b/wlui-settings/src/main.rs
 @@ -0,0 +1,775 @@
@@ -12707,7 +12766,7 @@ index 00000000..8c55af6c
 +}
 diff --git a/wlui-settings/src/pages.rs b/wlui-settings/src/pages.rs
 new file mode 100644
-index 00000000..5c693f72
+index 0000000..5c693f7
 --- /dev/null
 +++ b/wlui-settings/src/pages.rs
 @@ -0,0 +1,328 @@
@@ -13041,7 +13100,7 @@ index 00000000..5c693f72
 +}
 diff --git a/wlui-settings/src/store.rs b/wlui-settings/src/store.rs
 new file mode 100644
-index 00000000..36b2cec9
+index 0000000..36b2cec
 --- /dev/null
 +++ b/wlui-settings/src/store.rs
 @@ -0,0 +1,521 @@
@@ -13568,7 +13627,7 @@ index 00000000..36b2cec9
 +}
 diff --git a/wlui-software/Cargo.toml b/wlui-software/Cargo.toml
 new file mode 100644
-index 00000000..bc6be2e5
+index 0000000..bc6be2e
 --- /dev/null
 +++ b/wlui-software/Cargo.toml
 @@ -0,0 +1,14 @@
@@ -13588,7 +13647,7 @@ index 00000000..bc6be2e5
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-software/src/main.rs b/wlui-software/src/main.rs
 new file mode 100644
-index 00000000..e233affb
+index 0000000..e233aff
 --- /dev/null
 +++ b/wlui-software/src/main.rs
 @@ -0,0 +1,1698 @@
@@ -15292,7 +15351,7 @@ index 00000000..e233affb
 +}
 diff --git a/wlui-software/src/sources.rs b/wlui-software/src/sources.rs
 new file mode 100644
-index 00000000..712d2101
+index 0000000..712d210
 --- /dev/null
 +++ b/wlui-software/src/sources.rs
 @@ -0,0 +1,1158 @@
@@ -16456,7 +16515,7 @@ index 00000000..712d2101
 +}
 diff --git a/wlui-sysmon/Cargo.toml b/wlui-sysmon/Cargo.toml
 new file mode 100644
-index 00000000..4e190ee4
+index 0000000..4e190ee
 --- /dev/null
 +++ b/wlui-sysmon/Cargo.toml
 @@ -0,0 +1,16 @@
@@ -16478,7 +16537,7 @@ index 00000000..4e190ee4
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-sysmon/src/chart.rs b/wlui-sysmon/src/chart.rs
 new file mode 100644
-index 00000000..c1ffa6e2
+index 0000000..c1ffa6e
 --- /dev/null
 +++ b/wlui-sysmon/src/chart.rs
 @@ -0,0 +1,77 @@
@@ -16561,7 +16620,7 @@ index 00000000..c1ffa6e2
 +}
 diff --git a/wlui-sysmon/src/main.rs b/wlui-sysmon/src/main.rs
 new file mode 100644
-index 00000000..6da44fae
+index 0000000..6da44fa
 --- /dev/null
 +++ b/wlui-sysmon/src/main.rs
 @@ -0,0 +1,927 @@
@@ -17494,7 +17553,7 @@ index 00000000..6da44fae
 +}
 diff --git a/wlui-sysmon/src/stats.rs b/wlui-sysmon/src/stats.rs
 new file mode 100644
-index 00000000..c799be31
+index 0000000..c799be3
 --- /dev/null
 +++ b/wlui-sysmon/src/stats.rs
 @@ -0,0 +1,420 @@
@@ -17920,7 +17979,7 @@ index 00000000..c799be31
 +}
 diff --git a/wlui-sysmon/src/storage.rs b/wlui-sysmon/src/storage.rs
 new file mode 100644
-index 00000000..2fceb461
+index 0000000..2fceb46
 --- /dev/null
 +++ b/wlui-sysmon/src/storage.rs
 @@ -0,0 +1,151 @@
