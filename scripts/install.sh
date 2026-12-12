@@ -12,8 +12,7 @@
 #
 # Also installs the lock screen (a patched cosmic-greeter in ~/.local/bin; skip it with
 # NO_LOCKSCREEN=1) and sets Geist and JetBrains Mono as the interface and code fonts
-# (skip with NO_FONTS=1), and the drop-down terminal on Super+` with kitty 0.42+ (skip with
-# NO_TERMINAL=1), and a panel that turns solid for snapped windows (skip with NO_PANEL=1).
+# (skip with NO_FONTS=1), SongRec for song recognition (skip with NO_SONGREC=1), and a panel that turns solid for snapped windows (skip with NO_PANEL=1).
 # Autologin is separate: ./scripts/autologin.sh
 #
 # The taskbar colour is set with wlui-tint afterwards, e.g. `wlui-tint accent`.
@@ -190,23 +189,6 @@ for mode in "period:Emoji" "slash:Shortcuts"; do
     add_shortcut "(modifiers: [Super], key: \"${mode%%:*}\"): Spawn(\"gdbus emit --session \
 --object-path /$(echo "$APP.Search" | tr . /) --signal $APP.Search.${mode#*:}\"),"
 done
-# Drop-down terminal on Super+`: kitty's quick-access terminal in our glass (wlui-terminal).
-# It needs kitty 0.42 or newer; Pop!_OS ships an older one, so kitty's own installer puts a
-# current one in ~/.local/kitty.app (skip with NO_TERMINAL=1).
-kitty_ok() {
-    v=$("$1" --version 2>/dev/null | awk '{print $2}')
-    case "$v" in 0.4[2-9]*|0.[5-9][0-9]*|[1-9]*) return 0 ;; *) return 1 ;; esac
-}
-if [ "${NO_TERMINAL:-0}" != 1 ]; then
-    if ! kitty_ok kitty && ! kitty_ok "$HOME/.local/kitty.app/bin/kitty"; then
-        echo "Installing kitty for the drop-down terminal..."
-        curl -fsSL https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin launch=n \
-            || echo "Note: kitty could not be installed; the drop-down terminal (Super+\`) needs kitty 0.42 or newer."
-    fi
-    install -D -m 755 "$HERE/scripts/wlui-terminal" "$HOME/.local/bin/wlui-terminal"
-    sed -i '/Spawn("kitten quick-access-terminal")/d' "$sc/custom"
-    add_shortcut '(modifiers: [Super], key: "grave"): Spawn("sh -c '"'"'exec ~/.local/bin/wlui-terminal'"'"'"),'
-fi
 # Real monitor brightness over DDC/CI (used by these keys and the bar's slider).
 install -D -m 755 "$HERE/scripts/wlui-brightness" "$HOME/.local/share/windows-like-ui/brightness"
 add_shortcut '(modifiers: [Super], key: "Page_Up"): Spawn("sh -c '"'"'exec sh ~/.local/share/windows-like-ui/brightness up'"'"'"),'
@@ -248,6 +230,52 @@ Exec=$LAUNCHER
 X-GNOME-Autostart-enabled=true
 NoDisplay=true
 DESKTOP
+
+# Drop-down terminal (Super+`): our own app, wlui-terminal, in the same glass with neon
+# tabs. Like clipboard history it runs from login (tabs keep running while it is hidden)
+# and draws over everything, so it gets the same compositor socket. Super+` asks the
+# running one to show or hide; if it isn't running, it starts and shows.
+# Older versions used kitty's quick-access terminal: drop that binding.
+sed -i -e '/Spawn("kitten quick-access-terminal")/d' -e '/local\/bin\/wlui-terminal/d' "$sc/custom"
+rm -f "$HOME/.local/bin/wlui-terminal"
+rm -rf "$HOME/.config/windows-like-ui/terminal"
+TERMINAL="$HOME/.local/share/windows-like-ui/terminal-start"
+cat > "$TERMINAL" <<TERMINAL
+#!/bin/sh
+display=\${WAYLAND_DISPLAY:-wayland-0}
+dir=\$XDG_RUNTIME_DIR/windows-like-ui
+mkdir -p "\$dir" && ln -f "\$XDG_RUNTIME_DIR/\$display" "\$dir/\$display" || exit 1
+for i in 1 2 3 4 5 6 7 8 9 10; do
+    flatpak run --nosocket=wayland --filesystem=xdg-run/windows-like-ui --command=sh $APP \\
+        -c "WAYLAND_DISPLAY=windows-like-ui/\$display exec wlui-terminal \$*" && exit 0
+    sleep 3
+done
+exit 1
+TERMINAL
+cat > "$HOME/.local/share/windows-like-ui/terminal-toggle" <<TOGGLE
+#!/bin/sh
+gdbus call --session --dest $APP.Terminal --object-path /$(echo "$APP.Terminal" | tr . /) \\
+    --method org.freedesktop.DbusActivation.ActivateAction show [] {} >/dev/null 2>&1 \\
+    || exec sh "$TERMINAL" show
+TOGGLE
+chmod +x "$TERMINAL" "$HOME/.local/share/windows-like-ui/terminal-toggle"
+cat > "$HOME/.config/autostart/$APP.Terminal.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Drop-down terminal (Windows-like)
+Exec=$TERMINAL
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
+DESKTOP
+add_shortcut '(modifiers: [Super], key: "grave"): Spawn("sh -c '"'"'exec sh ~/.local/share/windows-like-ui/terminal-toggle'"'"'"),'
+
+# Song recognition in the music card (the sound wave button) uses SongRec from Flathub.
+# Skip with NO_SONGREC=1.
+if [ "${NO_SONGREC:-}" != 1 ] && ! flatpak info re.fossplant.songrec >/dev/null 2>&1; then
+    echo "Installing SongRec for song recognition..."
+    flatpak install --user -y --noninteractive flathub re.fossplant.songrec >/dev/null 2>&1 \
+        || echo "Note: SongRec could not be installed; song recognition stays off (flatpak install flathub re.fossplant.songrec)."
+fi
 
 # Fonts: Geist for the interface, JetBrains Mono for code, both from the Google
 # Fonts repository (open font licence). COSMIC apps and the applets pick them up.

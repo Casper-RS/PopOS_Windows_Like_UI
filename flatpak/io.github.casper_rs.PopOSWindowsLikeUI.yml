@@ -61,7 +61,7 @@ modules:
     build-options:
       env:
         CARGO_HOME: /run/build/cosmic-applets/cargo
-        # 13 binaries each link all of libcosmic: link-time optimisation made
+        # 14 binaries each link all of libcosmic: link-time optimisation made
         # every link take minutes. Without it (and with parallel codegen) the
         # applets build several times faster and are just as quick to use.
         CARGO_PROFILE_RELEASE_LTO: "false"
@@ -85,10 +85,10 @@ modules:
         fi
         RUSTFLAGS="-L $PWD/stub" cargo build --release --locked -p cosmic-app-list -p cosmic-applet-input-sources \
           -p cosmic-applet-power -p cosmic-panel-button -p wlui-clipboard -p wlui-dimmer -p wlui-flyout -p wlui-nowplaying -p wlui-sysmon -p wlui-network \
-          -p wlui-settings -p wlui-software -p cosmic-applet-status-area
+          -p wlui-settings -p wlui-software -p wlui-terminal -p cosmic-applet-status-area
         out=${CARGO_TARGET_DIR:-target}/release
         for bin in cosmic-app-list cosmic-applet-input-sources cosmic-applet-power cosmic-panel-button wlui-clipboard wlui-dimmer wlui-flyout wlui-nowplaying wlui-sysmon wlui-network \
-                 wlui-settings wlui-software cosmic-applet-status-area; do
+                 wlui-settings wlui-software wlui-terminal cosmic-applet-status-area; do
           install -Dm755 "$out/$bin" "/app/libexec/wlui/$bin"
         done
       # The Settings and Software app icons.

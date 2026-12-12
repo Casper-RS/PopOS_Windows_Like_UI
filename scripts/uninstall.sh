@@ -24,7 +24,7 @@ else
 fi
 
 rm -f "$HOME/.config/autostart/$APP.Clipboard.desktop" "$HOME/.local/bin/wlui-tint" \
-    "$HOME/.local/bin/wlui-terminal"
+    "$HOME/.config/autostart/$APP.Terminal.desktop" "$HOME/.local/bin/wlui-terminal"
 rm -rf "$HOME/.config/windows-like-ui/terminal"
 # COSMIC's own gap between snapped windows.
 for theme in Dark Light; do

@@ -1,8 +1,40 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 08f54d3..d906020 100644
+index 08f54d3..fdf2810 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -489,6 +489,29 @@ version = "1.5.1"
+@@ -129,6 +129,31 @@ dependencies = [
+  "memchr",
+ ]
+ 
++[[package]]
++name = "alacritty_terminal"
++version = "0.25.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "46319972e74179d707445f64aaa2893bbf6a111de3a9af29b7eb382f8b39e282"
++dependencies = [
++ "base64 0.22.1",
++ "bitflags 2.13.2",
++ "home",
++ "libc",
++ "log",
++ "miow",
++ "parking_lot",
++ "piper",
++ "polling",
++ "regex-automata",
++ "rustix 1.1.5",
++ "rustix-openpty",
++ "serde",
++ "signal-hook",
++ "unicode-width",
++ "vte",
++ "windows-sys 0.59.0",
++]
++
+ [[package]]
+ name = "aliasable"
+ version = "0.1.3"
+@@ -489,6 +514,29 @@ version = "1.5.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
  
@@ -32,7 +64,7 @@ index 08f54d3..d906020 100644
  [[package]]
  name = "base64"
  version = "0.22.1"
-@@ -814,6 +837,15 @@ dependencies = [
+@@ -814,6 +862,15 @@ dependencies = [
   "x11rb",
  ]
  
@@ -48,7 +80,7 @@ index 08f54d3..d906020 100644
  [[package]]
  name = "cocoa"
  version = "0.25.0"
-@@ -986,6 +1018,7 @@ dependencies = [
+@@ -986,6 +1043,7 @@ dependencies = [
   "tracing-log",
   "tracing-subscriber",
   "url",
@@ -56,7 +88,7 @@ index 08f54d3..d906020 100644
   "zbus",
  ]
  
-@@ -1098,6 +1131,7 @@ dependencies = [
+@@ -1098,6 +1156,7 @@ dependencies = [
   "tracing",
   "tracing-log",
   "tracing-subscriber",
@@ -64,7 +96,7 @@ index 08f54d3..d906020 100644
   "xkb-data",
  ]
  
-@@ -1186,6 +1220,7 @@ dependencies = [
+@@ -1186,6 +1245,7 @@ dependencies = [
   "tracing",
   "tracing-log",
   "tracing-subscriber",
@@ -72,7 +104,7 @@ index 08f54d3..d906020 100644
   "zbus",
  ]
  
-@@ -1201,6 +1236,7 @@ dependencies = [
+@@ -1201,6 +1261,7 @@ dependencies = [
   "tracing",
   "tracing-log",
   "tracing-subscriber",
@@ -80,7 +112,7 @@ index 08f54d3..d906020 100644
   "zbus",
  ]
  
-@@ -1413,6 +1449,8 @@ dependencies = [
+@@ -1413,6 +1474,8 @@ dependencies = [
   "tracing",
   "tracing-log",
   "tracing-subscriber",
@@ -89,7 +121,7 @@ index 08f54d3..d906020 100644
  ]
  
  [[package]]
-@@ -2074,6 +2112,12 @@ version = "0.8.1"
+@@ -2074,6 +2137,12 @@ version = "0.8.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "edf234dd1594d6dd434a8fb8cada51ddbbc593e40e4a01556a0b31c62da2775b"
  
@@ -102,7 +134,7 @@ index 08f54d3..d906020 100644
  [[package]]
  name = "dyn-clone"
  version = "1.0.20"
-@@ -2424,6 +2468,12 @@ dependencies = [
+@@ -2424,6 +2493,12 @@ dependencies = [
   "nom",
  ]
  
@@ -115,10 +147,19 @@ index 08f54d3..d906020 100644
  [[package]]
  name = "fsevent-sys"
  version = "4.1.0"
-@@ -2806,6 +2856,22 @@ version = "0.2.1"
+@@ -2806,6 +2881,31 @@ version = "0.2.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
  
++[[package]]
++name = "home"
++version = "0.5.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cc627f471c528ff0c4a49e1d5e60450c8f6461dd6d10ba9dcd3a61d3dff7728d"
++dependencies = [
++ "windows-sys 0.61.2",
++]
++
 +[[package]]
 +name = "http"
 +version = "1.6.0"
@@ -138,7 +179,23 @@ index 08f54d3..d906020 100644
  [[package]]
  name = "hybrid-array"
  version = "0.4.15"
-@@ -4597,6 +4663,29 @@ dependencies = [
+@@ -4356,6 +4456,15 @@ dependencies = [
+  "windows-sys 0.61.2",
+ ]
+ 
++[[package]]
++name = "miow"
++version = "0.6.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "536bfad37a309d62069485248eeaba1e8d9853aaf951caaeaed0585a95346f08"
++dependencies = [
++ "windows-sys 0.61.2",
++]
++
+ [[package]]
+ name = "moxcms"
+ version = "0.8.1"
+@@ -4597,6 +4706,29 @@ dependencies = [
   "syn 2.0.119",
  ]
  
@@ -168,7 +225,7 @@ index 08f54d3..d906020 100644
  [[package]]
  name = "objc"
  version = "0.2.7"
-@@ -5493,6 +5582,20 @@ dependencies = [
+@@ -5493,6 +5625,20 @@ dependencies = [
   "bytemuck",
  ]
  
@@ -189,10 +246,21 @@ index 08f54d3..d906020 100644
  [[package]]
  name = "ron"
  version = "0.11.0"
-@@ -5608,6 +5711,42 @@ dependencies = [
+@@ -5608,6 +5754,53 @@ dependencies = [
   "windows-sys 0.61.2",
  ]
  
++[[package]]
++name = "rustix-openpty"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1de16c7c59892b870a6336f185dc10943517f1327447096bbb7bb32cd85e2393"
++dependencies = [
++ "errno",
++ "libc",
++ "rustix 1.1.5",
++]
++
 +[[package]]
 +name = "rustls"
 +version = "0.23.48"
@@ -232,7 +300,24 @@ index 08f54d3..d906020 100644
  [[package]]
  name = "rustversion"
  version = "1.0.23"
-@@ -6093,6 +6232,12 @@ dependencies = [
+@@ -5856,6 +6049,16 @@ version = "2.0.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+ 
++[[package]]
++name = "signal-hook"
++version = "0.3.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d881a16cf4426aa584979d30bd82cb33429027e42122b169753d6ef1085ed6e2"
++dependencies = [
++ "libc",
++ "signal-hook-registry",
++]
++
+ [[package]]
+ name = "signal-hook-registry"
+ version = "1.4.8"
+@@ -6093,6 +6296,12 @@ dependencies = [
   "syn 2.0.119",
  ]
  
@@ -245,7 +330,7 @@ index 08f54d3..d906020 100644
  [[package]]
  name = "svg_fmt"
  version = "0.4.5"
-@@ -6698,6 +6843,12 @@ version = "0.2.2"
+@@ -6698,6 +6907,12 @@ version = "0.2.2"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254"
  
@@ -258,7 +343,7 @@ index 08f54d3..d906020 100644
  [[package]]
  name = "upower_dbus"
  version = "0.3.2"
-@@ -6708,6 +6859,35 @@ dependencies = [
+@@ -6708,6 +6923,35 @@ dependencies = [
   "zbus",
  ]
  
@@ -294,7 +379,7 @@ index 08f54d3..d906020 100644
  [[package]]
  name = "url"
  version = "2.5.8"
-@@ -6760,6 +6940,12 @@ version = "1.0.5"
+@@ -6760,6 +7004,12 @@ version = "1.0.5"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "c8232dd3cdaed5356e0f716d285e4b40b932ac434100fe9b7e0e8e935b9e6246"
  
@@ -307,7 +392,28 @@ index 08f54d3..d906020 100644
  [[package]]
  name = "utf8_iter"
  version = "1.0.4"
-@@ -7056,6 +7242,15 @@ dependencies = [
+@@ -6791,6 +7041,20 @@ version = "0.9.5"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+ 
++[[package]]
++name = "vte"
++version = "0.15.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a5924018406ce0063cd67f8e008104968b74b563ee1b85dde3ed1f7cb87d3dbd"
++dependencies = [
++ "arrayvec",
++ "bitflags 2.13.2",
++ "cursor-icon",
++ "log",
++ "memchr",
++ "serde",
++]
++
+ [[package]]
+ name = "walkdir"
+ version = "2.5.0"
+@@ -7056,6 +7320,15 @@ dependencies = [
   "wasm-bindgen",
  ]
  
@@ -323,7 +429,7 @@ index 08f54d3..d906020 100644
  [[package]]
  name = "weezl"
  version = "0.1.12"
-@@ -7918,6 +8113,126 @@ version = "0.57.1"
+@@ -7918,6 +8191,143 @@ version = "0.57.1"
  source = "registry+https://github.com/rust-lang/crates.io-index"
  checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
  
@@ -436,6 +542,23 @@ index 08f54d3..d906020 100644
 +]
 +
 +[[package]]
++name = "wlui-terminal"
++version = "0.1.0"
++dependencies = [
++ "alacritty_terminal",
++ "cosmic-text",
++ "indexmap 2.14.2",
++ "libc",
++ "libcosmic",
++ "log",
++ "regex",
++ "tokio",
++ "tracing",
++ "tracing-subscriber",
++ "wlui-common",
++]
++
++[[package]]
 +name = "wrapcenum-derive"
 +version = "0.4.1"
 +source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -451,10 +574,10 @@ index 08f54d3..d906020 100644
  name = "write16"
  version = "1.0.0"
 diff --git a/Cargo.toml b/Cargo.toml
-index 77d96a9..61604f6 100644
+index 77d96a9..64794a1 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -20,6 +20,15 @@ members = [
+@@ -20,6 +20,16 @@ members = [
      "cosmic-applet-input-sources",
      "cosmic-applet-a11y",
      "cosmic-applets-config",
@@ -467,6 +590,7 @@ index 77d96a9..61604f6 100644
 +    "wlui-network",
 +    "wlui-settings",
 +    "wlui-software",
++    "wlui-terminal",
  ]
  
  resolver = "3"
@@ -20241,5 +20365,4483 @@ index 0000000..f4a193d
 +        assert_eq!(s.mounted[0].used, 412_000_000_000);
 +        assert_eq!(s.unmounted.len(), 1);
 +        assert_eq!(s.unmounted[0].name, "Windows");
++    }
++}
+diff --git a/wlui-terminal/Cargo.toml b/wlui-terminal/Cargo.toml
+new file mode 100644
+index 0000000..975833a
+--- /dev/null
++++ b/wlui-terminal/Cargo.toml
+@@ -0,0 +1,21 @@
++[package]
++name = "wlui-terminal"
++version = "0.1.0"
++edition = "2024"
++license = "GPL-3.0-only"
++
++# Drop-down terminal (Super+`) for the Windows-like UI. The terminal widget
++# comes from COSMIC Terminal (pop-os/cosmic-term).
++
++[dependencies]
++alacritty_terminal = "0.25.1"
++cosmic-text = { version = "0.19", features = ["monospace_fallback", "shape-run-cache"] }
++indexmap = "2"
++libc = "0.2"
++libcosmic = { workspace = true, features = ["single-instance"] }
++log = "0.4"
++regex = "1"
++tokio = { workspace = true, features = ["sync"] }
++tracing.workspace = true
++tracing-subscriber.workspace = true
++wlui-common = { path = "../wlui-common" }
+diff --git a/wlui-terminal/src/main.rs b/wlui-terminal/src/main.rs
+new file mode 100644
+index 0000000..1f9d868
+--- /dev/null
++++ b/wlui-terminal/src/main.rs
+@@ -0,0 +1,814 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! The Windows-like UI drop-down terminal. Runs in the background from login;
++//! `wlui-terminal show` (Super+`) drops it from the top of the screen or hides
++//! it again. Tabs keep running while it is hidden. Ctrl+Shift+T opens a tab,
++//! Ctrl+Shift+W closes one, Ctrl+Tab switches; right-click copies the selection
++//! or pastes. Your shell runs on the host, not in the sandbox.
++
++mod mouse_reporter;
++mod terminal;
++mod terminal_box;
++
++use alacritty_terminal::{
++    event::Event as TermEvent,
++    term::{self, ClipboardType, color::Colors},
++    tty,
++    vte::ansi::{NamedColor, Rgb},
++};
++use cosmic::{
++    Element,
++    app::{Core, CosmicFlags, Settings, Task},
++    dbus_activation,
++    iced::{
++        self, Alignment, Color, Length, Limits, Subscription, event,
++        futures::SinkExt,
++        keyboard::{Key, Modifiers},
++        platform_specific::{
++            runtime::wayland::layer_surface::{IcedMargin, IcedOutput, SctkLayerSurfaceSettings},
++            shell::wayland::commands::layer_surface::{
++                Anchor, KeyboardInteractivity, Layer, destroy_layer_surface, get_layer_surface,
++            },
++        },
++        stream, window,
++    },
++    theme,
++    widget::{
++        self, button,
++        menu::key_bind::{KeyBind, Modifier},
++    },
++};
++use std::{collections::HashMap, sync::Mutex};
++use terminal::Terminal;
++use tokio::sync::mpsc;
++
++const WIDTH: f32 = 1120.0;
++const TAB_BAR: f32 = 44.0;
++const FOOTER: f32 = 34.0;
++const FONT_SIZE: f32 = 13.0;
++
++static TERMINAL_ID: std::sync::LazyLock<widget::Id> = std::sync::LazyLock::new(|| widget::Id::new("wlui-terminal"));
++
++fn main() -> cosmic::iced::Result {
++    // First process of every tab (see `host_shell`).
++    if std::env::args().nth(1).as_deref() == Some("--host-shell") {
++        host_shell();
++    }
++    tracing_subscriber::fmt()
++        .with_env_filter(
++            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "warn".into()),
++        )
++        .init();
++    tty::setup_env();
++    let settings = Settings::default()
++        .no_main_window(true)
++        .exit_on_close(false)
++        .transparent(true)
++        .default_font(cosmic::font::default());
++    cosmic::app::run_single_instance::<App>(settings, Flags { action: std::env::args().nth(1) })
++}
++
++/// Every tab starts as this process in the sandbox, on the new pseudo-terminal.
++/// It lets go of the terminal and becomes `flatpak-spawn --host <your shell>`:
++/// Flatpak's session helper then starts the shell on the host in its own
++/// session with this terminal as its controlling terminal, so Ctrl+C, job
++/// control and resizing work as in any terminal. (Holding on to it here would
++/// leave the host shell without one.)
++fn host_shell() -> ! {
++    // SAFETY: plain libc calls on our own stdin before exec.
++    unsafe {
++        // As session leader, letting go sends SIGHUP to ourselves: ignore it for
++        // that moment, then restore it so closing the tab still ends the shell.
++        libc::signal(libc::SIGHUP, libc::SIG_IGN);
++        libc::ioctl(0, libc::TIOCNOTTY as _);
++        libc::signal(libc::SIGHUP, libc::SIG_DFL);
++    }
++    use std::os::unix::process::CommandExt;
++    let home = std::env::var("HOME").unwrap_or_else(|_| "/".into());
++    let err = std::process::Command::new("flatpak-spawn")
++        .args([
++            "--host",
++            "--watch-bus",
++            &format!("--directory={home}"),
++            "--env=TERM=xterm-256color",
++            "--env=COLORTERM=truecolor",
++            "--env=TERM_PROGRAM=wlui-terminal",
++            "sh",
++            "-c",
++            r#"s=$(getent passwd "$(id -un)" | cut -d: -f7); exec "${s:-/bin/bash}""#,
++        ])
++        .exec();
++    eprintln!("wlui-terminal: can't start the shell: {err}");
++    std::process::exit(1);
++}
++
++#[derive(Clone, Debug, Default)]
++struct Flags {
++    action: Option<String>,
++}
++
++impl CosmicFlags for Flags {
++    type SubCommand = String;
++    type Args = Vec<String>;
++
++    fn action(&self) -> Option<&String> {
++        self.action.as_ref()
++    }
++}
++
++/// Keyboard shortcuts; the terminal leaves these keys to us.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++pub enum Action {
++    Copy,
++    Paste,
++    NewTab,
++    CloseTab,
++    NextTab,
++    PrevTab,
++}
++
++fn key_binds() -> HashMap<KeyBind, Action> {
++    use iced::keyboard::key::Named;
++    let bind = |modifiers: Vec<Modifier>, key: Key| KeyBind { modifiers, key };
++    let ch = |c: &str| Key::Character(c.into());
++    HashMap::from([
++        (bind(vec![Modifier::Ctrl, Modifier::Shift], ch("c")), Action::Copy),
++        (bind(vec![Modifier::Ctrl, Modifier::Shift], ch("v")), Action::Paste),
++        (bind(vec![Modifier::Ctrl, Modifier::Shift], ch("t")), Action::NewTab),
++        (bind(vec![Modifier::Ctrl, Modifier::Shift], ch("w")), Action::CloseTab),
++        (bind(vec![Modifier::Ctrl], Key::Named(Named::Tab)), Action::NextTab),
++        (bind(vec![Modifier::Ctrl, Modifier::Shift], Key::Named(Named::Tab)), Action::PrevTab),
++        (bind(vec![Modifier::Ctrl], Key::Named(Named::PageDown)), Action::NextTab),
++        (bind(vec![Modifier::Ctrl], Key::Named(Named::PageUp)), Action::PrevTab),
++    ])
++}
++
++#[derive(Clone, Debug)]
++pub enum Message {
++    Toggle,
++    /// Click outside the terminal: hide it.
++    Outside,
++    /// Click on the panel itself (keeps it open).
++    Keep,
++    Frame,
++    EventTx(mpsc::UnboundedSender<terminal::TermEvent>),
++    Term(u64, TermEventMsg),
++    NewTab,
++    CloseTab(u64),
++    Select(usize),
++    Key(Modifiers, Key, Option<iced::keyboard::key::Physical>),
++    Copy,
++    Paste,
++    PasteValue(String),
++    RightClick,
++}
++
++/// A terminal event, cloneable for messages.
++#[derive(Clone)]
++pub struct TermEventMsg(std::sync::Arc<Mutex<Option<TermEvent>>>);
++
++impl std::fmt::Debug for TermEventMsg {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        f.write_str("TermEvent")
++    }
++}
++
++struct Tab {
++    id: u64,
++    title: String,
++    term: Mutex<Terminal>,
++}
++
++struct App {
++    core: Core,
++    tabs: Vec<Tab>,
++    active: usize,
++    next_id: u64,
++    surface: Option<window::Id>,
++    reveal: wlui_common::Reveal,
++    event_tx: Option<mpsc::UnboundedSender<terminal::TermEvent>>,
++    key_binds: HashMap<KeyBind, Action>,
++    /// The shell's name on the host ("zsh"), for tabs without a title.
++    shell_name: Option<String>,
++}
++
++impl App {
++    fn open(&mut self) -> Task<Message> {
++        let mut tasks = Vec::new();
++        if self.tabs.is_empty() {
++            tasks.push(self.new_tab());
++        }
++        if self.surface.is_none() {
++            let id = window::Id::unique();
++            self.surface = Some(id);
++            tasks.push(get_layer_surface(SctkLayerSurfaceSettings {
++                id,
++                layer: Layer::Overlay,
++                keyboard_interactivity: KeyboardInteractivity::Exclusive,
++                input_zone: None,
++                anchor: Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT,
++                output: IcedOutput::Active,
++                namespace: "wlui-terminal".into(),
++                size: Some((None, None)),
++                margin: IcedMargin::default(),
++                exclusive_zone: -1,
++                size_limits: Limits::NONE,
++            }));
++        }
++        self.reveal.start();
++        tasks.push(widget::text_input::focus(TERMINAL_ID.clone()));
++        Task::batch(tasks)
++    }
++
++    /// Starts the slide up; the surface goes when it ends (`Frame`).
++    fn hide(&mut self) -> Task<Message> {
++        if self.surface.is_some() && !self.reveal.closing() {
++            self.reveal.close();
++        }
++        Task::none()
++    }
++
++    fn new_tab(&mut self) -> Task<Message> {
++        let Some(tx) = self.event_tx.clone() else { return Task::none() };
++        let accent: Color = cosmic::theme::active().cosmic().accent_color().into();
++        let options = tty::Options {
++            shell: std::env::current_exe()
++                .ok()
++                .map(|exe| tty::Shell::new(exe.to_string_lossy().into_owned(), vec!["--host-shell".into()])),
++            working_directory: None,
++            drain_on_exit: false,
++            env: HashMap::new(),
++        };
++        let config = term::Config { scrolling_history: 10_000, ..term::Config::default() };
++        let metrics = cosmic_text::Metrics::new(FONT_SIZE, (FONT_SIZE * 1.45).round());
++        let id = self.next_id;
++        match Terminal::new(id, tx, config, options, colors(accent), metrics) {
++            Ok(term) => {
++                self.next_id += 1;
++                if self.shell_name.is_none() {
++                    self.shell_name = host_shell_name();
++                }
++                let title = self.shell_name.clone().unwrap_or_else(|| "shell".into());
++                self.tabs.push(Tab { id, title, term: Mutex::new(term) });
++                self.select(self.tabs.len() - 1)
++            }
++            Err(err) => {
++                tracing::error!("can't open a terminal: {err}");
++                Task::none()
++            }
++        }
++    }
++
++    fn select(&mut self, i: usize) -> Task<Message> {
++        if i >= self.tabs.len() {
++            return Task::none();
++        }
++        for (n, tab) in self.tabs.iter().enumerate() {
++            if let Ok(mut t) = tab.term.lock() {
++                t.set_focused(n == i);
++                t.needs_update = true;
++            }
++        }
++        self.active = i;
++        widget::text_input::focus(TERMINAL_ID.clone())
++    }
++
++    fn close_tab(&mut self, id: u64) -> Task<Message> {
++        let Some(n) = self.tabs.iter().position(|t| t.id == id) else { return Task::none() };
++        self.tabs.remove(n);
++        if self.tabs.is_empty() {
++            self.active = 0;
++            return self.hide();
++        }
++        self.select(self.active.min(self.tabs.len() - 1).saturating_sub(usize::from(n < self.active)))
++    }
++
++    fn active_term(&self) -> Option<&Mutex<Terminal>> {
++        self.tabs.get(self.active).map(|t| &t.term)
++    }
++
++    fn tab_bar(&self) -> Element<'_, Message> {
++        let mut bar = widget::row::with_capacity(self.tabs.len() + 2).spacing(6).align_y(Alignment::Center);
++        for (i, tab) in self.tabs.iter().enumerate() {
++            let on = i == self.active;
++            let mut label = widget::row::with_capacity(3)
++                .spacing(8)
++                .align_y(Alignment::Center)
++                .push(dot(on))
++                .push(widget::text(tab.title.clone()).size(12).font(cosmic::font::mono()));
++            if on && self.tabs.len() > 1 {
++                label = label.push(
++                    button::custom(widget::icon::from_name("window-close-symbolic").size(10))
++                        .padding(3)
++                        .class(theme::Button::Icon)
++                        .on_press(Message::CloseTab(tab.id)),
++                );
++            }
++            let tab_button = button::custom(label)
++                .height(Length::Fixed(30.0))
++                .padding([0, if on && self.tabs.len() > 1 { 6 } else { 14 }, 0, 12])
++                .class(tab_style(on))
++                .on_press(Message::Select(i));
++            bar = bar.push(if on { glow(tab_button.into()) } else { tab_button.into() });
++        }
++        bar = bar.push(
++            widget::tooltip(
++                button::custom(widget::icon::from_name("list-add-symbolic").size(14))
++                    .width(Length::Fixed(30.0))
++                    .height(Length::Fixed(30.0))
++                    .padding(8)
++                    .class(round_style())
++                    .on_press(Message::NewTab),
++                widget::text::caption("New tab (Ctrl+Shift+T)"),
++                widget::tooltip::Position::Bottom,
++            ),
++        );
++        widget::container(widget::scrollable::horizontal(bar).width(Length::Fill))
++            .padding([0, 10, 0, 12])
++            .height(Length::Fixed(TAB_BAR))
++            .center_y(Length::Fixed(TAB_BAR))
++            .into()
++    }
++
++    fn footer(&self) -> Element<'static, Message> {
++        let hint = |keys: &str, what: &'static str| {
++            widget::row::with_capacity(2)
++                .spacing(6)
++                .align_y(Alignment::Center)
++                .push(wlui_common::keycaps(keys))
++                .push(widget::text::caption(what).class(theme::Text::Custom(wlui_common::muted)))
++        };
++        widget::container(
++            widget::row::with_capacity(4)
++                .spacing(18)
++                .align_y(Alignment::Center)
++                .push(hint("Super `", "show or hide"))
++                .push(hint("Ctrl Shift T", "new tab"))
++                .push(widget::text::caption("Click outside to hide").class(theme::Text::Custom(wlui_common::muted)))
++                .push(
++                    widget::container(widget::Space::new().width(Length::Fixed(40.0)).height(Length::Fixed(4.0)))
++                        .class(wlui_common::fill(Color::from_rgba(1.0, 1.0, 1.0, 0.25), 2.0)),
++                ),
++        )
++        .center_x(Length::Fill)
++        .center_y(Length::Fixed(FOOTER))
++        .into()
++    }
++}
++
++impl cosmic::Application for App {
++    type Executor = cosmic::executor::Default;
++    type Flags = Flags;
++    type Message = Message;
++    const APP_ID: &'static str = "io.github.casper_rs.PopOSWindowsLikeUI.Terminal";
++
++    fn core(&self) -> &Core {
++        &self.core
++    }
++
++    fn core_mut(&mut self) -> &mut Core {
++        &mut self.core
++    }
++
++    fn init(core: Core, flags: Flags) -> (Self, Task<Message>) {
++        let mut app = App {
++            core,
++            tabs: Vec::new(),
++            active: 0,
++            next_id: 1,
++            surface: None,
++            reveal: wlui_common::Reveal::default(),
++            event_tx: None,
++            key_binds: key_binds(),
++            shell_name: None,
++        };
++        // `show` before the event channel exists: open once it is there.
++        let task = if flags.action.as_deref() == Some("show") { app.open() } else { Task::none() };
++        (app, task)
++    }
++
++    fn dbus_activation(&mut self, msg: dbus_activation::Message) -> Task<Message> {
++        match msg.msg {
++            dbus_activation::Details::ActivateAction { action, .. } if action == "show" => {
++                self.update(Message::Toggle)
++            }
++            _ => Task::none(),
++        }
++    }
++
++    fn update(&mut self, message: Message) -> Task<Message> {
++        match message {
++            Message::Toggle => {
++                return if self.surface.is_some() && !self.reveal.closing() { self.hide() } else { self.open() };
++            }
++            Message::Outside => return self.hide(),
++            Message::Keep => {}
++            Message::Frame => {
++                if self.reveal.closing() && self.reveal.closed() {
++                    self.reveal.hide();
++                    if let Some(id) = self.surface.take() {
++                        return destroy_layer_surface(id);
++                    }
++                }
++            }
++            Message::EventTx(tx) => {
++                let first = self.event_tx.is_none();
++                self.event_tx = Some(tx);
++                // Shown before the channel was ready: start the first tab now.
++                if first && self.surface.is_some() && self.tabs.is_empty() {
++                    return self.new_tab();
++                }
++            }
++            Message::Term(id, event) => {
++                let Some(event) = event.0.lock().ok().and_then(|mut e| e.take()) else { return Task::none() };
++                return self.term_event(id, event);
++            }
++            Message::NewTab => return self.new_tab(),
++            Message::CloseTab(id) => return self.close_tab(id),
++            Message::Select(i) => return self.select(i),
++            Message::Key(modifiers, key, physical) => {
++                let action = self
++                    .key_binds
++                    .iter()
++                    .find(|(bind, _)| bind.matches(modifiers, &key, physical.as_ref()))
++                    .map(|(_, a)| *a);
++                return match action {
++                    Some(Action::Copy) => self.update(Message::Copy),
++                    Some(Action::Paste) => self.update(Message::Paste),
++                    Some(Action::NewTab) => self.new_tab(),
++                    Some(Action::CloseTab) => match self.tabs.get(self.active) {
++                        Some(t) => self.close_tab(t.id),
++                        None => Task::none(),
++                    },
++                    Some(Action::NextTab) if !self.tabs.is_empty() => self.select((self.active + 1) % self.tabs.len()),
++                    Some(Action::PrevTab) if !self.tabs.is_empty() => {
++                        self.select((self.active + self.tabs.len() - 1) % self.tabs.len())
++                    }
++                    _ => Task::none(),
++                };
++            }
++            Message::Copy => {
++                if let Some(text) = self.active_term().and_then(|t| t.lock().ok()?.term.lock().selection_to_string()) {
++                    return iced::clipboard::write(text);
++                }
++            }
++            Message::Paste => {
++                return iced::clipboard::read().map(|v| match v {
++                    Some(v) => cosmic::Action::App(Message::PasteValue(v)),
++                    None => cosmic::Action::None,
++                });
++            }
++            Message::PasteValue(v) => {
++                if let Some(t) = self.active_term().and_then(|t| t.lock().ok()) {
++                    t.paste(v);
++                }
++            }
++            Message::RightClick => {
++                // Like Windows Terminal: copy the selection (and clear it), else paste.
++                let selection = self.active_term().and_then(|t| {
++                    let mut t = t.lock().ok()?;
++                    let text = {
++                        let mut term = t.term.lock();
++                        let text = term.selection_to_string();
++                        term.selection = None;
++                        text
++                    };
++                    t.needs_update = true;
++                    text
++                });
++                return match selection.filter(|s| !s.is_empty()) {
++                    Some(text) => iced::clipboard::write(text),
++                    None => self.update(Message::Paste),
++                };
++            }
++        }
++        Task::none()
++    }
++
++    fn view(&self) -> Element<'_, Message> {
++        widget::Space::new().into()
++    }
++
++    fn view_window(&self, id: window::Id) -> Element<'_, Message> {
++        if self.surface != Some(id) {
++            return widget::Space::new().into();
++        }
++        let progress = self.reveal.progress();
++        widget::responsive(move |size| {
++            let width = WIDTH.min(size.width - 48.0).max(320.0);
++            let height = (size.height * 0.48).clamp(300.0, 620.0);
++            let body: Element<'_, Message> = match self.active_term() {
++                Some(term) => terminal_box::terminal_box(term, &self.key_binds)
++                    .id(TERMINAL_ID.clone())
++                    .padding([10, 22, 12, 22])
++                    .opacity(0.0)
++                    .show_headerbar(false)
++                    .sharp_corners(true)
++                    .on_right_click(|| Message::RightClick)
++                    .into(),
++                None => widget::container(widget::text::body("Starting…")).center(Length::Fill).into(),
++            };
++            let content = widget::column::with_capacity(5)
++                .push(self.tab_bar())
++                .push(line())
++                .push(widget::container(body).height(Length::Fill))
++                .push(line())
++                .push(self.footer());
++            let panel = widget::mouse_area(
++                widget::container(content)
++                    .width(Length::Fixed(width))
++                    .height(Length::Fixed(height))
++                    .class(panel_style(progress)),
++            )
++            .on_press(Message::Keep);
++            // Drops from the top edge: the panel unrolls as it opens.
++            let top = widget::container(wlui_common::unfold(panel, progress))
++                .width(Length::Fill)
++                .align_x(Alignment::Center);
++            iced::widget::stack![
++                widget::mouse_area(widget::Space::new().width(Length::Fill).height(Length::Fill))
++                    .on_press(Message::Outside),
++                top,
++            ]
++            .into()
++        })
++        .into()
++    }
++
++    fn subscription(&self) -> Subscription<Message> {
++        struct TermEvents;
++        let mut subs = vec![Subscription::run_with(std::any::TypeId::of::<TermEvents>(), |_| {
++            stream::channel(100, |mut output: iced::futures::channel::mpsc::Sender<Message>| async move {
++                let (tx, mut rx) = mpsc::unbounded_channel();
++                let _ = output.send(Message::EventTx(tx)).await;
++                while let Some((id, event)) = rx.recv().await {
++                    let msg = TermEventMsg(std::sync::Arc::new(Mutex::new(Some(event))));
++                    let _ = output.send(Message::Term(id, msg)).await;
++                }
++                std::future::pending::<()>().await;
++            })
++        })];
++        if self.surface.is_some() {
++            subs.push(wlui_common::frames(self.reveal.running() || self.reveal.closing()).map(|_| Message::Frame));
++            subs.push(event::listen_with(|e, _, _| match e {
++                iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { key, modifiers, physical_key, .. }) => {
++                    Some(Message::Key(modifiers, key, Some(physical_key)))
++                }
++                _ => None,
++            }));
++        }
++        Subscription::batch(subs)
++    }
++}
++
++impl App {
++    fn term_event(&mut self, id: u64, event: TermEvent) -> Task<Message> {
++        let Some(n) = self.tabs.iter().position(|t| t.id == id) else { return Task::none() };
++        match event {
++            TermEvent::ClipboardStore(ClipboardType::Clipboard, data) => return iced::clipboard::write(data),
++            TermEvent::ClipboardLoad(ClipboardType::Clipboard, callback) => {
++                let term = self.tabs[n].id;
++                return iced::clipboard::read().map(move |data| {
++                    let text = callback(&data.unwrap_or_default());
++                    cosmic::Action::App(Message::Term(
++                        term,
++                        TermEventMsg(std::sync::Arc::new(Mutex::new(Some(TermEvent::PtyWrite(text))))),
++                    ))
++                });
++            }
++            TermEvent::ColorRequest(index, f) => {
++                if let Ok(t) = self.tabs[n].term.lock() {
++                    let text = f(t.effective_color(index));
++                    t.input_no_scroll(text.into_bytes());
++                }
++            }
++            TermEvent::PtyWrite(text) => {
++                if let Ok(t) = self.tabs[n].term.lock() {
++                    t.input_no_scroll(text.into_bytes());
++                }
++            }
++            TermEvent::TextAreaSizeRequest(f) => {
++                if let Ok(t) = self.tabs[n].term.lock() {
++                    let text = f(t.size().into());
++                    t.input_no_scroll(text.into_bytes());
++                }
++            }
++            TermEvent::Title(title) => self.tabs[n].title = short_title(&title, self.shell_name.as_deref()),
++            TermEvent::ResetTitle => self.tabs[n].title = self.shell_name.clone().unwrap_or_else(|| "shell".into()),
++            TermEvent::Exit => return self.close_tab(id),
++            TermEvent::MouseCursorDirty | TermEvent::Wakeup => {
++                if let Ok(mut t) = self.tabs[n].term.lock() {
++                    t.needs_update = true;
++                }
++            }
++            _ => {}
++        }
++        Task::none()
++    }
++}
++
++/// What a tab shows for a window title like "you@pc: ~/servers": the folder
++/// ("servers"), the shell's name at home, or the title itself (shortened).
++fn short_title(title: &str, shell: Option<&str>) -> String {
++    let t = title.rsplit_once(": ").map_or(title, |(_, rest)| rest).trim();
++    let t = if t == "~" || t.is_empty() {
++        shell.unwrap_or("shell")
++    } else if t.starts_with('~') || t.starts_with('/') {
++        t.trim_end_matches('/').rsplit('/').next().unwrap_or(t)
++    } else {
++        t
++    };
++    let mut out: String = t.chars().take(22).collect();
++    if t.chars().count() > 22 {
++        out.push('…');
++    }
++    out
++}
++
++/// Your login shell's name on the host ("zsh").
++fn host_shell_name() -> Option<String> {
++    let out = std::process::Command::new("flatpak-spawn")
++        .args(["--host", "sh", "-c", r#"getent passwd "$(id -un)" | cut -d: -f7"#])
++        .output()
++        .ok()?;
++    let path = String::from_utf8_lossy(&out.stdout).trim().to_string();
++    path.rsplit('/').next().filter(|s| !s.is_empty()).map(str::to_string)
++}
++
++/// The design's palette on the glass, with the accent for cyan.
++fn colors(accent: Color) -> Colors {
++    let rgb = |v: u32| Some(Rgb { r: (v >> 16) as u8, g: (v >> 8) as u8, b: v as u8 });
++    let a = Some(Rgb { r: (accent.r * 255.0) as u8, g: (accent.g * 255.0) as u8, b: (accent.b * 255.0) as u8 });
++    let mut c = Colors::default();
++    // 6×6×6 cube and greys, as xterm.
++    for v in 16..=231u16 {
++        let level = |x: u16| if x == 0 { 0 } else { (x * 40 + 55) as u8 };
++        let i = v - 16;
++        c[v as usize] = Some(Rgb { r: level(i / 36), g: level(i / 6 % 6), b: level(i % 6) });
++    }
++    for v in 232..=255u16 {
++        let g = ((v - 232) * 10 + 8) as u8;
++        c[v as usize] = Some(Rgb { r: g, g, b: g });
++    }
++    use NamedColor::*;
++    let set = |c: &mut Colors, n: NamedColor, v: Option<Rgb>| c[n] = v;
++    set(&mut c, Black, rgb(0x1b1f27));
++    set(&mut c, Red, rgb(0xf28b82));
++    set(&mut c, Green, rgb(0x6ee59a));
++    set(&mut c, Yellow, rgb(0xf0c06a));
++    set(&mut c, Blue, rgb(0x8ab4ff));
++    set(&mut c, Magenta, rgb(0xc79bff));
++    set(&mut c, Cyan, a);
++    set(&mut c, White, rgb(0xc9ced9));
++    set(&mut c, BrightBlack, rgb(0x8c93a3));
++    set(&mut c, BrightRed, rgb(0xf6a49c));
++    set(&mut c, BrightGreen, rgb(0x8eedb2));
++    set(&mut c, BrightYellow, rgb(0xf5d08f));
++    set(&mut c, BrightBlue, rgb(0xa8c7ff));
++    set(&mut c, BrightMagenta, rgb(0xd7b6ff));
++    set(&mut c, BrightCyan, a);
++    set(&mut c, BrightWhite, rgb(0xeef0f4));
++    for (dim, from) in [
++        (DimBlack, Black),
++        (DimRed, Red),
++        (DimGreen, Green),
++        (DimYellow, Yellow),
++        (DimBlue, Blue),
++        (DimMagenta, Magenta),
++        (DimCyan, Cyan),
++        (DimWhite, White),
++    ] {
++        c[dim] = c[from].map(|v| Rgb { r: v.r * 2 / 3, g: v.g * 2 / 3, b: v.b * 2 / 3 });
++    }
++    set(&mut c, Foreground, rgb(0xc9ced9));
++    set(&mut c, Background, rgb(0x14171e));
++    set(&mut c, Cursor, rgb(0xeef0f4));
++    set(&mut c, BrightForeground, rgb(0xeef0f4));
++    set(&mut c, DimForeground, rgb(0x8c93a3));
++    c
++}
++
++/// Hairline between the tab bar, the terminal and the footer.
++fn line() -> Element<'static, Message> {
++    widget::container(widget::Space::new().width(Length::Fill).height(Length::Fixed(1.0)))
++        .class(wlui_common::fill(Color::from_rgba(1.0, 1.0, 1.0, 0.06), 0.0))
++        .into()
++}
++
++/// The tab's dot: neon accent with a glow when active, dim otherwise.
++fn dot(on: bool) -> Element<'static, Message> {
++    widget::container(widget::Space::new().width(Length::Fixed(7.0)).height(Length::Fixed(7.0)))
++        .class(theme::Container::custom(move |t| {
++            let accent = neon(t);
++            widget::container::Style {
++                background: Some(if on { accent } else { Color::from_rgba(1.0, 1.0, 1.0, 0.25) }.into()),
++                border: iced::Border { radius: 4.0.into(), ..Default::default() },
++                shadow: if on {
++                    iced::Shadow { color: Color { a: 0.9, ..accent }, offset: iced::Vector::ZERO, blur_radius: 8.0 }
++                } else {
++                    iced::Shadow::default()
++                },
++                ..Default::default()
++            }
++        }))
++        .into()
++}
++
++/// The accent, a little brighter, for the neon tabs.
++fn neon(t: &cosmic::Theme) -> Color {
++    let a: Color = t.cosmic().accent_color().into();
++    let lift = |c: f32| (c + (1.0 - c) * 0.18).min(1.0);
++    Color::from_rgb(lift(a.r), lift(a.g), lift(a.b))
++}
++
++/// Tabs are pills: the active one glows in the accent colour, like neon.
++fn tab_style(on: bool) -> theme::Button {
++    let style = move |t: &cosmic::Theme, hover: bool| {
++        let accent = neon(t);
++        let (bg, fg, border) = if on {
++            (Color { a: 0.16, ..accent }, accent, Color { a: 0.75, ..accent })
++        } else {
++            (
++                Color::from_rgba(1.0, 1.0, 1.0, if hover { 0.07 } else { 0.0 }),
++                Color::from_rgb(0.655, 0.678, 0.733),
++                Color::TRANSPARENT,
++            )
++        };
++        button::Style {
++            background: Some(bg.into()),
++            border_radius: 15.0.into(),
++            border_width: 1.0,
++            border_color: border,
++            text_color: Some(fg),
++            icon_color: Some(fg),
++            ..button::Style::new()
++        }
++    };
++    theme::Button::Custom {
++        active: Box::new(move |_, t| style(t, false)),
++        disabled: Box::new(move |t| style(t, false)),
++        hovered: Box::new(move |_, t| style(t, true)),
++        pressed: Box::new(move |_, t| style(t, true)),
++    }
++}
++
++/// The round "+" button.
++fn round_style() -> theme::Button {
++    let style = move |hover: bool| {
++        let fg = Color::from_rgb(0.655, 0.678, 0.733);
++        button::Style {
++            background: hover.then(|| Color::from_rgba(1.0, 1.0, 1.0, 0.10).into()),
++            border_radius: 15.0.into(),
++            text_color: Some(fg),
++            icon_color: Some(fg),
++            ..button::Style::new()
++        }
++    };
++    theme::Button::Custom {
++        active: Box::new(move |_, _| style(false)),
++        disabled: Box::new(move |_| style(false)),
++        hovered: Box::new(move |_, _| style(true)),
++        pressed: Box::new(move |_, _| style(true)),
++    }
++}
++
++/// Glass that hangs from the top edge: square top, round bottom corners, a
++/// faint accent line along the bottom edge.
++fn panel_style(alpha: f32) -> theme::Container<'static> {
++    theme::Container::custom(move |t| {
++        let mut s = wlui_common::glass_style(t, alpha, true);
++        s.border.radius = [0.0, 0.0, 16.0, 16.0].into();
++        s.text_color = Some(Color::from_rgb(0.933, 0.941, 0.957));
++        s.icon_color = s.text_color;
++        s
++    })
++}
++
++/// A soft accent glow behind the active tab: the neon look.
++fn glow(content: Element<'_, Message>) -> Element<'_, Message> {
++    widget::container(content)
++        .class(theme::Container::custom(|t| widget::container::Style {
++            border: iced::Border { radius: 15.0.into(), ..Default::default() },
++            shadow: iced::Shadow { color: Color { a: 0.55, ..neon(t) }, offset: iced::Vector::ZERO, blur_radius: 14.0 },
++            ..Default::default()
++        }))
++        .into()
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn titles() {
++        assert_eq!(short_title("casper@pop-os: ~/servers", Some("zsh")), "servers");
++        assert_eq!(short_title("casper@pop-os: ~", Some("zsh")), "zsh");
++        assert_eq!(short_title("vim notes.md", Some("zsh")), "vim notes.md");
++        assert_eq!(short_title("cargo build --release --locked -p x", None), "cargo build --release …");
++    }
++
++    #[test]
++    fn shortcuts_are_unique() {
++        assert_eq!(key_binds().len(), 8);
++    }
++}
+diff --git a/wlui-terminal/src/mouse_reporter.rs b/wlui-terminal/src/mouse_reporter.rs
+new file mode 100644
+index 0000000..e426a19
+--- /dev/null
++++ b/wlui-terminal/src/mouse_reporter.rs
+@@ -0,0 +1,241 @@
++use cosmic::{
++    iced::mouse::{Event as MouseEvent, ScrollDelta},
++    iced::{Event, keyboard::Modifiers, mouse::Button},
++};
++
++#[derive(Default)]
++pub struct MouseReporter {
++    last_movment_x: Option<u32>,
++    last_movment_y: Option<u32>,
++    accumulated_scroll_x: f32,
++    accumulated_scroll_y: f32,
++    button: Option<Button>,
++}
++
++impl MouseReporter {
++    pub fn accumulate_scroll(
++        &mut self,
++        delta: ScrollDelta,
++        cell_width: f32,
++        cell_height: f32,
++    ) -> (i32, i32) {
++        match delta {
++            ScrollDelta::Lines { x, y } => {
++                self.accumulated_scroll_x += x;
++                self.accumulated_scroll_y += y;
++            }
++            ScrollDelta::Pixels { x, y } => {
++                self.accumulated_scroll_x += x / cell_width;
++                self.accumulated_scroll_y += y / cell_height;
++            }
++        }
++
++        let lines_x = self.accumulated_scroll_x as i32;
++        let lines_y = self.accumulated_scroll_y as i32;
++        self.accumulated_scroll_x -= lines_x as f32;
++        self.accumulated_scroll_y -= lines_y as f32;
++        (lines_x, lines_y)
++    }
++
++    fn button_number(button: Button) -> Option<u8> {
++        match button {
++            Button::Left => Some(0),
++            Button::Middle => Some(1),
++            Button::Right => Some(2),
++            _ => None,
++        }
++    }
++
++    //Implemented according to
++    //https://invisible-island.net/xterm/ctlseqs/ctlseqs.html#h2-Mouse-Tracking
++    pub fn normal_mouse_code(
++        &mut self,
++        event: Event,
++        modifiers: &Modifiers,
++        is_utf8: bool,
++        x: u32,
++        y: u32,
++    ) -> Option<Vec<u8>> {
++        //Buttons are handle slightly different between normal and sgr
++        //for normal/utf8 the button release is always reported as button 3
++        let mut button = (match event {
++            Event::Mouse(MouseEvent::ButtonPressed(b)) => {
++                self.button = Some(b);
++                Self::button_number(b)
++            }
++            Event::Mouse(MouseEvent::ButtonReleased(_b)) => {
++                self.button = None;
++                Some(3)
++            }
++            Event::Mouse(MouseEvent::CursorMoved { .. }) => {
++                //Button pressed is reported as button 32 + 0,1,2 and event code M
++                //And only reported if a button is previously pressed
++                if (self.last_movment_x, self.last_movment_y) == (Some(x), Some(y)) {
++                    return None;
++                } else {
++                    self.last_movment_x = Some(x);
++                    self.last_movment_y = Some(y);
++                }
++                //It seems that we should add 32 to signal movement even for normal mode
++                //On button-motion events, xterm adds 32 to the event code (the third
++                //character, Cb).
++                //For example, motion into cell x,y with button 1 down is reported as
++                //CSI M @ CxCy ( @  = 32 + 0 (button 1) + 32 (motion indicator) ).
++                self.button.and_then(Self::button_number).map(|b| b + 32)
++            }
++            _ => None,
++        })?;
++
++        if modifiers.shift() {
++            button += 4;
++        }
++        if modifiers.alt() {
++            button += 8;
++        }
++        if modifiers.control() {
++            button += 16;
++        }
++
++        //Normal mode have a max of 223 (255 - 32), while utf8 extend this to 2015
++        let max_point: usize = if is_utf8 { 2015 } else { 223 };
++        if x as usize >= max_point || y as usize >= max_point {
++            return None;
++        }
++
++        let utf8_encode_and_append = |mut pos: u32, dest: &mut Vec<u8>| {
++            pos += 1 + 32;
++            let mut utf8 = [0; 2]; //This is large enough since we have a max of 2015
++            dest.extend_from_slice(
++                (char::from_u32(pos).unwrap()) //This unwrap and encode_utf8 is safe due to our
++                    //specific range, pos will max be 2047
++                    .encode_utf8(&mut utf8)
++                    .as_bytes(),
++            );
++        };
++
++        //SPEC: Likewise, Cb will be UTF-8 encoded, to reduce confusion with wheel mouse events.
++        //Always, or only when the the cooardinates is used? No other terminal seems to do this a
++        //all? Doing what they are doing for now.
++        let mut buf: Vec<u8> = vec![b'\x1b', b'[', b'M', 32 + button];
++        //Should we remove 32+button from previous line, and use this instead? Or only on >= 95
++        //utf8_encode_and_append(32 + button, &mut buf);
++
++        //For utf8 spec say: For positions less than 95, the resulting output is identical under both modes.
++        //But also: Under normal mouse mode, positions outside (160,94) result in byte pairs which can be interpreted as a single UTF-8
++        if is_utf8 && x >= 95 {
++            utf8_encode_and_append(x, &mut buf);
++        } else {
++            //SPEC: For positions less than 95, the resulting output is identical under both modes.
++            buf.push(32 + 1 + x as u8);
++        }
++
++        if is_utf8 && y >= 95 {
++            utf8_encode_and_append(y, &mut buf);
++        } else {
++            //SPEC For positions less than 95, the resulting output is identical under both modes.
++            buf.push(32 + 1 + y as u8);
++        }
++        Some(buf)
++    }
++
++    pub fn sgr_mouse_code(
++        &mut self,
++        event: Event,
++        modifiers: &Modifiers,
++        x: u32,
++        y: u32,
++    ) -> Option<Vec<u8>> {
++        let (button_no, event_code) = (match event {
++            Event::Mouse(MouseEvent::ButtonPressed(button)) => {
++                //Button pressed is reported as button 0,1,2 and event code M
++                self.button = Some(button);
++                Some((Self::button_number(button), "M"))
++            }
++            Event::Mouse(MouseEvent::ButtonReleased(button)) => {
++                //Button pressed is reported as button 0,1,2 and event code m
++                self.button = None;
++                Some((Self::button_number(button), "m"))
++            }
++            Event::Mouse(MouseEvent::CursorMoved { .. }) => {
++                //Button pressed is reported as button 32 + 0,1,2 and event code M
++                //And only reported if a button is previously pressed
++                if (self.last_movment_x, self.last_movment_y) == (Some(x), Some(y)) {
++                    return None;
++                } else {
++                    self.last_movment_x = Some(x);
++                    self.last_movment_y = Some(y);
++                }
++                self.button
++                    .map(|button| (Self::button_number(button).map(|b| b + 32), "M"))
++            }
++            _ => None,
++        })?;
++
++        if let Some(mut button_no) = button_no {
++            if modifiers.shift() {
++                button_no += 4;
++            }
++            if modifiers.alt() {
++                button_no += 8;
++            }
++            if modifiers.control() {
++                button_no += 16;
++            }
++            let term_code = format!("\x1b[<{};{};{}{}", button_no, x + 1, y + 1, event_code);
++            Some(term_code.as_bytes().to_vec())
++        } else {
++            None
++        }
++    }
++
++    #[allow(clippy::too_many_arguments)]
++    pub fn sgr_mouse_wheel_scroll(
++        &mut self,
++        term_cell_width: f32,
++        term_cell_height: f32,
++        delta: ScrollDelta,
++        modifiers: &Modifiers,
++        x: u32,
++        y: u32,
++    ) -> impl Iterator<Item = Vec<u8>> {
++        let (lines_x, lines_y) = self.accumulate_scroll(delta, term_cell_width, term_cell_height);
++
++        //Resolve modifier flags
++        let mut modifier_flags = 0;
++
++        if modifiers.shift() {
++            modifier_flags += 4;
++        }
++        if modifiers.alt() {
++            modifier_flags += 8;
++        }
++        if modifiers.control() {
++            modifier_flags += 16;
++        };
++
++        //Resolve base inputs
++        let button_no_y = match lines_y.cmp(&0) {
++            std::cmp::Ordering::Less => 65,    //Wheel Down
++            std::cmp::Ordering::Greater => 64, //Wheel Up
++            std::cmp::Ordering::Equal => 0,    //Unused
++        };
++
++        let button_no_x = match lines_x.cmp(&0) {
++            std::cmp::Ordering::Less => 66,    //Wheel Left
++            std::cmp::Ordering::Greater => 67, //Wheel Right
++            std::cmp::Ordering::Equal => 0,    //Unused
++        };
++
++        //Generate term codes
++        let x_iter = std::iter::repeat_n(button_no_x, lines_x.unsigned_abs() as _);
++        let y_iter = std::iter::repeat_n(button_no_y, lines_y.unsigned_abs() as _);
++
++        x_iter
++            .chain(y_iter)
++            .map(move |button_no| button_no + modifier_flags)
++            .map(move |button_no| {
++                let term_code = format!("\x1b[<{};{};{}M", button_no, x + 1, y + 1);
++                term_code.as_bytes().to_vec()
++            })
++    }
++}
+diff --git a/wlui-terminal/src/terminal.rs b/wlui-terminal/src/terminal.rs
+new file mode 100644
+index 0000000..9c48b66
+--- /dev/null
++++ b/wlui-terminal/src/terminal.rs
+@@ -0,0 +1,1141 @@
++// SPDX-License-Identifier: GPL-3.0-only
++// From COSMIC Terminal (pop-os/cosmic-term, epoch 1.10), trimmed for the
++// Windows-like UI drop-down terminal: tabs by number, fixed font settings.
++
++use alacritty_terminal::{
++    Term,
++    event::{Event, EventListener, Notify, OnResize, WindowSize},
++    event_loop::{EventLoop, Msg, Notifier},
++    grid::Dimensions,
++    index::{Boundary, Column, Direction, Line, Point, Side},
++    selection::{Selection, SelectionType},
++    sync::FairMutex,
++    term::{
++        Config, TermDamage, TermMode,
++        cell::Flags,
++        color::Colors,
++        search::RegexSearch,
++        viewport_to_point,
++    },
++    tty::{self, Options},
++    vte::ansi::{Color, CursorShape, NamedColor, Rgb},
++};
++use cosmic::iced::{advanced::graphics::text::font_system, mouse::ScrollDelta};
++use cosmic_text::{
++    Attrs, AttrsList, Buffer, BufferLine, CacheKeyFlags, Family, LineEnding, Metrics, Shaping, Weight, Wrap,
++};
++use indexmap::IndexSet;
++use std::{
++    borrow::Cow,
++    fs, io, mem,
++    path::PathBuf,
++    sync::{
++        Arc, Weak,
++        atomic::{AtomicU32, Ordering},
++    },
++    time::Instant,
++};
++use tokio::sync::mpsc;
++
++pub use alacritty_terminal::grid::Scroll as TerminalScroll;
++
++use crate::mouse_reporter::MouseReporter;
++
++/// Tab number and what the terminal reported.
++pub type TermEvent = (u64, Event);
++
++/// Minimum contrast between a fixed cursor color and the cell's background.
++/// Duplicated from alacritty
++pub const MIN_CURSOR_CONTRAST: f64 = 1.5;
++
++/// Maximum number of linewraps followed outside of the viewport during search highlighting.
++/// Duplicated from you guessed it.
++/// A regex expression can start or end outside the visible screen. Therefore, without this constant, some regular expressions would not match at the top and bottom.
++pub const MAX_SEARCH_LINES: usize = 100;
++
++/// https://github.com/alacritty/alacritty/blob/4a7728bf7fac06a35f27f6c4f31e0d9214e5152b/alacritty/src/config/ui_config.rs#L36-L39
++fn url_regex_search() -> RegexSearch {
++    let url_regex = "(ipfs:|ipns:|magnet:|mailto:|gemini://|gopher://|https://|http://|news:|file:|git://|ssh:|ftp://)\
++                         [^\u{0000}-\u{001F}\u{007F}-\u{009F}<>\"\\s{-}\\^⟨⟩`]+";
++    RegexSearch::new(url_regex).unwrap()
++}
++
++#[derive(Clone, Copy, Debug)]
++pub struct Size {
++    pub width: u32,
++    pub height: u32,
++    pub cell_width: f32,
++    pub cell_height: f32,
++}
++
++impl Dimensions for Size {
++    fn total_lines(&self) -> usize {
++        self.screen_lines()
++    }
++
++    fn screen_lines(&self) -> usize {
++        ((self.height as f32) / self.cell_height).floor() as usize
++    }
++
++    fn columns(&self) -> usize {
++        ((self.width as f32) / self.cell_width).floor() as usize
++    }
++}
++
++impl From<Size> for WindowSize {
++    fn from(size: Size) -> Self {
++        Self {
++            num_lines: size.screen_lines() as u16,
++            num_cols: size.columns() as u16,
++            cell_width: size.cell_width as u16,
++            cell_height: size.cell_height as u16,
++        }
++    }
++}
++
++#[derive(Clone)]
++pub struct EventProxy(u64, mpsc::UnboundedSender<TermEvent>);
++
++impl EventListener for EventProxy {
++    fn send_event(&self, event: Event) {
++        let _ = self.1.send((self.0, event));
++    }
++}
++
++fn as_bright(mut color: Color) -> Color {
++    if let Color::Named(named) = color {
++        color = Color::Named(named.to_bright());
++    }
++    color
++}
++
++fn as_dim(mut color: Color) -> Color {
++    if let Color::Named(named) = color {
++        color = Color::Named(named.to_dim());
++    }
++    color
++}
++
++pub static WINDOW_BG_COLOR: AtomicU32 = AtomicU32::new(0xFF000000);
++
++fn convert_color(colors: &Colors, color: Color) -> cosmic_text::Color {
++    let rgb = match color {
++        Color::Named(named_color) => match colors[named_color] {
++            Some(rgb) => rgb,
++            None => {
++                if named_color == NamedColor::Background {
++                    // Allow using an unset background
++                    return cosmic_text::Color(WINDOW_BG_COLOR.load(Ordering::SeqCst));
++                } else {
++                    log::warn!("missing named color {:?}", named_color);
++                    Rgb::default()
++                }
++            }
++        },
++        Color::Spec(rgb) => rgb,
++        Color::Indexed(index) => {
++            if let Some(rgb) = colors[index as usize] {
++                rgb
++            } else {
++                log::warn!("missing indexed color {}", index);
++                Rgb::default()
++            }
++        }
++    };
++    cosmic_text::Color::rgb(rgb.r, rgb.g, rgb.b)
++}
++
++#[derive(Debug, PartialEq, Eq, Hash, Clone)]
++pub struct Metadata {
++    pub bg: cosmic_text::Color,
++    pub underline_color: cosmic_text::Color,
++    pub flags: Flags,
++}
++
++impl Metadata {
++    fn new(bg: cosmic_text::Color, underline_color: cosmic_text::Color) -> Self {
++        let flags = Flags::empty();
++        Self {
++            bg,
++            underline_color,
++            flags,
++        }
++    }
++
++    fn with_underline_color(self, underline_color: cosmic_text::Color) -> Self {
++        Self {
++            underline_color,
++            ..self
++        }
++    }
++
++    fn with_flags(self, flags: Flags) -> Self {
++        Self { flags, ..self }
++    }
++}
++
++pub struct Terminal {
++    pub metadata_set: IndexSet<Metadata>,
++    pub needs_update: bool,
++    pub term: Arc<FairMutex<Term<EventProxy>>>,
++    pub url_regex_search: RegexSearch,
++    pub regex_matches: Vec<alacritty_terminal::term::search::Match>,
++    pub active_regex_match: Option<alacritty_terminal::term::search::Match>,
++    pub active_hyperlink_id: Option<String>,
++    bold_font_weight: Weight,
++    buffer: Arc<Buffer>,
++    is_focused: bool,
++    colors: Colors,
++    default_attrs: Attrs<'static>,
++    dim_font_weight: Weight,
++    mouse_reporter: MouseReporter,
++    notifier: Notifier,
++    search_regex_opt: Option<RegexSearch>,
++    search_value: String,
++    shell_pid: Option<u32>,
++    size: Size,
++    use_bright_bold: bool,
++    zoom_adj: i8,
++}
++
++impl Terminal {
++    //TODO: error handling
++    #[allow(clippy::too_many_arguments)]
++    pub fn new(
++        tab: u64,
++        event_tx: mpsc::UnboundedSender<TermEvent>,
++        config: Config,
++        options: Options,
++        colors: Colors,
++        metrics: Metrics,
++    ) -> Result<Self, io::Error> {
++        let font_stretch = cosmic_text::Stretch::Normal;
++        let font_weight = Weight::NORMAL.0;
++        let dim_font_weight = Weight::NORMAL.0;
++        let bold_font_weight = Weight::BOLD.0;
++        let use_bright_bold = false;
++
++        let default_bg = convert_color(&colors, Color::Named(NamedColor::Background));
++        let default_fg = convert_color(&colors, Color::Named(NamedColor::Foreground));
++
++        let mut metadata_set = IndexSet::new();
++        let default_metada = Metadata::new(default_bg, default_fg);
++        let (default_metada_idx, _) = metadata_set.insert_full(default_metada);
++
++        //TODO: set color to default fg
++        let default_attrs = Attrs::new()
++            .family(Family::Monospace)
++            .weight(Weight(font_weight))
++            .stretch(font_stretch)
++            .color(default_fg)
++            .metadata(default_metada_idx);
++
++        let mut buffer = Buffer::new_empty(metrics);
++
++        let (cell_width, cell_height) = {
++            let mut font_system = font_system().write().unwrap();
++            let font_system = font_system.raw();
++            buffer.set_wrap(Wrap::None);
++
++            // Use size of space to determine cell size
++            buffer.set_text(" ", &default_attrs, Shaping::Advanced, None);
++            let layout = buffer.line_layout(font_system, 0).unwrap();
++            let w = layout[0].w;
++            buffer.set_monospace_width(Some(w));
++            (w, metrics.line_height)
++        };
++
++        let size = Size {
++            width: (80.0 * cell_width).ceil() as u32,
++            height: (24.0 * cell_height).ceil() as u32,
++            cell_width,
++            cell_height,
++        };
++        let event_proxy = EventProxy(tab, event_tx);
++        let term = Arc::new(FairMutex::new(Term::new(
++            config,
++            &size,
++            event_proxy.clone(),
++        )));
++
++        let window_id = 0;
++        let pty = tty::new(&options, size.into(), window_id)?;
++        #[cfg(not(windows))]
++        let shell_pid = Some(pty.child().id());
++        #[cfg(windows)]
++        let shell_pid = pty.child_watcher().pid().map(|pid| pid.get());
++
++        let pty_event_loop =
++            EventLoop::new(term.clone(), event_proxy, pty, options.drain_on_exit, false)?;
++        let notifier = Notifier(pty_event_loop.channel());
++        let _pty_join_handle = pty_event_loop.spawn();
++
++        Ok(Self {
++            active_regex_match: None,
++            active_hyperlink_id: None,
++            url_regex_search: url_regex_search(),
++            regex_matches: Vec::new(),
++            bold_font_weight: Weight(bold_font_weight),
++            buffer: Arc::new(buffer),
++            colors,
++            default_attrs,
++            dim_font_weight: Weight(dim_font_weight),
++            metadata_set,
++            mouse_reporter: Default::default(),
++            needs_update: true,
++            notifier,
++            search_regex_opt: None,
++            search_value: String::new(),
++            shell_pid,
++            size,
++            term,
++            use_bright_bold,
++            zoom_adj: Default::default(),
++            is_focused: true,
++        })
++    }
++
++    pub fn buffer_weak(&self) -> Weak<Buffer> {
++        Arc::downgrade(&self.buffer)
++    }
++
++    /// Get the internal [`Buffer`]
++    pub fn with_buffer<F: FnOnce(&Buffer) -> T, T>(&self, f: F) -> T {
++        f(&self.buffer)
++    }
++
++    /// Get the internal [`Buffer`], mutably
++    pub fn with_buffer_mut<F: FnOnce(&mut Buffer) -> T, T>(&mut self, f: F) -> T {
++        f(Arc::make_mut(&mut self.buffer))
++    }
++
++    pub fn colors(&self) -> &Colors {
++        &self.colors
++    }
++
++    pub fn effective_color(&self, index: usize) -> Rgb {
++        if index == NamedColor::Background as usize {
++            self.colors[index].unwrap_or_else(|| {
++                // Allow using an unset background
++                let [r, g, b, _] =
++                    cosmic_text::Color(WINDOW_BG_COLOR.load(Ordering::SeqCst)).as_rgba();
++                Rgb { r, g, b }
++            })
++        } else {
++            self.colors[index].unwrap_or_default()
++        }
++    }
++
++    pub fn default_attrs(&self) -> &Attrs<'static> {
++        &self.default_attrs
++    }
++
++    pub fn size(&self) -> Size {
++        self.size
++    }
++
++    pub fn zoom_adj(&self) -> i8 {
++        self.zoom_adj
++    }
++
++    pub fn set_zoom_adj(&mut self, value: i8) {
++        self.zoom_adj = value;
++    }
++
++    pub fn set_focused(&mut self, is_focused: bool) {
++        let focus_changed = self.is_focused != is_focused;
++        self.is_focused = is_focused;
++
++        if focus_changed {
++            let report_focus = self.term.lock().mode().contains(TermMode::FOCUS_IN_OUT);
++            if report_focus {
++                const FOCUS_IN: &[u8] = b"\x1b[I";
++                const FOCUS_OUT: &[u8] = b"\x1b[O";
++
++                let input = if is_focused { FOCUS_IN } else { FOCUS_OUT };
++                self.input_no_scroll(input);
++            }
++        }
++    }
++
++    pub fn redraw(&self) -> bool {
++        self.buffer.redraw()
++    }
++
++    pub fn set_redraw(&mut self, redraw: bool) {
++        self.with_buffer_mut(|buffer| buffer.set_redraw(redraw));
++    }
++
++    pub fn input_no_scroll<I: Into<Cow<'static, [u8]>>>(&self, input: I) {
++        self.notifier.notify(input);
++    }
++
++    pub fn working_directory(&self) -> Option<PathBuf> {
++        #[cfg(target_os = "linux")]
++        {
++            let shell_pid = self.shell_pid?;
++            fs::read_link(format!("/proc/{shell_pid}/cwd")).ok()
++        }
++
++        #[cfg(not(target_os = "linux"))]
++        {
++            None
++        }
++    }
++
++    pub fn input_scroll<I: Into<Cow<'static, [u8]>>>(&self, input: I) {
++        self.input_no_scroll(input);
++        self.scroll(TerminalScroll::Bottom);
++    }
++
++    pub fn paste(&self, value: String) {
++        // This code is ported from alacritty
++        let bracketed_paste = {
++            let term = self.term.lock();
++            term.mode().contains(TermMode::BRACKETED_PASTE)
++        };
++        if bracketed_paste {
++            self.input_no_scroll(&b"\x1b[200~"[..]);
++            self.input_no_scroll(value.replace('\x1b', "").into_bytes());
++            self.input_scroll(&b"\x1b[201~"[..]);
++        } else {
++            // In non-bracketed (ie: normal) mode, terminal applications cannot distinguish
++            // pasted data from keystrokes.
++            // In theory, we should construct the keystrokes needed to produce the data we are
++            // pasting... since that's neither practical nor sensible (and probably an impossible
++            // task to solve in a general way), we'll just replace line breaks (windows and unix
++            // style) with a single carriage return (\r, which is what the Enter key produces).
++            self.input_scroll(value.replace("\r\n", "\r").replace('\n', "\r").into_bytes());
++        }
++    }
++
++    pub fn resize(&mut self, width: u32, height: u32) {
++        if width != self.size.width || height != self.size.height {
++            let instant = Instant::now();
++
++            // Clamp dimensions to ensure at least 1 row and 1 column,
++            // preventing index-out-of-bounds panics in alacritty_terminal.
++            let min_width = self.size.cell_width.ceil() as u32;
++            let min_height = self.size.cell_height.ceil() as u32;
++            self.size.width = width.max(min_width);
++            self.size.height = height.max(min_height);
++
++            self.notifier.on_resize(self.size.into());
++            self.term.lock().resize(self.size);
++
++            self.with_buffer_mut(|buffer| {
++                buffer.set_size(Some(width as f32), Some(height as f32));
++            });
++
++            self.needs_update = true;
++
++            log::debug!("resize {:?}", instant.elapsed());
++        }
++    }
++
++    pub fn scroll(&self, scroll: TerminalScroll) {
++        self.term.lock().scroll_display(scroll);
++    }
++
++    pub fn scroll_to(&self, ratio: f32) {
++        let mut term = self.term.lock();
++        let grid = term.grid();
++        let total = grid.history_size() + grid.screen_lines();
++        let old_display_offset = grid.display_offset() as i32;
++        let new_display_offset =
++            ((total as f32) * (1.0 - ratio)) as i32 - grid.screen_lines() as i32;
++        term.scroll_display(TerminalScroll::Delta(
++            new_display_offset - old_display_offset,
++        ));
++    }
++
++    pub fn scrollbar(&self) -> Option<(f32, f32)> {
++        let term = self.term.lock();
++        let grid = term.grid();
++        if grid.history_size() > 0 {
++            let total = grid.history_size() + grid.screen_lines();
++            let start = total - grid.display_offset() - grid.screen_lines();
++            let end = total - grid.display_offset();
++            Some((
++                (start as f32) / (total as f32),
++                (end as f32) / (total as f32),
++            ))
++        } else {
++            None
++        }
++    }
++
++    pub fn search(&mut self, value: &str, forwards: bool) {
++        //TODO: set max lines, run in thread?
++        {
++            let mut term = self.term.lock();
++
++            if self.search_value != value {
++                match RegexSearch::new(value) {
++                    Ok(search_regex) => {
++                        self.search_regex_opt = Some(search_regex);
++                        self.search_value = value.to_string();
++                        term.selection = None;
++                    }
++                    Err(err) => {
++                        log::warn!("failed to parse regex {:?}: {}", value, err);
++                        return;
++                    }
++                }
++            }
++
++            let Some(search_regex) = &mut self.search_regex_opt else {
++                return;
++            };
++
++            // Determine search origin
++            let grid = term.grid();
++            let search_origin = match term
++                .selection
++                .as_ref()
++                .and_then(|selection| selection.to_range(&term))
++            {
++                Some(range) => {
++                    //TODO: determine correct search_origin, along with side below
++                    if forwards {
++                        range.end.add(grid, Boundary::Grid, 1)
++                    } else {
++                        range.start.sub(grid, Boundary::Grid, 1)
++                    }
++                }
++                None => {
++                    if forwards {
++                        Point::new(Line(-(grid.history_size() as i32)), Column(0))
++                    } else {
++                        Point::new(
++                            Line(grid.screen_lines() as i32 - 1),
++                            Column(grid.columns() - 1),
++                        )
++                    }
++                }
++            };
++
++            // Find next search match
++            if let Some(search_match) = term.search_next(
++                search_regex,
++                search_origin,
++                if forwards {
++                    Direction::Right
++                } else {
++                    Direction::Left
++                },
++                //TODO: determine correct side, along with search_origin above
++                if forwards { Side::Left } else { Side::Right },
++                None,
++            ) {
++                // Scroll to match
++                if forwards {
++                    term.scroll_to_point(*search_match.end());
++                } else {
++                    term.scroll_to_point(*search_match.start());
++                }
++
++                // Set selection to match
++                let mut selection =
++                    Selection::new(SelectionType::Simple, *search_match.start(), Side::Left);
++                selection.update(*search_match.end(), Side::Right);
++                term.selection = Some(selection);
++            }
++        }
++
++        self.update();
++    }
++
++    pub fn select_all(&mut self) {
++        {
++            let mut term = self.term.lock();
++            let grid = term.grid();
++            let start = Point::new(Line(-(grid.history_size() as i32)), Column(0));
++            let mut end_line = grid.bottommost_line();
++            while end_line.0 > 0 {
++                if !grid[end_line].is_clear() {
++                    break;
++                }
++                end_line.0 -= 1;
++            }
++            let end = Point::new(end_line, Column(grid.columns() - 1));
++            let mut selection = Selection::new(SelectionType::Lines, start, Side::Left);
++            selection.update(end, Side::Right);
++            term.selection = Some(selection);
++        }
++        self.update();
++    }
++
++    /// Change the colours (on an accent change), then redraw.
++    pub fn set_colors(&mut self, colors: Colors) {
++        self.colors = colors;
++        self.update_default_colors();
++        self.update();
++    }
++
++    pub fn update_default_colors(&mut self) -> bool {
++        let default_bg = convert_color(&self.colors, Color::Named(NamedColor::Background));
++        let default_fg = convert_color(&self.colors, Color::Named(NamedColor::Foreground));
++
++        let new_default_metadata = Metadata::new(default_bg, default_fg);
++        let curr_metada_idx = self.default_attrs().metadata;
++
++        let updated = new_default_metadata != self.metadata_set[curr_metada_idx];
++
++        if updated {
++            self.metadata_set.clear();
++            let (default_metadata_idx, _) = self.metadata_set.insert_full(new_default_metadata);
++
++            self.default_attrs = Attrs::new()
++                .family(Family::Monospace)
++                .weight(self.default_attrs.weight)
++                .stretch(self.default_attrs.stretch)
++                .color(default_fg)
++                .metadata(default_metadata_idx);
++        }
++
++        updated
++    }
++
++    pub fn update_cell_size(&mut self) {
++        let default_attrs = self.default_attrs.clone();
++        let (cell_width, cell_height) = {
++            let mut font_system = font_system().write().unwrap();
++            self.with_buffer_mut(|buffer| {
++                buffer.set_wrap(Wrap::None);
++
++                // Use size of space to determine cell size
++                buffer.set_text(" ", &default_attrs, Shaping::Advanced, None);
++                let layout = buffer.line_layout(font_system.raw(), 0).unwrap();
++                let w = layout[0].w;
++                buffer.set_monospace_width(Some(w));
++                (w, buffer.metrics().line_height)
++            })
++        };
++
++        let old_size = self.size;
++        self.size = Size {
++            width: 0,
++            height: 0,
++            cell_width,
++            cell_height,
++        };
++        self.resize(old_size.width, old_size.height);
++
++        self.update();
++    }
++
++    pub fn update(&mut self) -> bool {
++        // LEFT‑TO‑RIGHT ISOLATE character.
++        // This will be added to the beginning of lines to force the shaper to treat detected RTL
++        // lines as LTR. RTL text would still be rendered correctly. But this fixes the wrong
++        // behavior of it being aligned to the right.
++        const LRI: char = '\u{2066}';
++
++        let instant = Instant::now();
++
++        // Only keep default
++        self.metadata_set.truncate(1);
++
++        //TODO: is redraw needed after all events?
++        //TODO: use LineDamageBounds
++        {
++            let buffer = Arc::make_mut(&mut self.buffer);
++
++            let mut line_i = 0;
++            let mut last_point = None;
++            let mut text = String::from(LRI);
++            let mut attrs_list = AttrsList::new(&self.default_attrs);
++            {
++                let mut term = self.term.lock();
++                //TODO: use damage?
++                match term.damage() {
++                    TermDamage::Full => {}
++                    TermDamage::Partial(_damage_lines) => {}
++                }
++                term.reset_damage();
++
++                self.regex_matches.clear();
++                {
++                    let mut regex_matches: Vec<_> =
++                        visible_regex_match_iter(&term, &mut self.url_regex_search).collect();
++                    self.regex_matches
++                        .extend(regex_matches.drain(..).flat_map(|rm| -> Vec<_> {
++                            HintPostProcessor::new(&term, &mut self.url_regex_search, rm).collect()
++                        }));
++                }
++
++                let grid = term.grid();
++                for indexed in grid.display_iter() {
++                    if indexed.point.line != last_point.unwrap_or(indexed.point).line {
++                        while line_i >= buffer.lines.len() {
++                            buffer.lines.push(BufferLine::new(
++                                "",
++                                LineEnding::default(),
++                                AttrsList::new(&self.default_attrs),
++                                Shaping::Advanced,
++                            ));
++                            buffer.set_redraw(true);
++                        }
++
++                        if buffer.lines[line_i].set_text(
++                            text.clone(),
++                            LineEnding::default(),
++                            attrs_list.clone(),
++                        ) {
++                            buffer.set_redraw(true);
++                        }
++                        line_i += 1;
++
++                        text.clear();
++                        text.push(LRI);
++                        attrs_list.clear_spans();
++                    }
++                    //TODO: use indexed.point.column?
++
++                    //TODO: skip leading spacer?
++                    if indexed.cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
++                        // Skip wide spacers (cells after wide characters)
++                        continue;
++                    }
++
++                    let start = text.len();
++                    // Tab skip/stop is handled by alacritty_terminal
++                    text.push(match indexed.cell.c {
++                        '\t' => ' ',
++                        c => c,
++                    });
++                    if let Some(zerowidth) = indexed.cell.zerowidth() {
++                        for &c in zerowidth {
++                            text.push(c);
++                        }
++                    }
++                    let end = text.len();
++
++                    let mut attrs = self.default_attrs.clone();
++
++                    let cell_fg = if indexed.cell.flags.contains(Flags::DIM) {
++                        as_dim(indexed.cell.fg)
++                    } else if self.use_bright_bold && indexed.cell.flags.contains(Flags::BOLD) {
++                        as_bright(indexed.cell.fg)
++                    } else {
++                        indexed.cell.fg
++                    };
++
++                    let (mut fg, mut bg) = if indexed.cell.flags.contains(Flags::INVERSE) {
++                        (
++                            convert_color(&self.colors, indexed.cell.bg),
++                            convert_color(&self.colors, cell_fg),
++                        )
++                    } else {
++                        (
++                            convert_color(&self.colors, cell_fg),
++                            convert_color(&self.colors, indexed.cell.bg),
++                        )
++                    };
++
++                    if indexed.cell.flags.contains(Flags::HIDDEN) {
++                        fg = bg;
++                    }
++
++                    // Change color if cursor
++                    if indexed.point == grid.cursor.point
++                        && term.renderable_content().cursor.shape == CursorShape::Block
++                        && self.is_focused
++                    {
++                        //Use specific cursor color if requested
++                        if term.colors()[NamedColor::Cursor].is_some() {
++                            fg = bg;
++                            bg = convert_color(term.colors(), Color::Named(NamedColor::Cursor));
++                        } else if self.colors[NamedColor::Cursor].is_some() {
++                            //Use specific theme cursor color if exists
++                            fg = bg;
++                            bg = convert_color(&self.colors, Color::Named(NamedColor::Cursor));
++                        } else {
++                            mem::swap(&mut fg, &mut bg);
++                        }
++                        let fg_rgb = Rgb {
++                            r: fg.r(),
++                            g: fg.g(),
++                            b: fg.b(),
++                        };
++                        let bg_rgb = Rgb {
++                            r: bg.r(),
++                            g: bg.g(),
++                            b: bg.b(),
++                        };
++                        let contrast = fg_rgb.contrast(bg_rgb);
++                        if contrast < MIN_CURSOR_CONTRAST {
++                            fg = convert_color(&self.colors, Color::Named(NamedColor::Background));
++                            bg = convert_color(&self.colors, Color::Named(NamedColor::Foreground));
++                        }
++                    }
++
++                    // Change color if selected
++                    if let Some(selection) = &term.selection
++                        && let Some(range) = selection.to_range(&term)
++                        && range.contains(indexed.point)
++                    {
++                        //TODO: better handling of selection
++                        mem::swap(&mut fg, &mut bg);
++                    }
++
++                    // Convert foreground to linear
++                    attrs = attrs.color(fg);
++
++                    let underline_color = indexed
++                        .cell
++                        .underline_color()
++                        .map(|c| convert_color(&self.colors, c))
++                        .unwrap_or(fg);
++
++                    let mut flags = indexed.cell.flags;
++
++                    if let Some(active_match) = &self.active_regex_match
++                        && active_match.contains(&indexed.point)
++                    {
++                        flags |= Flags::UNDERLINE;
++                    }
++                    if let Some(active_id) = &self.active_hyperlink_id {
++                        let mut matches_active = indexed
++                            .cell
++                            .hyperlink()
++                            .is_some_and(|link| link.id() == active_id);
++                        if !matches_active
++                            && indexed.cell.flags.intersects(
++                                Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER,
++                            )
++                            && indexed.point.column.0 > 0
++                        {
++                            matches_active = grid[Point::new(
++                                indexed.point.line,
++                                Column(indexed.point.column.0 - 1),
++                            )]
++                            .hyperlink()
++                            .is_some_and(|link| link.id() == active_id);
++                        }
++                        if matches_active {
++                            flags |= Flags::UNDERLINE;
++                        }
++                    }
++
++                    let metadata = Metadata::new(bg, fg)
++                        .with_flags(flags)
++                        .with_underline_color(underline_color);
++                    let (meta_idx, _) = self.metadata_set.insert_full(metadata);
++                    attrs = attrs.metadata(meta_idx);
++
++                    //TODO: more flags
++                    if indexed.cell.flags.contains(Flags::BOLD) {
++                        attrs = attrs.weight(self.bold_font_weight);
++                    } else if indexed.cell.flags.contains(Flags::DIM) {
++                        // if DIM and !BOLD
++                        attrs = attrs.weight(self.dim_font_weight);
++                    }
++                    if indexed.cell.flags.contains(Flags::ITALIC) {
++                        //TODO: automatically use fake italic
++                        attrs = attrs.cache_key_flags(CacheKeyFlags::FAKE_ITALIC);
++                    }
++                    if attrs != attrs_list.defaults() {
++                        attrs_list.add_span(start..end, &attrs);
++                    }
++
++                    last_point = Some(indexed.point);
++                }
++            }
++
++            //TODO: do not repeat!
++            while line_i >= buffer.lines.len() {
++                buffer.lines.push(BufferLine::new(
++                    "",
++                    LineEnding::default(),
++                    AttrsList::new(&self.default_attrs),
++                    Shaping::Advanced,
++                ));
++                buffer.set_redraw(true);
++            }
++
++            if buffer.lines[line_i].set_text(text, LineEnding::default(), attrs_list) {
++                buffer.set_redraw(true);
++            }
++            line_i += 1;
++
++            if buffer.lines.len() != line_i {
++                buffer.lines.truncate(line_i);
++                buffer.set_redraw(true);
++            }
++
++            // Shape and trim shape run cache
++            {
++                let mut font_system = font_system().write().unwrap();
++                buffer.shape_until_scroll(font_system.raw(), true);
++                font_system.raw().shape_run_cache.trim(1024);
++            }
++        }
++
++        log::debug!("buffer update {:?}", instant.elapsed());
++
++        self.buffer.redraw()
++    }
++
++    pub fn viewport_to_point(&self, point: Point<usize>) -> Point {
++        let term = self.term.lock();
++        viewport_to_point(term.grid().display_offset(), point)
++    }
++
++    pub fn report_mouse(
++        &mut self,
++        event: cosmic::iced::Event,
++        modifiers: &cosmic::iced::keyboard::Modifiers,
++        x: u32,
++        y: u32,
++    ) {
++        let term_lock = self.term.lock();
++        let mode = term_lock.mode();
++
++        #[allow(clippy::collapsible_else_if)]
++        if mode.contains(TermMode::SGR_MOUSE) {
++            if let Some(code) = self.mouse_reporter.sgr_mouse_code(event, modifiers, x, y) {
++                self.input_no_scroll(code)
++            }
++        } else {
++            if let Some(code) = self.mouse_reporter.normal_mouse_code(
++                event,
++                modifiers,
++                mode.contains(TermMode::UTF8_MOUSE),
++                x,
++                y,
++            ) {
++                self.input_no_scroll(code)
++            }
++        }
++    }
++
++    pub fn scroll_mouse(
++        &mut self,
++        delta: ScrollDelta,
++        modifiers: &cosmic::iced::keyboard::Modifiers,
++        x: u32,
++        y: u32,
++    ) {
++        let is_sgr = self.term.lock().mode().contains(TermMode::SGR_MOUSE);
++
++        if is_sgr {
++            let codes = self.mouse_reporter.sgr_mouse_wheel_scroll(
++                self.size().cell_width,
++                self.size().cell_height,
++                delta,
++                modifiers,
++                x,
++                y,
++            );
++
++            for code in codes {
++                self.notifier.notify(code);
++            }
++        } else {
++            self.scroll_as_arrows(delta);
++        }
++    }
++
++    pub fn scroll_as_arrows(&mut self, delta: ScrollDelta) {
++        let cell_width = self.size().cell_width;
++        let cell_height = self.size().cell_height;
++        let (_, lines_y) = self
++            .mouse_reporter
++            .accumulate_scroll(delta, cell_width, cell_height);
++        let is_app_cursor = self.term.lock().mode().contains(TermMode::APP_CURSOR);
++        let (up, down) = if is_app_cursor {
++            (&b"\x1BOA"[..], &b"\x1BOB"[..])
++        } else {
++            (&b"\x1B[A"[..], &b"\x1B[B"[..])
++        };
++        const SCROLL_SPEED: u32 = 3;
++        for _ in 0..(lines_y.unsigned_abs() * SCROLL_SPEED) {
++            if lines_y > 0 {
++                self.input_no_scroll(up)
++            } else if lines_y < 0 {
++                self.input_no_scroll(down)
++            }
++        }
++    }
++}
++/// Iterate over all visible regex matches.
++/// This includes the screen +- 100 lines (MAX_SEARCH_LINES).
++/// display/hint.rs
++pub fn visible_regex_match_iter<'a, T>(
++    term: &'a Term<T>,
++    regex: &'a mut RegexSearch,
++) -> impl Iterator<Item = alacritty_terminal::term::search::Match> + 'a {
++    let viewport_start = Line(-(term.grid().display_offset() as i32));
++    let viewport_end = viewport_start + term.bottommost_line();
++    let mut start = term.line_search_left(Point::new(viewport_start, Column(0)));
++    let mut end = term.line_search_right(Point::new(viewport_end, Column(0)));
++    start.line = start.line.max(viewport_start - MAX_SEARCH_LINES);
++    end.line = end.line.min(viewport_end + MAX_SEARCH_LINES);
++
++    alacritty_terminal::term::search::RegexIter::new(start, end, Direction::Right, term, regex)
++        .skip_while(move |rm| rm.end().line < viewport_start)
++        .take_while(move |rm| rm.start().line <= viewport_end)
++}
++/** Copy of <https://github.com/alacritty/alacritty/blob/4a7728bf7fac06a35f27f6c4f31e0d9214e5152b/alacritty/src/display/hint.rs#L433C1-L572C1> */
++/// Iterator over all post-processed matches inside an existing hint match.
++struct HintPostProcessor<'a, T> {
++    /// Regex search DFAs.
++    regex: &'a mut RegexSearch,
++
++    /// Terminal reference.
++    term: &'a Term<T>,
++
++    /// Next hint match in the iterator.
++    next_match: Option<alacritty_terminal::term::search::Match>,
++
++    /// Start point for the next search.
++    start: Point,
++
++    /// End point for the hint match iterator.
++    end: Point,
++}
++
++impl<'a, T> HintPostProcessor<'a, T> {
++    /// Create a new iterator for an unprocessed match.
++    fn new(
++        term: &'a Term<T>,
++        regex: &'a mut RegexSearch,
++        regex_match: alacritty_terminal::term::search::Match,
++    ) -> Self {
++        let mut post_processor = Self {
++            next_match: None,
++            start: *regex_match.start(),
++            end: *regex_match.end(),
++            term,
++            regex,
++        };
++
++        // Post-process the first hint match.
++        post_processor.next_processed_match(regex_match);
++
++        post_processor
++    }
++
++    /// Apply some hint post processing heuristics.
++    ///
++    /// This will check the end of the hint and make it shorter if certain characters are determined
++    /// to be unlikely to be intentionally part of the hint.
++    ///
++    /// This is most useful for identifying URLs appropriately.
++    fn hint_post_processing(
++        &self,
++        regex_match: &alacritty_terminal::term::search::Match,
++    ) -> Option<alacritty_terminal::term::search::Match> {
++        let mut iter = self.term.grid().iter_from(*regex_match.start());
++
++        let mut c = iter.cell().c;
++
++        // Truncate uneven number of brackets.
++        let end = *regex_match.end();
++        let mut open_parents = 0;
++        let mut open_brackets = 0;
++        loop {
++            match c {
++                '(' => open_parents += 1,
++                '[' => open_brackets += 1,
++                ')' => {
++                    if open_parents == 0 {
++                        alacritty_terminal::grid::BidirectionalIterator::prev(&mut iter);
++                        break;
++                    } else {
++                        open_parents -= 1;
++                    }
++                }
++                ']' => {
++                    if open_brackets == 0 {
++                        alacritty_terminal::grid::BidirectionalIterator::prev(&mut iter);
++                        break;
++                    } else {
++                        open_brackets -= 1;
++                    }
++                }
++                _ => (),
++            }
++
++            if iter.point() == end {
++                break;
++            }
++
++            match iter.next() {
++                Some(indexed) => c = indexed.cell.c,
++                None => break,
++            }
++        }
++
++        // Truncate trailing characters which are likely to be delimiters.
++        let start = *regex_match.start();
++        while iter.point() != start {
++            if !matches!(c, '.' | ',' | ':' | ';' | '?' | '!' | '(' | '[' | '\'') {
++                break;
++            }
++
++            match alacritty_terminal::grid::BidirectionalIterator::prev(&mut iter) {
++                Some(indexed) => c = indexed.cell.c,
++                None => break,
++            }
++        }
++
++        if start > iter.point() {
++            None
++        } else {
++            Some(start..=iter.point())
++        }
++    }
++
++    /// Loop over submatches until a non-empty post-processed match is found.
++    fn next_processed_match(&mut self, mut regex_match: alacritty_terminal::term::search::Match) {
++        self.next_match = loop {
++            if let Some(next_match) = self.hint_post_processing(&regex_match) {
++                self.start = next_match.end().add(self.term, Boundary::Grid, 1);
++                break Some(next_match);
++            }
++
++            self.start = regex_match.start().add(self.term, Boundary::Grid, 1);
++            if self.start > self.end {
++                return;
++            }
++
++            match self
++                .term
++                .regex_search_right(self.regex, self.start, self.end)
++            {
++                Some(rm) => regex_match = rm,
++                None => return,
++            }
++        };
++    }
++}
++
++impl<'a, T> Iterator for HintPostProcessor<'a, T> {
++    type Item = alacritty_terminal::term::search::Match;
++
++    fn next(&mut self) -> Option<Self::Item> {
++        let next_match = self.next_match.take()?;
++
++        if self.start <= self.end
++            && let Some(rm) = self
++                .term
++                .regex_search_right(self.regex, self.start, self.end)
++        {
++            self.next_processed_match(rm);
++        }
++
++        Some(next_match)
++    }
++}
++
++impl Drop for Terminal {
++    fn drop(&mut self) {
++        // Ensure shutdown on terminal drop
++        if let Err(err) = self.notifier.0.send(Msg::Shutdown) {
++            log::warn!("Failed to send shutdown message on dropped terminal: {err}");
++        }
++    }
++}
+diff --git a/wlui-terminal/src/terminal_box.rs b/wlui-terminal/src/terminal_box.rs
+new file mode 100644
+index 0000000..b485414
+--- /dev/null
++++ b/wlui-terminal/src/terminal_box.rs
+@@ -0,0 +1,2231 @@
++// SPDX-License-Identifier: GPL-3.0-only
++// From COSMIC Terminal (pop-os/cosmic-term, epoch 1.10). Right-click copies the
++// selection or pastes (like Windows Terminal) instead of opening a menu.
++
++// SPDX-License-Identifier: GPL-3.0-only
++
++use alacritty_terminal::{
++    grid::Dimensions,
++    index::{Column as TermColumn, Point as TermPoint, Side as TermSide},
++    selection::{Selection, SelectionType},
++    term::{TermMode, cell::Flags},
++    vte::ansi::{CursorShape, NamedColor},
++};
++use cosmic::{
++    Renderer,
++    cosmic_theme::palette::{WithAlpha, blend::Compose},
++    iced::core::{
++        Border, Shell,
++        border::Radius,
++        clipboard::Clipboard,
++        input_method::{self, InputMethod},
++        keyboard::key::Named,
++        layout::{self, Layout},
++        renderer::{self, Quad, Renderer as _},
++        text::Renderer as _,
++        widget::{
++            self, Id, Widget,
++            operation::{self, Operation},
++            tree,
++        },
++    },
++    iced::{
++        Color, Element, Length, Padding, Point, Rectangle, Size, Vector,
++        advanced::graphics::text::Raw,
++        event::Event,
++        keyboard::{Event as KeyEvent, Key, Modifiers},
++        mouse::{self, Button, Event as MouseEvent, ScrollDelta},
++    },
++    theme::Theme,
++};
++use cosmic::{iced::core::SmolStr, widget::menu::key_bind::KeyBind};
++use cosmic_text::LayoutGlyph;
++use indexmap::IndexSet;
++use std::{
++    array,
++    cell::Cell,
++    cmp,
++    collections::HashMap,
++    sync::Mutex,
++    time::{Duration, Instant},
++};
++
++use crate::{
++    Action,
++    terminal::{Metadata, Terminal, TerminalScroll},
++};
++
++const AUTOSCROLL_INTERVAL: Duration = Duration::from_millis(100);
++
++/// Drives repeated drag updates while the pointer is outside the widget.
++struct DragAutoscroll {
++    active: bool,
++    pointer: Option<Point>,
++    last_tick: Instant,
++    interval: Duration,
++}
++
++impl DragAutoscroll {
++    fn new(interval: Duration) -> Self {
++        Self {
++            active: false,
++            pointer: None,
++            last_tick: Instant::now(),
++            interval,
++        }
++    }
++
++    fn start(&mut self, pointer: Point) {
++        self.pointer = Some(pointer);
++        if !self.active {
++            self.active = true;
++            self.last_tick = Instant::now();
++        }
++    }
++
++    fn update_pointer(&mut self, pointer: Point) {
++        if self.active {
++            self.pointer = Some(pointer);
++        }
++    }
++
++    fn stop(&mut self) {
++        self.active = false;
++        self.pointer = None;
++    }
++
++    fn is_active(&self) -> bool {
++        self.active
++    }
++
++    /// Returns the stored pointer when the next tick is due.
++    fn next_due(&mut self) -> Option<(Point, f32)> {
++        if self.active && self.last_tick.elapsed() >= self.interval {
++            let elapsed = self.last_tick.elapsed();
++            self.last_tick = Instant::now();
++            let ticks = (elapsed.as_secs_f32() / self.interval.as_secs_f32()).max(1.0);
++            self.pointer.map(|pointer| (pointer, ticks))
++        } else {
++            None
++        }
++    }
++}
++
++pub struct TerminalBox<'a, Message> {
++    terminal: &'a Mutex<Terminal>,
++    id: Option<Id>,
++    border: Border,
++    padding: Padding,
++    show_headerbar: bool,
++    pane_border_radius: Option<Radius>,
++    click_timing: Duration,
++    on_right_click: Option<Box<dyn Fn() -> Message + 'a>>,
++    on_mouse_enter: Option<Box<dyn Fn() -> Message + 'a>>,
++    opacity: Option<f32>,
++    mouse_inside_boundary: Option<bool>,
++    on_middle_click: Option<Box<dyn Fn() -> Message + 'a>>,
++    on_open_hyperlink: Option<Box<dyn Fn(String) -> Message + 'a>>,
++    on_window_focused: Option<Box<dyn Fn() -> Message + 'a>>,
++    on_window_unfocused: Option<Box<dyn Fn() -> Message + 'a>>,
++    key_binds: &'a HashMap<KeyBind, Action>,
++    sharp_corners: bool,
++    disabled: bool,
++}
++
++impl<'a, Message> TerminalBox<'a, Message>
++where
++    Message: Clone,
++{
++    pub fn new(terminal: &'a Mutex<Terminal>, key_binds: &'a HashMap<KeyBind, Action>) -> Self {
++        Self {
++            terminal,
++            id: None,
++            border: Border::default(),
++            padding: Padding::new(0.0),
++            show_headerbar: true,
++            pane_border_radius: None,
++            click_timing: Duration::from_millis(500),
++            on_right_click: None,
++            on_mouse_enter: None,
++            opacity: None,
++            mouse_inside_boundary: None,
++            on_middle_click: None,
++            key_binds,
++            on_open_hyperlink: None,
++            on_window_focused: None,
++            on_window_unfocused: None,
++            sharp_corners: false,
++            disabled: false,
++        }
++    }
++
++    pub fn id(mut self, id: Id) -> Self {
++        self.id = Some(id);
++        self
++    }
++
++    pub fn border<B: Into<Border>>(mut self, border: B) -> Self {
++        self.border = border.into();
++        self
++    }
++
++    pub fn padding<P: Into<Padding>>(mut self, padding: P) -> Self {
++        self.padding = padding.into();
++        self
++    }
++
++    pub fn show_headerbar(mut self, show_headerbar: bool) -> Self {
++        self.show_headerbar = show_headerbar;
++        self
++    }
++
++    pub fn pane_border_radius(mut self, pane_border_radius: Option<Radius>) -> Self {
++        self.pane_border_radius = pane_border_radius;
++        self
++    }
++
++    pub fn click_timing(mut self, click_timing: Duration) -> Self {
++        self.click_timing = click_timing;
++        self
++    }
++
++    /// Right-click: copy the selection, or paste when nothing is selected.
++    pub fn on_right_click(mut self, on_right_click: impl Fn() -> Message + 'a) -> Self {
++        self.on_right_click = Some(Box::new(on_right_click));
++        self
++    }
++
++    pub fn on_mouse_enter(mut self, on_mouse_enter: impl Fn() -> Message + 'a) -> Self {
++        self.on_mouse_enter = Some(Box::new(on_mouse_enter));
++        self
++    }
++
++    pub fn on_middle_click(mut self, on_middle_click: impl Fn() -> Message + 'a) -> Self {
++        self.on_middle_click = Some(Box::new(on_middle_click));
++        self
++    }
++
++    pub fn opacity(mut self, opacity: f32) -> Self {
++        self.opacity = Some(opacity);
++        self
++    }
++
++    pub fn sharp_corners(mut self, sharp_corners: bool) -> Self {
++        self.sharp_corners = sharp_corners;
++        self
++    }
++
++    pub fn on_open_hyperlink(
++        mut self,
++        on_open_hyperlink: Option<Box<dyn Fn(String) -> Message + 'a>>,
++    ) -> Self {
++        self.on_open_hyperlink = on_open_hyperlink;
++        self
++    }
++
++    pub fn on_window_focused(mut self, on_window_focused: impl Fn() -> Message + 'a) -> Self {
++        self.on_window_focused = Some(Box::new(on_window_focused));
++        self
++    }
++
++    pub fn on_window_unfocused(mut self, on_window_unfocused: impl Fn() -> Message + 'a) -> Self {
++        self.on_window_unfocused = Some(Box::new(on_window_unfocused));
++        self
++    }
++
++    pub fn disabled(mut self, disabled: bool) -> Self {
++        self.disabled = disabled;
++        self
++    }
++
++    fn input_method<'b>(
++        &self,
++        state: &'b State,
++        layout: Layout<'_>,
++        terminal: &std::sync::MutexGuard<'_, Terminal>,
++    ) -> InputMethod<&'b str> {
++        if !state.is_focused {
++            return InputMethod::Disabled;
++        }
++
++        let view_position = layout.position() + [self.padding.left, self.padding.top].into();
++
++        // Draw cursor
++        let cursor = terminal.term.lock().renderable_content().cursor;
++        let mut col = cursor.point.column.0;
++        let line = cursor.point.line.0;
++        let width = terminal.size().cell_width;
++        let mut cursor_position = Vector::<f32>::ZERO;
++        let mut line_height = 0.0;
++        terminal.with_buffer(|buffer| {
++            let layout = buffer.layout_runs().nth(line as usize).unwrap();
++            for glyph in layout.glyphs {
++                cursor_position.x += glyph.w;
++                let ch_width = if glyph.w > width { 2 } else { 1 };
++                if ch_width > col {
++                    break;
++                }
++                col -= ch_width;
++            }
++            cursor_position.y = layout.line_top;
++            line_height = layout.line_height;
++        });
++
++        InputMethod::Enabled {
++            cursor: Rectangle::new(view_position + cursor_position, Size::new(1.0, line_height)),
++            purpose: input_method::Purpose::Normal,
++            preedit: state.preedit.as_ref().map(input_method::Preedit::as_ref),
++        }
++    }
++}
++
++pub fn terminal_box<'a, Message>(
++    terminal: &'a Mutex<Terminal>,
++    key_binds: &'a HashMap<KeyBind, Action>,
++) -> TerminalBox<'a, Message>
++where
++    Message: Clone,
++{
++    TerminalBox::new(terminal, key_binds)
++}
++
++impl<'a, Message> Widget<Message, cosmic::Theme, Renderer> for TerminalBox<'a, Message>
++where
++    Message: Clone,
++{
++    fn tag(&self) -> tree::Tag {
++        tree::Tag::of::<State>()
++    }
++
++    fn state(&self) -> tree::State {
++        tree::State::new(State::new())
++    }
++
++    fn size(&self) -> Size<Length> {
++        Size::new(Length::Fill, Length::Fill)
++    }
++
++    fn layout(
++        &mut self,
++        _tree: &mut widget::Tree,
++        _renderer: &Renderer,
++        limits: &layout::Limits,
++    ) -> layout::Node {
++        let limits = limits.width(Length::Fill).height(Length::Fill);
++
++        let mut terminal = self.terminal.lock().unwrap();
++
++        //TODO: set size?
++
++        // Update if needed
++        if terminal.needs_update {
++            terminal.update();
++            terminal.needs_update = false;
++        }
++
++        // Calculate layout lines
++        terminal.with_buffer(|buffer| {
++            let mut layout_lines = 0;
++            for line in &buffer.lines {
++                if let Some(layout) = line.layout_opt() {
++                    layout_lines += layout.len()
++                }
++            }
++
++            let height = layout_lines as f32 * buffer.metrics().line_height;
++            let size = Size::new(limits.max().width, height);
++
++            layout::Node::new(limits.resolve(Length::Fill, Length::Fill, size))
++        })
++    }
++
++    fn operate(
++        &mut self,
++        tree: &mut widget::Tree,
++        layout: Layout<'_>,
++        _renderer: &Renderer,
++        operation: &mut dyn Operation,
++    ) {
++        let state = tree.state.downcast_mut::<State>();
++
++        operation.focusable(self.id.as_ref(), layout.bounds(), state);
++    }
++
++    fn mouse_interaction(
++        &self,
++        tree: &widget::Tree,
++        layout: Layout<'_>,
++        cursor_position: mouse::Cursor,
++        _viewport: &Rectangle,
++        _renderer: &Renderer,
++    ) -> mouse::Interaction {
++        if self.disabled {
++            return mouse::Interaction::default();
++        }
++        let state = tree.state.downcast_ref::<State>();
++
++        if let Some(Dragging::Scrollbar { .. }) = &state.dragging {
++            return mouse::Interaction::Idle;
++        }
++
++        if let Some(p) = cursor_position.position_in(layout.bounds()) {
++            let terminal = self.terminal.lock().unwrap();
++            let buffer_size = terminal.with_buffer(|buffer| buffer.size());
++
++            let x = p.x - self.padding.left;
++            let y = p.y - self.padding.top;
++            if x >= 0.0
++                && x < buffer_size.0.unwrap_or(0.0)
++                && y >= 0.0
++                && y < buffer_size.1.unwrap_or(0.0)
++            {
++                if state.modifiers.contains(Modifiers::CTRL) {
++                    let col = x / terminal.size().cell_width;
++                    let row = y / terminal.size().cell_height;
++
++                    let location = terminal
++                        .viewport_to_point(TermPoint::new(row as usize, TermColumn(col as usize)));
++                    if get_hyperlink(&terminal, location).is_some() {
++                        return mouse::Interaction::Pointer;
++                    }
++                }
++
++                return mouse::Interaction::Text;
++            }
++        }
++
++        mouse::Interaction::default()
++    }
++
++    fn draw(
++        &self,
++        tree: &widget::Tree,
++        renderer: &mut Renderer,
++        theme: &Theme,
++        _style: &renderer::Style,
++        layout: Layout<'_>,
++        cursor_position: mouse::Cursor,
++        viewport: &Rectangle,
++    ) {
++        let instant = Instant::now();
++
++        let state = tree.state.downcast_ref::<State>();
++
++        let cosmic_theme = theme.cosmic();
++        let corner_radius = if let Some(r) = self.pane_border_radius {
++            r.into()
++        } else if self.sharp_corners {
++            // matches the corners to the window border
++            cosmic_theme.radius_0()
++        } else {
++            cosmic_theme
++                .radius_s()
++                .map(|x| if x < 4.0 { x - 1.0 } else { x + 3.0 })
++        };
++        // When there's a headerbar and no pane border, only round the bottom corners
++        let border_radius: Radius = if self.show_headerbar && self.pane_border_radius.is_none() {
++            [0.0, 0.0, corner_radius[2], corner_radius[3]].into()
++        } else {
++            corner_radius.into()
++        };
++        let scrollbar_w = f32::from(cosmic_theme.spacing.space_xxs);
++
++        let view_position = layout.position() + [self.padding.left, self.padding.top].into();
++        let view_w = cmp::min(viewport.width as i32, layout.bounds().width as i32)
++            - self.padding.x() as i32
++            - scrollbar_w as i32;
++        let view_h = cmp::min(viewport.height as i32, layout.bounds().height as i32)
++            - self.padding.y() as i32;
++
++        if view_w <= 0 || view_h <= 0 {
++            // Pane too small for content, but still fill background
++            let terminal = self.terminal.lock().unwrap();
++            let meta = &terminal.metadata_set[terminal.default_attrs().metadata];
++            renderer.fill_quad(
++                Quad {
++                    bounds: layout.bounds(),
++                    border: Border {
++                        radius: border_radius,
++                        width: self.border.width,
++                        color: self.border.color,
++                    },
++                    snap: true,
++                    ..Default::default()
++                },
++                Color::from_rgba(
++                    f32::from(meta.bg.r()) / 255.0,
++                    f32::from(meta.bg.g()) / 255.0,
++                    f32::from(meta.bg.b()) / 255.0,
++                    match self.opacity {
++                        Some(opacity) => opacity,
++                        None => f32::from(meta.bg.a()) / 255.0,
++                    },
++                ),
++            );
++            return;
++        }
++
++        let mut terminal = self.terminal.lock().unwrap();
++
++        // Ensure terminal is the right size
++        terminal.resize(view_w as u32, view_h as u32);
++
++        // Update if needed
++        if terminal.needs_update {
++            terminal.update();
++            terminal.needs_update = false;
++        }
++
++        // Render default background
++        {
++            let meta = &terminal.metadata_set[terminal.default_attrs().metadata];
++            renderer.fill_quad(
++                Quad {
++                    bounds: layout.bounds(),
++                    border: Border {
++                        radius: border_radius,
++                        width: self.border.width,
++                        color: self.border.color,
++                    },
++                    snap: true,
++                    ..Default::default()
++                },
++                Color::from_rgba(
++                    f32::from(meta.bg.r()) / 255.0,
++                    f32::from(meta.bg.g()) / 255.0,
++                    f32::from(meta.bg.b()) / 255.0,
++                    match self.opacity {
++                        Some(opacity) => opacity,
++                        None => f32::from(meta.bg.a()) / 255.0,
++                    },
++                ),
++            );
++        }
++
++        // Render cell backgrounds that do not match default
++        terminal.with_buffer(|buffer| {
++            for run in buffer.layout_runs() {
++                struct BgRect<'a> {
++                    default_metadata: usize,
++                    metadata: usize,
++                    glyph_font_size: f32,
++                    start_x: f32,
++                    end_x: f32,
++                    line_height: f32,
++                    line_top: f32,
++                    view_position: Point,
++                    metadata_set: &'a IndexSet<Metadata>,
++                }
++
++                impl<'a> BgRect<'a> {
++                    fn update<Renderer: renderer::Renderer>(
++                        &mut self,
++                        glyph: &LayoutGlyph,
++                        renderer: &mut Renderer,
++                        is_focused: bool,
++                    ) {
++                        if glyph.metadata == self.metadata {
++                            self.end_x = glyph.x + glyph.w;
++                        } else {
++                            self.fill(renderer, is_focused);
++                            self.metadata = glyph.metadata;
++                            self.glyph_font_size = glyph.font_size;
++                            self.start_x = glyph.x;
++                            self.end_x = glyph.x + glyph.w;
++                        }
++                    }
++
++                    fn fill<Renderer: renderer::Renderer>(
++                        &mut self,
++                        renderer: &mut Renderer,
++                        _is_focused: bool,
++                    ) {
++                        let cosmic_text_to_iced_color = |color: cosmic_text::Color| {
++                            Color::from_rgba(
++                                f32::from(color.r()) / 255.0,
++                                f32::from(color.g()) / 255.0,
++                                f32::from(color.b()) / 255.0,
++                                f32::from(color.a()) / 255.0,
++                            )
++                        };
++
++                        macro_rules! mk_pos_offset {
++                            ($x_offset:expr, $bottom_offset:expr) => {
++                                Vector::new(
++                                    (self.start_x + $x_offset).floor(),
++                                    self.line_top + self.line_height - $bottom_offset,
++                                )
++                            };
++                        }
++
++                        macro_rules! mk_quad {
++                            ($pos_offset:expr, $style_line_height:expr, $width:expr) => {
++                                Quad {
++                                    bounds: Rectangle::new(
++                                        self.view_position + $pos_offset,
++                                        Size::new($width, $style_line_height),
++                                    ),
++                                    ..Default::default()
++                                }
++                            };
++                            ($pos_offset:expr, $style_line_height:expr) => {
++                                mk_quad!(
++                                    $pos_offset,
++                                    $style_line_height,
++                                    (self.end_x - self.start_x).ceil()
++                                )
++                            };
++                        }
++
++                        let metadata = &self.metadata_set[self.metadata];
++                        if metadata.bg != self.metadata_set[self.default_metadata].bg {
++                            renderer.fill_quad(
++                                mk_quad!(mk_pos_offset!(0.0, self.line_height), self.line_height),
++                                cosmic_text_to_iced_color(metadata.bg),
++                            );
++                        }
++
++                        if !metadata.flags.is_empty() {
++                            let style_line_height = (self.glyph_font_size / 10.0).clamp(1.0, 16.0);
++
++                            let line_color = cosmic_text_to_iced_color(metadata.underline_color);
++
++                            if metadata.flags.contains(Flags::STRIKEOUT) {
++                                let bottom_offset = (self.line_height - style_line_height) / 2.0;
++                                let pos_offset = mk_pos_offset!(0.0, bottom_offset);
++                                let underline_quad = mk_quad!(pos_offset, style_line_height);
++                                renderer.fill_quad(underline_quad, line_color);
++                            }
++
++                            if metadata.flags.contains(Flags::UNDERLINE) {
++                                let bottom_offset = style_line_height * 2.0;
++                                let pos_offset = mk_pos_offset!(0.0, bottom_offset);
++                                let underline_quad = mk_quad!(pos_offset, style_line_height);
++                                renderer.fill_quad(underline_quad, line_color);
++                            }
++
++                            if metadata.flags.contains(Flags::DOUBLE_UNDERLINE) {
++                                let style_line_height = style_line_height / 2.0;
++                                let gap = style_line_height.max(1.5);
++                                let bottom_offset = (style_line_height + gap) * 2.0;
++
++                                let pos_offset1 = mk_pos_offset!(0.0, bottom_offset);
++                                let underline1_quad = mk_quad!(pos_offset1, style_line_height);
++
++                                let pos_offset2 = mk_pos_offset!(0.0, bottom_offset / 2.0);
++                                let underline2_quad = mk_quad!(pos_offset2, style_line_height);
++
++                                renderer.fill_quad(underline1_quad, line_color);
++                                renderer.fill_quad(underline2_quad, line_color);
++                            }
++
++                            // rects is a slice of (width, Option<y>), `None` means a gap.
++                            let mut draw_repeated = |rects: &[(f32, Option<f32>)]| {
++                                let full_width = self.end_x - self.start_x;
++                                let pattern_len: f32 = rects.iter().map(|x| x.0).sum(); // total length of the pattern
++                                let mut accu_width = 0.0;
++                                let mut index = {
++                                    let in_pattern = self.start_x % pattern_len;
++
++                                    let mut sum = 0.0;
++                                    let mut index = 0;
++                                    for (i, rect) in rects.iter().enumerate() {
++                                        sum += rect.0;
++                                        if in_pattern < sum {
++                                            let width = sum - in_pattern;
++                                            if let Some(height) = rect.1 {
++                                                // draw first rect cropped to span
++                                                let pos_offset = mk_pos_offset!(accu_width, height);
++                                                let underline_quad =
++                                                    mk_quad!(pos_offset, style_line_height, width);
++                                                renderer.fill_quad(underline_quad, line_color);
++                                            }
++                                            index = i + 1;
++                                            accu_width += width;
++                                            break;
++                                        }
++                                    }
++                                    index // index of first full rect
++                                };
++                                while accu_width < full_width {
++                                    let (width, x) = rects[index % rects.len()];
++                                    let cropped_width = width.min(full_width - accu_width);
++                                    if let Some(height) = x {
++                                        let pos_offset = mk_pos_offset!(accu_width, height);
++                                        let underline_quad =
++                                            mk_quad!(pos_offset, style_line_height, cropped_width);
++                                        renderer.fill_quad(underline_quad, line_color);
++                                    }
++                                    accu_width += cropped_width;
++                                    index += 1;
++                                }
++                            };
++
++                            if metadata.flags.contains(Flags::DOTTED_UNDERLINE) {
++                                let bottom_offset = style_line_height * 2.0;
++                                let dot = (2.0, Some(bottom_offset));
++                                let gap = (2.0, None);
++                                draw_repeated(&[dot, gap]);
++                            }
++
++                            if metadata.flags.contains(Flags::DASHED_UNDERLINE) {
++                                let bottom_offset = style_line_height * 2.0;
++                                let dash = (6.0, Some(bottom_offset));
++                                let gap = (3.0, None);
++                                draw_repeated(&[dash, gap]);
++                            }
++
++                            if metadata.flags.contains(Flags::UNDERCURL) {
++                                let style_line_height = style_line_height.floor();
++                                let bottom_offset = style_line_height * 1.5;
++                                let pattern: [(f32, Option<f32>); 8] =
++                                    array::from_fn(|i| match i {
++                                        3..=5 => (1.0, Some(bottom_offset + style_line_height)),
++                                        2 | 6 => (
++                                            1.0,
++                                            Some(bottom_offset + 2.0 * style_line_height / 3.0),
++                                        ),
++                                        1 | 7 => (
++                                            1.0,
++                                            Some(bottom_offset + 1.0 * style_line_height / 3.0),
++                                        ),
++                                        0 => (1.0, Some(bottom_offset)),
++                                        _ => unreachable!(),
++                                    });
++                                draw_repeated(&pattern)
++                            }
++                        }
++                    }
++                }
++
++                let default_metadata = terminal.default_attrs().metadata;
++                let metadata_set = &terminal.metadata_set;
++                let mut bg_rect = BgRect {
++                    default_metadata,
++                    metadata: default_metadata,
++                    glyph_font_size: 0.0,
++                    start_x: 0.0,
++                    end_x: 0.0,
++                    line_height: buffer.metrics().line_height,
++                    line_top: run.line_top,
++                    view_position,
++                    metadata_set,
++                };
++                for glyph in run.glyphs {
++                    bg_rect.update(glyph, renderer, state.is_focused);
++                }
++                bg_rect.fill(renderer, state.is_focused);
++            }
++        });
++
++        renderer.fill_raw(Raw {
++            buffer: terminal.buffer_weak(),
++            position: view_position,
++            color: Color::from_rgba(1.0, 1.0, 1.0, 1.0), // TODO
++            clip_bounds: Rectangle::new(view_position, Size::new(view_w as f32, view_h as f32)),
++        });
++
++        // Draw scrollbar
++        if let Some((start, end)) = terminal.scrollbar() {
++            let scrollbar_y = start * view_h as f32;
++            let scrollbar_h = end * view_h as f32 - scrollbar_y;
++            let scrollbar_rect = Rectangle::new(
++                [view_w as f32, scrollbar_y].into(),
++                Size::new(scrollbar_w, scrollbar_h),
++            );
++
++            let pressed = matches!(&state.dragging, Some(Dragging::Scrollbar { .. }));
++
++            let mut hover = false;
++            if let Some(p) = cursor_position.position_in(layout.bounds()) {
++                let x = p.x - self.padding.left;
++                if x >= scrollbar_rect.x && x < (scrollbar_rect.x + scrollbar_rect.width) {
++                    hover = true;
++                }
++            }
++
++            let mut scrollbar_draw = scrollbar_rect + Vector::new(view_position.x, view_position.y);
++            if !hover && !pressed {
++                // Decrease draw width and keep centered when not hovered or pressed
++                scrollbar_draw.width /= 2.0;
++                scrollbar_draw.x += scrollbar_draw.width / 2.0;
++            }
++
++            // neutral_6, 0.7
++            let base_color = cosmic_theme
++                .palette
++                .neutral_6
++                .without_alpha()
++                .with_alpha(0.7);
++            let scrollbar_color: Color = if pressed {
++                // pressed_state_color, 0.5
++                cosmic_theme
++                    .background(theme.transparent)
++                    .component
++                    .pressed
++                    .without_alpha()
++                    .with_alpha(0.5)
++                    .over(base_color)
++                    .into()
++            } else if hover {
++                // hover_state_color, 0.2
++                cosmic_theme
++                    .background(theme.transparent)
++                    .component
++                    .hover
++                    .without_alpha()
++                    .with_alpha(0.2)
++                    .over(base_color)
++                    .into()
++            } else {
++                base_color.into()
++            };
++
++            renderer.fill_quad(
++                Quad {
++                    bounds: scrollbar_draw,
++                    border: Border {
++                        radius: (scrollbar_draw.width / 2.0).into(),
++                        width: 0.0,
++                        color: Color::TRANSPARENT,
++                    },
++                    ..Default::default()
++                },
++                scrollbar_color,
++            );
++
++            state.scrollbar_rect.set(scrollbar_rect);
++        } else {
++            state.scrollbar_rect.set(Rectangle::default())
++        }
++
++        // Draw cursor (only when not scrolled, as cursor is at bottom of active area)
++        {
++            let term = terminal.term.lock();
++            let display_offset = term.grid().display_offset();
++            let cursor = term.renderable_content().cursor;
++            drop(term);
++
++            // Skip drawing cursor when scrolled - the cursor is below the visible viewport
++            if display_offset > 0 {
++                // Cursor is off-screen when scrolled up
++            } else {
++                let col = cursor.point.column.0;
++                let line = cursor.point.line.0;
++                let color = terminal.term.lock().colors()[NamedColor::Cursor]
++                    .or(terminal.colors()[NamedColor::Cursor])
++                    .map(|rgb| Color::from_rgb8(rgb.r, rgb.g, rgb.b))
++                    .unwrap_or(Color::WHITE); // TODO default color from theme?
++                let width = terminal.size().cell_width;
++                let height = terminal.size().cell_height;
++                let top_left = view_position
++                    + Vector::new((col as f32 * width).floor(), (line as f32 * height).floor());
++                match cursor.shape {
++                    CursorShape::Beam => {
++                        let quad = Quad {
++                            bounds: Rectangle::new(top_left, Size::new(1.0, height)),
++                            ..Default::default()
++                        };
++                        renderer.fill_quad(quad, color);
++                    }
++                    CursorShape::Underline => {
++                        let quad = Quad {
++                            bounds: Rectangle::new(
++                                view_position
++                                    + Vector::new(
++                                        (col as f32 * width).floor(),
++                                        ((line + 1) as f32 * height).floor(),
++                                    ),
++                                Size::new(width, 1.0),
++                            ),
++                            ..Default::default()
++                        };
++                        renderer.fill_quad(quad, color);
++                    }
++                    CursorShape::Block if !state.is_focused => {
++                        let quad = Quad {
++                            bounds: Rectangle::new(top_left, Size::new(width, height)),
++                            border: Border {
++                                width: 1.0,
++                                color,
++                                ..Default::default()
++                            },
++                            ..Default::default()
++                        };
++                        renderer.fill_quad(quad, Color::TRANSPARENT);
++                    }
++                    CursorShape::HollowBlock => {
++                        let quad = Quad {
++                            bounds: Rectangle::new(top_left, Size::new(width, height)),
++                            border: Border {
++                                width: 1.0,
++                                color,
++                                ..Default::default()
++                            },
++                            ..Default::default()
++                        };
++                        renderer.fill_quad(quad, Color::TRANSPARENT);
++                    }
++                    CursorShape::Block | CursorShape::Hidden => {} // Block is handled seperately
++                }
++            }
++        }
++
++        let duration = instant.elapsed();
++        log::trace!("redraw {}, {}: {:?}", view_w, view_h, duration);
++    }
++
++    fn update(
++        &mut self,
++        tree: &mut widget::Tree,
++        event: &Event,
++        layout: Layout<'_>,
++        cursor_position: mouse::Cursor,
++        _renderer: &Renderer,
++        _clipboard: &mut dyn Clipboard,
++        shell: &mut Shell<'_, Message>,
++        _viewport: &Rectangle<f32>,
++    ) {
++        if self.disabled {
++            return;
++        }
++        let state = tree.state.downcast_mut::<State>();
++        let scrollbar_rect = state.scrollbar_rect.get();
++        let mut terminal = self.terminal.lock().unwrap();
++        let buffer_size = terminal.with_buffer(|buffer| buffer.size());
++
++        let is_app_cursor = terminal.term.lock().mode().contains(TermMode::APP_CURSOR);
++        let is_mouse_mode = terminal.term.lock().mode().intersects(TermMode::MOUSE_MODE);
++        match event {
++            Event::Window(event) => match event {
++                cosmic::iced::window::Event::Focused => {
++                    if let Some(on_window_focused) = &self.on_window_focused {
++                        shell.publish(on_window_focused());
++                    }
++                }
++                cosmic::iced::window::Event::RedrawRequested(_) => {
++                    if is_mouse_mode {
++                        state.autoscroll.stop();
++                    } else {
++                        if let Some((pointer, multiplier)) = state.autoscroll.next_due()
++                            && update_buffer_drag(
++                                state,
++                                &mut terminal,
++                                buffer_size,
++                                pointer,
++                                layout.bounds(),
++                                self.padding,
++                                multiplier,
++                            )
++                        {
++                            shell.capture_event();
++                        }
++                        if state.autoscroll.is_active() {
++                            shell.request_redraw();
++                        }
++                    }
++                    shell.request_input_method(&self.input_method(state, layout, &terminal));
++                }
++                cosmic::iced::window::Event::Unfocused => {
++                    state.is_focused = false;
++                    state.autoscroll.stop();
++                    if let Some(on_window_unfocused) = &self.on_window_unfocused {
++                        shell.publish(on_window_unfocused());
++                    }
++                }
++                _ => {}
++            },
++            Event::Keyboard(KeyEvent::KeyPressed {
++                key: Key::Named(named),
++                physical_key,
++                modified_key: Key::Named(modified_named),
++                modifiers,
++                text,
++                ..
++            }) if state.is_focused && named == modified_named => {
++                for key_bind in self.key_binds.keys() {
++                    if key_bind.matches(*modifiers, &Key::Named(*named), Some(physical_key)) {
++                        shell.capture_event();
++                        return;
++                    }
++                }
++
++                let mod_no = calculate_modifier_number(state);
++                let escape_code = match named {
++                    Named::Insert => csi("2", "~", mod_no),
++                    Named::Delete => csi("3", "~", mod_no),
++                    Named::PageUp => {
++                        if modifiers.shift() {
++                            terminal.scroll(TerminalScroll::PageUp);
++                            None
++                        } else {
++                            csi("5", "~", mod_no)
++                        }
++                    }
++                    Named::PageDown => {
++                        if modifiers.shift() {
++                            terminal.scroll(TerminalScroll::PageDown);
++                            None
++                        } else {
++                            csi("6", "~", mod_no)
++                        }
++                    }
++                    Named::ArrowUp => {
++                        if is_app_cursor {
++                            ss3("A", mod_no)
++                        } else {
++                            csi2("A", mod_no)
++                        }
++                    }
++                    Named::ArrowDown => {
++                        if is_app_cursor {
++                            ss3("B", mod_no)
++                        } else {
++                            csi2("B", mod_no)
++                        }
++                    }
++                    Named::ArrowRight => {
++                        if is_app_cursor {
++                            ss3("C", mod_no)
++                        } else {
++                            csi2("C", mod_no)
++                        }
++                    }
++                    Named::ArrowLeft => {
++                        if is_app_cursor {
++                            ss3("D", mod_no)
++                        } else {
++                            csi2("D", mod_no)
++                        }
++                    }
++                    Named::End => {
++                        if modifiers.shift() {
++                            terminal.scroll(TerminalScroll::Bottom);
++                            None
++                        } else if is_app_cursor {
++                            ss3("F", mod_no)
++                        } else {
++                            csi2("F", mod_no)
++                        }
++                    }
++                    Named::Home => {
++                        if modifiers.shift() {
++                            terminal.scroll(TerminalScroll::Top);
++                            None
++                        } else if is_app_cursor {
++                            ss3("H", mod_no)
++                        } else {
++                            csi2("H", mod_no)
++                        }
++                    }
++                    Named::F1 => ss3("P", mod_no),
++                    Named::F2 => ss3("Q", mod_no),
++                    Named::F3 => ss3("R", mod_no),
++                    Named::F4 => ss3("S", mod_no),
++                    Named::F5 => csi("15", "~", mod_no),
++                    Named::F6 => csi("17", "~", mod_no),
++                    Named::F7 => csi("18", "~", mod_no),
++                    Named::F8 => csi("19", "~", mod_no),
++                    Named::F9 => csi("20", "~", mod_no),
++                    Named::F10 => csi("21", "~", mod_no),
++                    Named::F11 => csi("23", "~", mod_no),
++                    Named::F12 => csi("24", "~", mod_no),
++                    _ => None,
++                };
++                if let Some(escape_code) = escape_code {
++                    terminal.input_scroll(escape_code);
++                    shell.capture_event();
++
++                    return;
++                }
++
++                //Special handle Enter, Escape, Backspace and Tab as described in
++                //https://sw.kovidgoyal.net/kitty/keyboard-protocol/#legacy-key-event-encoding
++                //Also special handle Ctrl-_ to behave like xterm
++                let alt_prefix = if modifiers.alt() { "\x1B" } else { "" };
++                match named {
++                    Named::Backspace => {
++                        let code = if modifiers.control() { "\x08" } else { "\x7f" };
++                        terminal.input_scroll(format!("{alt_prefix}{code}").into_bytes());
++                        shell.capture_event();
++                    }
++                    Named::Enter => {
++                        terminal.input_scroll(format!("{}{}", alt_prefix, "\x0D").into_bytes());
++                        shell.capture_event();
++                    }
++                    Named::Escape => {
++                        //Escape with any modifier will cancel selection
++                        let had_selection = {
++                            let mut term = terminal.term.lock();
++                            term.selection.take().is_some()
++                        };
++                        if had_selection {
++                            terminal.update();
++                        } else {
++                            terminal.input_scroll(format!("{}{}", alt_prefix, "\x1B").into_bytes());
++                        }
++                        shell.capture_event();
++                    }
++
++                    Named::Tab => {
++                        let code = if modifiers.shift() { "\x1b[Z" } else { "\x09" };
++                        terminal.input_scroll(format!("{alt_prefix}{code}").into_bytes());
++                        shell.capture_event();
++                    }
++                    _ => {}
++                }
++            }
++            Event::Keyboard(KeyEvent::ModifiersChanged(modifiers)) => {
++                state.modifiers = *modifiers;
++
++                if modifiers.contains(Modifiers::CTRL)
++                    || terminal.active_regex_match.is_some()
++                    || terminal.active_hyperlink_id.is_some()
++                {
++                    //Might need to update the url regex highlight,
++                    //so we need to calculate the mouse position
++                    let location = if let Some(p) = cursor_position.position_in(layout.bounds()) {
++                        let x = p.x - self.padding.left;
++                        let y = p.y - self.padding.top;
++                        //TODO: better calculation of position
++                        let col = x / terminal.size().cell_width;
++                        let row = y / terminal.size().cell_height;
++                        Some(terminal.viewport_to_point(TermPoint::new(
++                            row as usize,
++                            TermColumn(col as usize),
++                        )))
++                    } else {
++                        None
++                    };
++                    update_active_regex_match(&mut terminal, location, Some(&state.modifiers));
++                }
++            }
++            Event::Keyboard(KeyEvent::KeyPressed {
++                text,
++                modifiers,
++                key,
++                physical_key,
++                ..
++            }) if state.is_focused && *key == Key::Character(SmolStr::new(" ")) => {
++                //Special handle Enter, Escape, Backspace and Tab as described in
++                //https://sw.kovidgoyal.net/kitty/keyboard-protocol/#legacy-key-event-encoding
++                //Also special handle Ctrl-_ to behave like xterm
++                let alt_prefix = if modifiers.alt() { "\x1B" } else { "" };
++
++                // Keep this instead of hardcoding the space to allow for dead keys
++                let character = text
++                    .as_ref()
++                    .and_then(|c| c.chars().next())
++                    .unwrap_or_default();
++
++                if modifiers.control() {
++                    // Send NUL character (\x00) for Ctrl + Space
++                    terminal.input_scroll(b"\x00".to_vec());
++                } else {
++                    terminal.input_scroll(format!("{}{}", alt_prefix, character).into_bytes());
++                }
++                shell.capture_event();
++            }
++            Event::Keyboard(KeyEvent::KeyPressed {
++                text,
++                modifiers,
++                key,
++                physical_key,
++                modified_key,
++                ..
++            }) if state.is_focused => {
++                for key_bind in self.key_binds.keys() {
++                    if key_bind.matches(*modifiers, key, Some(physical_key)) {
++                        shell.capture_event();
++
++                        return;
++                    }
++                }
++                let character = text
++                    .as_ref()
++                    .and_then(|c| c.chars().next())
++                    .unwrap_or_default();
++                match (
++                    modifiers.logo(),
++                    modifiers.control(),
++                    modifiers.alt(),
++                    modifiers.shift(),
++                ) {
++                    (true, _, _, _) => {
++                        // Ignore super
++                    }
++                    (false, true, true, _) => {
++                        // Handle ctrl-alt for non-control characters
++                        // and control characters 0-32
++                        if !character.is_control() || (character as u32) < 32 {
++                            // Handle alt for non-control characters
++                            let mut buf = [0x1B, 0, 0, 0, 0];
++                            let len = {
++                                let str = character.encode_utf8(&mut buf[1..]);
++                                str.len() + 1
++                            };
++                            terminal.input_scroll(buf[..len].to_vec());
++                            shell.capture_event();
++                        }
++                    }
++                    (false, true, _, false) => {
++                        // Handle ctrl for control characters (Ctrl-A to Ctrl-Z)
++                        if character.is_control() {
++                            let mut buf = [0, 0, 0, 0];
++                            let str = character.encode_utf8(&mut buf);
++                            terminal.input_scroll(str.as_bytes().to_vec());
++                            shell.capture_event();
++                        }
++                    }
++                    (false, true, _, true) => {
++                        // Ctrl+Shift+<key>: send 0x1F (C-_) on '_', matching xterm/gnome-terminal.
++                        // Use `modified_key` so this works regardless of which physical key
++                        // produces '_' on the user's layout.
++                        if *modified_key == Key::Character("_".into()) {
++                            terminal.input_scroll(b"\x1F".as_slice());
++                            shell.capture_event();
++                        }
++                    }
++                    (false, false, true, _) => {
++                        if !character.is_control() {
++                            // Handle alt for non-control characters
++                            let mut buf = [0x1B, 0, 0, 0, 0];
++                            let len = {
++                                let str = character.encode_utf8(&mut buf[1..]);
++                                str.len() + 1
++                            };
++                            terminal.input_scroll(buf[..len].to_vec());
++                            shell.capture_event();
++                        }
++                    }
++                    (false, false, false, _) => {
++                        // Handle no modifiers for non-control characters
++                        if !character.is_control() {
++                            let mut buf = [0, 0, 0, 0];
++                            let str = character.encode_utf8(&mut buf);
++                            terminal.input_scroll(str.as_bytes().to_vec());
++                            shell.capture_event();
++                        }
++                    }
++                }
++            }
++            Event::InputMethod(event) => match event {
++                input_method::Event::Opened | input_method::Event::Closed => {
++                    state.preedit = matches!(event, input_method::Event::Opened)
++                        .then(input_method::Preedit::new);
++                }
++                input_method::Event::Preedit(content, selection) => {
++                    if state.is_focused {
++                        let metrics = terminal.with_buffer(|buffer| buffer.metrics());
++                        state.preedit = Some(input_method::Preedit {
++                            content: content.to_owned(),
++                            selection: selection.clone(),
++                            text_size: Some(metrics.font_size.into()),
++                        })
++                    }
++                }
++                input_method::Event::Commit(text) => {
++                    if state.is_focused {
++                        terminal.paste(text.to_string());
++                        shell.capture_event();
++                    }
++                }
++            },
++            Event::Mouse(MouseEvent::ButtonPressed(button)) => {
++                if let Some(p) = cursor_position.position_in(layout.bounds()) {
++                    let x = p.x - self.padding.left;
++                    let y = p.y - self.padding.top;
++                    //TODO: better calculation of position
++                    let col = x / terminal.size().cell_width;
++                    let row = y / terminal.size().cell_height;
++
++                    if is_mouse_mode {
++                        state.autoscroll.stop();
++                        terminal.report_mouse(
++                            event.clone(),
++                            &state.modifiers,
++                            col as u32,
++                            row as u32,
++                        );
++                    } else {
++                        state.is_focused = true;
++
++                        // Handle left click drag
++                        #[allow(clippy::collapsible_if)]
++                        if let Button::Left = button {
++                            let x = p.x - self.padding.left;
++                            let y = p.y - self.padding.top;
++                            if x >= 0.0
++                                && x < buffer_size.0.unwrap_or(0.0)
++                                && y >= 0.0
++                                && y < buffer_size.1.unwrap_or(0.0)
++                            {
++                                let click_kind =
++                                    if let Some((click_kind, click_time)) = state.click.take() {
++                                        if click_time.elapsed() < self.click_timing {
++                                            match click_kind {
++                                                ClickKind::Single => ClickKind::Double,
++                                                ClickKind::Double => ClickKind::Triple,
++                                                ClickKind::Triple => ClickKind::Single,
++                                            }
++                                        } else {
++                                            ClickKind::Single
++                                        }
++                                    } else {
++                                        ClickKind::Single
++                                    };
++                                let location = terminal.viewport_to_point(TermPoint::new(
++                                    row as usize,
++                                    TermColumn(col as usize),
++                                ));
++                                let side = if col.fract() < 0.5 {
++                                    TermSide::Left
++                                } else {
++                                    TermSide::Right
++                                };
++                                // Check if shift is pressed and there's an existing selection to extend
++                                if state.modifiers.shift() {
++                                    let mut term = terminal.term.lock();
++                                    if let Some(ref mut selection) = term.selection {
++                                        selection.update(location, side);
++                                    } else {
++                                        term.selection = Some(Selection::new(
++                                            SelectionType::Simple,
++                                            location,
++                                            side,
++                                        ));
++                                    }
++                                } else {
++                                    let selection = match click_kind {
++                                        ClickKind::Single => {
++                                            Selection::new(SelectionType::Simple, location, side)
++                                        }
++                                        ClickKind::Double => {
++                                            Selection::new(SelectionType::Semantic, location, side)
++                                        }
++                                        ClickKind::Triple => {
++                                            Selection::new(SelectionType::Lines, location, side)
++                                        }
++                                    };
++                                    let mut term = terminal.term.lock();
++                                    term.selection = Some(selection);
++                                }
++                                terminal.needs_update = true;
++                                state.click = Some((click_kind, Instant::now()));
++                                state.dragging = Some(Dragging::Buffer {
++                                    edge_scroll_remainder: 0.0,
++                                    last_edge_direction: EdgeScrollDirection::None,
++                                    last_edge_overshoot: 0.0,
++                                    last_point: location,
++                                    last_side: side,
++                                });
++                            } else if scrollbar_rect.contains(Point::new(x, y)) {
++                                if let Some(start_scroll) = terminal.scrollbar() {
++                                    state.dragging = Some(Dragging::Scrollbar {
++                                        start_y: y,
++                                        start_scroll,
++                                    });
++                                }
++                            } else if x >= scrollbar_rect.x
++                                && x < (scrollbar_rect.x + scrollbar_rect.width)
++                            {
++                                if terminal.scrollbar().is_some() {
++                                    let scroll_ratio = terminal
++                                        .with_buffer(|buffer| y / buffer.size().1.unwrap_or(1.0));
++                                    terminal.scroll_to(scroll_ratio);
++                                    if let Some(start_scroll) = terminal.scrollbar() {
++                                        state.dragging = Some(Dragging::Scrollbar {
++                                            start_y: y,
++                                            start_scroll,
++                                        });
++                                    }
++                                }
++                            }
++                        } else if *button == Button::Middle {
++                            if let Some(on_middle_click) = &self.on_middle_click {
++                                shell.publish(on_middle_click());
++                            }
++                        }
++                        if *button == Button::Right
++                            && let Some(on_right_click) = &self.on_right_click
++                        {
++                            shell.publish(on_right_click());
++                        }
++                        shell.capture_event();
++                    }
++                }
++            }
++            Event::Mouse(MouseEvent::ButtonReleased(Button::Left)) => {
++                state.autoscroll.stop();
++                if let Some(dragging) = state.dragging.take()
++                    && let Dragging::Buffer {
++                        last_point,
++                        last_side,
++                        ..
++                    } = dragging
++                {
++                    {
++                        let mut term = terminal.term.lock();
++                        if let Some(selection) = &mut term.selection {
++                            selection.update(last_point, last_side);
++                        }
++                    }
++                    terminal.needs_update = true;
++                }
++                if let Some(p) = cursor_position.position_in(layout.bounds()) {
++                    let x = p.x - self.padding.left;
++                    let y = p.y - self.padding.top;
++                    //TODO: better calculation of position
++                    let col = x / terminal.size().cell_width;
++                    let row = y / terminal.size().cell_height;
++
++                    let location = terminal
++                        .viewport_to_point(TermPoint::new(row as usize, TermColumn(col as usize)));
++                    if state.modifiers.control()
++                        && let Some(on_open_hyperlink) = &self.on_open_hyperlink
++                        && let Some(hyperlink) = get_hyperlink(&terminal, location)
++                    {
++                        shell.publish(on_open_hyperlink(hyperlink));
++                        shell.capture_event();
++                    }
++
++                    if is_mouse_mode {
++                        terminal.report_mouse(
++                            event.clone(),
++                            &state.modifiers,
++                            col as u32,
++                            row as u32,
++                        );
++                    } else {
++                        shell.capture_event();
++                    }
++                }
++            }
++            Event::Mouse(MouseEvent::ButtonReleased(_button)) => {
++                state.autoscroll.stop();
++                if let Some(p) = cursor_position.position_in(layout.bounds()) {
++                    let x = p.x - self.padding.left;
++                    let y = p.y - self.padding.top;
++                    //TODO: better calculation of position
++                    let col = x / terminal.size().cell_width;
++                    let row = y / terminal.size().cell_height;
++                    if is_mouse_mode {
++                        terminal.report_mouse(
++                            event.clone(),
++                            &state.modifiers,
++                            col as u32,
++                            row as u32,
++                        );
++                    }
++                }
++            }
++            Event::Mouse(MouseEvent::CursorMoved { .. }) => {
++                if let Some(on_mouse_enter) = &self.on_mouse_enter {
++                    let mouse_is_inside = cursor_position.position_in(layout.bounds()).is_some();
++                    if let Some(known_is_inside) = self.mouse_inside_boundary {
++                        if mouse_is_inside != known_is_inside {
++                            if mouse_is_inside {
++                                shell.publish(on_mouse_enter());
++                            }
++                            self.mouse_inside_boundary = Some(mouse_is_inside);
++                        }
++                    } else {
++                        self.mouse_inside_boundary = Some(mouse_is_inside);
++                    }
++                }
++                if let Some(p_global) = cursor_position.position() {
++                    let bounds = layout.bounds();
++                    let col_row_opt = if let Some(p) = cursor_position.position_in(bounds) {
++                        let x = p.x - self.padding.left;
++                        let y = p.y - self.padding.top;
++                        //TODO: better calculation of position
++                        let col = x / terminal.size().cell_width;
++                        let row = y / terminal.size().cell_height;
++                        let location = terminal.viewport_to_point(TermPoint::new(
++                            row as usize,
++                            TermColumn(col as usize),
++                        ));
++                        update_active_regex_match(
++                            &mut terminal,
++                            Some(location),
++                            Some(&state.modifiers),
++                        );
++                        Some((col, row))
++                    } else {
++                        None
++                    };
++
++                    if is_mouse_mode {
++                        if let Some((col, row)) = col_row_opt {
++                            terminal.report_mouse(
++                                event.clone(),
++                                &state.modifiers,
++                                col as u32,
++                                row as u32,
++                            );
++                        }
++                    } else {
++                        let handled_buffer_drag = update_buffer_drag(
++                            state,
++                            &mut terminal,
++                            buffer_size,
++                            p_global,
++                            bounds,
++                            self.padding,
++                            0.0,
++                        );
++                        if handled_buffer_drag {
++                            shell.capture_event();
++                        } else if let Some(Dragging::Scrollbar {
++                            start_y,
++                            start_scroll,
++                        }) = state.dragging.as_mut()
++                        {
++                            let y = p_global.y - bounds.y - self.padding.top;
++                            let start_y = *start_y;
++                            let start_scroll = *start_scroll;
++                            let scroll_offset = terminal.with_buffer(|buffer| {
++                                (y - start_y) / buffer.size().1.unwrap_or(1.0)
++                            });
++                            terminal.scroll_to(start_scroll.0 + scroll_offset);
++                            shell.capture_event();
++                        }
++
++                        if matches!(state.dragging, Some(Dragging::Buffer { .. })) {
++                            if cursor_position.position_in(bounds).is_some() {
++                                state.autoscroll.stop();
++                            } else {
++                                if state.autoscroll.is_active() {
++                                    state.autoscroll.update_pointer(p_global);
++                                } else {
++                                    state.autoscroll.start(p_global);
++                                }
++                                shell.request_redraw();
++                            }
++                        } else {
++                            state.autoscroll.stop();
++                        }
++                    }
++                }
++            }
++            Event::Mouse(MouseEvent::WheelScrolled { delta }) => {
++                if let Some(p) = cursor_position.position_in(layout.bounds()) {
++                    if is_mouse_mode {
++                        let x = p.x - self.padding.left;
++                        let y = p.y - self.padding.top;
++                        //TODO: better calculation of position
++                        let col = x / terminal.size().cell_width;
++                        let row = y / terminal.size().cell_height;
++                        terminal.scroll_mouse(*delta, &state.modifiers, col as u32, row as u32);
++                    } else if terminal.term.lock().mode().contains(TermMode::ALT_SCREEN) {
++                        terminal.scroll_as_arrows(*delta);
++                        shell.capture_event();
++                    } else {
++                        match delta {
++                            ScrollDelta::Lines { x: _, y } => {
++                                // High-resolution wheels deliver a notch as many
++                                // fractional deltas; accumulate them so nothing
++                                // below one whole line is lost (see
++                                // accumulate_wheel_lines).
++                                state.scroll_pixels = 0.0;
++                                let (lines, remainder) =
++                                    accumulate_wheel_lines(*y, state.scroll_lines);
++                                state.scroll_lines = remainder;
++                                if lines != 0 {
++                                    terminal.scroll(TerminalScroll::Delta(lines));
++                                }
++                                shell.capture_event();
++                            }
++                            ScrollDelta::Pixels { x: _, y } => {
++                                //TODO: this adjustment is just a guess!
++                                state.scroll_lines = 0.0;
++                                state.scroll_pixels -= y * 6.0;
++                                let mut lines = 0;
++                                let metrics = terminal.with_buffer(|buffer| buffer.metrics());
++                                while state.scroll_pixels <= -metrics.line_height {
++                                    lines -= 1;
++                                    state.scroll_pixels += metrics.line_height;
++                                }
++                                while state.scroll_pixels >= metrics.line_height {
++                                    lines += 1;
++                                    state.scroll_pixels -= metrics.line_height;
++                                }
++                                if lines != 0 {
++                                    terminal.scroll(TerminalScroll::Delta(-lines));
++                                }
++                                shell.capture_event();
++                            }
++                        }
++                    }
++                    {
++                        let x = p.x - self.padding.left;
++                        let y = p.y - self.padding.top;
++                        //TODO: better calculation of position
++                        let col = x / terminal.size().cell_width;
++                        let row = y / terminal.size().cell_height;
++
++                        let location = terminal.viewport_to_point(TermPoint::new(
++                            row as usize,
++                            TermColumn(col as usize),
++                        ));
++                        update_active_regex_match(
++                            &mut terminal,
++                            Some(location),
++                            Some(&state.modifiers),
++                        );
++                    }
++                }
++            }
++            _ => (),
++        }
++
++        if terminal.needs_update {
++            shell.request_redraw();
++        }
++    }
++}
++
++fn get_hyperlink(
++    terminal: &std::sync::MutexGuard<'_, Terminal>,
++    location: TermPoint,
++) -> Option<String> {
++    if let Some(link) = osc8_hyperlink_at(terminal, location) {
++        return Some(link.uri().to_string());
++    }
++    if let Some(match_) = terminal
++        .regex_matches
++        .iter()
++        .find(|bounds| bounds.contains(&location))
++    {
++        let term = terminal.term.lock();
++        Some(term.bounds_to_string(*match_.start(), *match_.end()))
++    } else {
++        None
++    }
++}
++
++fn get_hyperlink_id(
++    terminal: &std::sync::MutexGuard<'_, Terminal>,
++    location: TermPoint,
++) -> Option<String> {
++    osc8_hyperlink_at(terminal, location).map(|link| link.id().to_string())
++}
++
++fn osc8_hyperlink_at(
++    terminal: &std::sync::MutexGuard<'_, Terminal>,
++    location: TermPoint,
++) -> Option<alacritty_terminal::term::cell::Hyperlink> {
++    let term = terminal.term.lock();
++    if location.line >= term.screen_lines() || location.column.0 >= term.columns() {
++        return None;
++    }
++    let grid = term.grid();
++    let cell = &grid[location];
++    if let Some(link) = cell.hyperlink() {
++        return Some(link);
++    }
++    if cell
++        .flags
++        .intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER)
++        && location.column.0 > 0
++    {
++        let left = TermPoint::new(location.line, TermColumn(location.column.0 - 1));
++        return grid[left].hyperlink();
++    }
++    None
++}
++
++fn update_active_regex_match(
++    terminal: &mut std::sync::MutexGuard<'_, Terminal>,
++    location: Option<TermPoint>,
++    modifiers: Option<&Modifiers>,
++) {
++    let allow_hyperlink = modifiers
++        .map(|mods| mods.contains(Modifiers::CTRL))
++        .unwrap_or(false);
++    //Require CTRL for keyboard and mouse interaction
++    if let Some(modifiers) = modifiers {
++        if !modifiers.contains(Modifiers::CTRL) {
++            if terminal.active_regex_match.is_some() {
++                terminal.active_regex_match = None;
++                terminal.needs_update = true;
++            }
++            if terminal.active_hyperlink_id.is_some() {
++                terminal.active_hyperlink_id = None;
++                terminal.needs_update = true;
++            }
++            return;
++        }
++    } else if terminal.active_hyperlink_id.is_some() {
++        terminal.active_hyperlink_id = None;
++        terminal.needs_update = true;
++    }
++    let Some(location) = location else {
++        if terminal.active_regex_match.is_some() {
++            terminal.active_regex_match = None;
++            terminal.needs_update = true;
++        }
++        if terminal.active_hyperlink_id.is_some() {
++            terminal.active_hyperlink_id = None;
++            terminal.needs_update = true;
++        }
++        return;
++    };
++    if allow_hyperlink {
++        let next_hyperlink_id = get_hyperlink_id(terminal, location);
++        if terminal.active_hyperlink_id != next_hyperlink_id {
++            terminal.active_hyperlink_id = next_hyperlink_id;
++            terminal.needs_update = true;
++        }
++    } else if terminal.active_hyperlink_id.is_some() {
++        terminal.active_hyperlink_id = None;
++        terminal.needs_update = true;
++    }
++    if let Some(match_) = terminal
++        .regex_matches
++        .iter()
++        .find(|bounds| bounds.contains(&location))
++    {
++        'update: {
++            if let Some(active_match) = &terminal.active_regex_match
++                && active_match == match_
++            {
++                break 'update;
++            }
++            terminal.active_regex_match = Some(match_.clone());
++            terminal.needs_update = true;
++        }
++    } else if terminal.active_regex_match.is_some() {
++        terminal.active_regex_match = None;
++        terminal.needs_update = true;
++    }
++}
++
++/// Whole lines scrolled per unit of wheel `Lines` delta.
++//TODO: this adjustment is just a guess!
++const SCROLL_LINE_MULTIPLIER: f32 = 6.0;
++
++/// Convert a wheel `Lines` delta into whole lines to scroll, accumulating the
++/// fractional remainder across events.
++///
++/// High-resolution wheels deliver a single physical notch as many fractional
++/// deltas (e.g. `y = 0.125`). Scaling by [`SCROLL_LINE_MULTIPLIER`] and
++/// truncating per event discards anything below one whole line, so most of
++/// those events would scroll nothing. Carrying the remainder forward means the
++/// fractions add up and a full notch scrolls the intended amount.
++///
++/// Returns `(whole_lines, new_accumulator)`.
++fn accumulate_wheel_lines(y: f32, accumulator: f32) -> (i32, f32) {
++    let total = accumulator + y * SCROLL_LINE_MULTIPLIER;
++    let lines = total.trunc() as i32;
++    (lines, total - lines as f32)
++}
++
++impl<'a, Message> From<TerminalBox<'a, Message>> for Element<'a, Message, cosmic::Theme, Renderer>
++where
++    Message: Clone + 'a,
++{
++    fn from(terminal_box: TerminalBox<'a, Message>) -> Self {
++        Self::new(terminal_box)
++    }
++}
++
++enum ClickKind {
++    Single,
++    Double,
++    Triple,
++}
++
++enum Dragging {
++    Buffer {
++        edge_scroll_remainder: f32,
++        last_edge_direction: EdgeScrollDirection,
++        last_edge_overshoot: f32,
++        last_point: TermPoint,
++        last_side: TermSide,
++    },
++    Scrollbar {
++        start_y: f32,
++        start_scroll: (f32, f32),
++    },
++}
++
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++enum EdgeScrollDirection {
++    None,
++    Top,
++    Bottom,
++}
++
++#[allow(clippy::too_many_arguments)]
++fn edge_scroll_adjustment(
++    y: f32,
++    buffer_height: f32,
++    cell_height: f32,
++    max_row_index: f32,
++    scroll_remainder: f32,
++    last_direction: EdgeScrollDirection,
++    last_overshoot: f32,
++    forced_increment: f32,
++) -> (i32, f32, f32, EdgeScrollDirection, f32) {
++    if cell_height <= 0.0 {
++        return (0, 0.0, 0.0, EdgeScrollDirection::None, 0.0);
++    }
++
++    let mut row = y / cell_height;
++    let mut delta = 0;
++    let mut remainder = scroll_remainder;
++    let mut direction = EdgeScrollDirection::None;
++    let mut overshoot = 0.0;
++
++    if y < 0.0 {
++        direction = EdgeScrollDirection::Top;
++        overshoot = (-y) / cell_height;
++        let previous_overshoot = if last_direction == direction {
++            last_overshoot
++        } else {
++            0.0
++        };
++        let overshoot_delta = overshoot - previous_overshoot;
++        let forced = if forced_increment > 0.0 {
++            forced_increment * overshoot.max(1.0)
++        } else {
++            0.0
++        };
++        if overshoot_delta > 0.0 || forced > 0.0 {
++            remainder = remainder.max(0.0) + overshoot_delta.max(0.0) + forced;
++        } else {
++            remainder = remainder.max(0.0).min(overshoot.fract());
++        }
++        delta = remainder.trunc() as i32;
++        remainder -= delta as f32;
++        row = 0.0;
++    } else if y > buffer_height {
++        direction = EdgeScrollDirection::Bottom;
++        overshoot = (y - buffer_height) / cell_height;
++        let previous_overshoot = if last_direction == direction {
++            last_overshoot
++        } else {
++            0.0
++        };
++        let overshoot_delta = overshoot - previous_overshoot;
++        let forced = if forced_increment > 0.0 {
++            forced_increment * overshoot.max(1.0)
++        } else {
++            0.0
++        };
++        if overshoot_delta > 0.0 || forced > 0.0 {
++            remainder = remainder.max(0.0) + overshoot_delta.max(0.0) + forced;
++        } else {
++            remainder = remainder.max(0.0).min(overshoot.fract());
++        }
++        let lines = remainder.trunc() as i32;
++        delta = -lines;
++        remainder -= lines as f32;
++        row = max_row_index;
++    } else {
++        remainder = 0.0;
++    }
++
++    row = row.clamp(0.0, max_row_index);
++
++    (delta, row, remainder, direction, overshoot)
++}
++
++fn update_buffer_drag(
++    state: &mut State,
++    terminal: &mut Terminal,
++    buffer_size: (Option<f32>, Option<f32>),
++    pointer: Point,
++    bounds: Rectangle<f32>,
++    padding: Padding,
++    forced_increment: f32,
++) -> bool {
++    let Some(dragging) = state.dragging.as_mut() else {
++        return false;
++    };
++
++    let Dragging::Buffer {
++        edge_scroll_remainder,
++        last_edge_direction,
++        last_edge_overshoot,
++        last_point,
++        last_side,
++    } = dragging
++    else {
++        return false;
++    };
++
++    let x = (pointer.x - bounds.x) - padding.left;
++    let y = (pointer.y - bounds.y) - padding.top;
++
++    let size = terminal.size();
++    let buffer_height = buffer_size.1.unwrap_or(size.height as f32);
++    let max_row_index = (size.screen_lines().saturating_sub(1)) as f32;
++    let max_col_index = (size.columns().saturating_sub(1)) as f32;
++    let (scroll_delta, adjusted_row, new_remainder, new_direction, new_overshoot) =
++        edge_scroll_adjustment(
++            y,
++            buffer_height,
++            size.cell_height,
++            max_row_index,
++            *edge_scroll_remainder,
++            *last_edge_direction,
++            *last_edge_overshoot,
++            forced_increment,
++        );
++    *edge_scroll_remainder = new_remainder;
++    *last_edge_direction = new_direction;
++    *last_edge_overshoot = new_overshoot;
++    let col = (x / size.cell_width).clamp(0.0, max_col_index);
++    let row = adjusted_row.clamp(0.0, max_row_index);
++    if scroll_delta != 0 {
++        terminal.scroll(TerminalScroll::Delta(scroll_delta));
++    }
++    let location =
++        terminal.viewport_to_point(TermPoint::new(row as usize, TermColumn(col as usize)));
++    let side = if col.fract() < 0.5 {
++        TermSide::Left
++    } else {
++        TermSide::Right
++    };
++    {
++        let mut term = terminal.term.lock();
++        if let Some(selection) = &mut term.selection {
++            selection.update(location, side);
++        }
++    }
++    *last_point = location;
++    *last_side = side;
++    terminal.needs_update = true;
++
++    true
++}
++
++pub struct State {
++    modifiers: Modifiers,
++    click: Option<(ClickKind, Instant)>,
++    dragging: Option<Dragging>,
++    is_focused: bool,
++    scroll_pixels: f32,
++    scroll_lines: f32,
++    scrollbar_rect: Cell<Rectangle<f32>>,
++    autoscroll: DragAutoscroll,
++    preedit: Option<input_method::Preedit>,
++}
++
++impl State {
++    /// Creates a new [`State`].
++    pub fn new() -> Self {
++        Self {
++            modifiers: Modifiers::empty(),
++            click: None,
++            dragging: None,
++            is_focused: false,
++            scroll_pixels: 0.0,
++            scroll_lines: 0.0,
++            scrollbar_rect: Cell::new(Rectangle::default()),
++            autoscroll: DragAutoscroll::new(AUTOSCROLL_INTERVAL),
++            preedit: None,
++        }
++    }
++}
++
++impl operation::Focusable for State {
++    fn is_focused(&self) -> bool {
++        self.is_focused
++    }
++
++    fn focus(&mut self) {
++        self.is_focused = true;
++    }
++
++    fn unfocus(&mut self) {
++        self.is_focused = false;
++    }
++}
++
++/*
++ shift     0b1         (1)
++alt       0b10        (2)
++ctrl      0b100       (4)
++super     0b1000      (8)
++hyper     0b10000     (16)
++meta      0b100000    (32)
++caps_lock 0b1000000   (64)
++num_lock  0b10000000  (128)
++*/
++fn calculate_modifier_number(state: &State) -> u8 {
++    let mut mod_no = 0;
++    if state.modifiers.shift() {
++        mod_no |= 1;
++    }
++    if state.modifiers.alt() {
++        mod_no |= 2;
++    }
++    if state.modifiers.control() {
++        mod_no |= 4;
++    }
++    if state.modifiers.logo() {
++        mod_no |= 8;
++    }
++    mod_no + 1
++}
++
++#[inline(always)]
++fn csi(code: &str, suffix: &str, modifiers: u8) -> Option<Vec<u8>> {
++    if modifiers == 1 {
++        Some(format!("\x1B[{code}{suffix}").into_bytes())
++    } else {
++        Some(format!("\x1B[{code};{modifiers}{suffix}").into_bytes())
++    }
++}
++// https://sw.kovidgoyal.net/kitty/keyboard-protocol/#legacy-functional-keys
++// CSI 1 ; modifier {ABCDEFHPQS}
++// code is ABCDEFHPQS
++#[inline(always)]
++fn csi2(code: &str, modifiers: u8) -> Option<Vec<u8>> {
++    if modifiers == 1 {
++        Some(format!("\x1B[{code}").into_bytes())
++    } else {
++        Some(format!("\x1B[1;{modifiers}{code}").into_bytes())
++    }
++}
++
++#[inline(always)]
++fn ss3(code: &str, modifiers: u8) -> Option<Vec<u8>> {
++    if modifiers == 1 {
++        Some(format!("\x1B\x4F{code}").into_bytes())
++    } else {
++        Some(format!("\x1B[1;{modifiers}{code}").into_bytes())
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::{EdgeScrollDirection, accumulate_wheel_lines, edge_scroll_adjustment};
++
++    #[test]
++    fn wheel_lines_single_fractional_event_keeps_remainder() {
++        // A high-res wheel notch arrives as fractional deltas. A lone 0.125
++        // event is less than one whole line, but must not be discarded.
++        let (lines, remainder) = accumulate_wheel_lines(0.125, 0.0);
++        assert_eq!(lines, 0);
++        assert!((remainder - 0.75).abs() < f32::EPSILON);
++    }
++
++    #[test]
++    fn wheel_lines_accumulate_into_whole_lines() {
++        // Eight 0.125 deltas make up one physical notch and must scroll the
++        // full SCROLL_LINE_MULTIPLIER (6) lines, not be lost to truncation.
++        let mut accumulator = 0.0;
++        let mut total = 0;
++        for _ in 0..8 {
++            let (lines, remainder) = accumulate_wheel_lines(0.125, accumulator);
++            accumulator = remainder;
++            total += lines;
++        }
++        assert_eq!(total, 6);
++    }
++
++    #[test]
++    fn wheel_lines_preserve_direction() {
++        let (down, _) = accumulate_wheel_lines(0.25, 0.0);
++        let (up, _) = accumulate_wheel_lines(-0.25, 0.0);
++        assert_eq!(down, 1);
++        assert_eq!(up, -1);
++    }
++
++    const BUFFER_HEIGHT: f32 = 200.0;
++    const CELL_HEIGHT: f32 = 20.0;
++    const MAX_ROW: f32 = 9.0;
++
++    #[test]
++    fn edge_scroll_small_top_overshoot_does_not_scroll_immediately() {
++        let (delta, row, remainder, direction, overshoot) = edge_scroll_adjustment(
++            -5.0,
++            BUFFER_HEIGHT,
++            CELL_HEIGHT,
++            MAX_ROW,
++            0.0,
++            EdgeScrollDirection::None,
++            0.0,
++            0.0,
++        );
++        assert_eq!(delta, 0);
++        assert_eq!(row, 0.0);
++        assert!((remainder - 0.25).abs() < f32::EPSILON);
++
++        let (delta_repeat, row_repeat, remainder_repeat, _, _) = edge_scroll_adjustment(
++            -5.0,
++            BUFFER_HEIGHT,
++            CELL_HEIGHT,
++            MAX_ROW,
++            remainder,
++            direction,
++            overshoot,
++            0.0,
++        );
++        assert_eq!(delta_repeat, 0);
++        assert_eq!(row_repeat, 0.0);
++        assert!((remainder_repeat - 0.25).abs() < f32::EPSILON);
++    }
++
++    #[test]
++    fn edge_scroll_top_accumulates_into_scroll() {
++        let (_delta, _row, mut remainder, mut direction, mut overshoot) = edge_scroll_adjustment(
++            -5.0,
++            BUFFER_HEIGHT,
++            CELL_HEIGHT,
++            MAX_ROW,
++            0.0,
++            EdgeScrollDirection::None,
++            0.0,
++            0.0,
++        );
++        let (delta, row, new_remainder, new_direction, new_overshoot) = edge_scroll_adjustment(
++            -45.0,
++            BUFFER_HEIGHT,
++            CELL_HEIGHT,
++            MAX_ROW,
++            remainder,
++            direction,
++            overshoot,
++            0.0,
++        );
++        assert_eq!(delta, 2);
++        assert_eq!(row, 0.0);
++        assert!((new_remainder - 0.25).abs() < f32::EPSILON);
++        remainder = new_remainder;
++        direction = new_direction;
++        overshoot = new_overshoot;
++
++        // repeated event with the same overshoot should not accumulate more scroll
++        let (delta, _, remainder, _, _) = edge_scroll_adjustment(
++            -45.0,
++            BUFFER_HEIGHT,
++            CELL_HEIGHT,
++            MAX_ROW,
++            remainder,
++            direction,
++            overshoot,
++            0.0,
++        );
++        assert_eq!(delta, 0);
++        assert!((remainder - 0.25).abs() < f32::EPSILON);
++    }
++
++    #[test]
++    fn edge_scroll_inside_viewport_resets_remainder() {
++        let (_delta, _row, remainder, direction, overshoot) = edge_scroll_adjustment(
++            -25.0,
++            BUFFER_HEIGHT,
++            CELL_HEIGHT,
++            MAX_ROW,
++            0.0,
++            EdgeScrollDirection::None,
++            0.0,
++            0.0,
++        );
++        let (delta, row, remainder, direction, overshoot) = edge_scroll_adjustment(
++            60.0,
++            BUFFER_HEIGHT,
++            CELL_HEIGHT,
++            MAX_ROW,
++            remainder,
++            direction,
++            overshoot,
++            0.0,
++        );
++        assert_eq!(delta, 0);
++        assert!((row - 3.0).abs() < f32::EPSILON);
++        assert_eq!(remainder, 0.0);
++        assert_eq!(direction, EdgeScrollDirection::None);
++        assert_eq!(overshoot, 0.0);
++    }
++
++    #[test]
++    fn edge_scroll_bottom_accumulates_scroll() {
++        let (delta, row, remainder, direction, overshoot) = edge_scroll_adjustment(
++            BUFFER_HEIGHT + 1.0,
++            BUFFER_HEIGHT,
++            CELL_HEIGHT,
++            MAX_ROW,
++            0.0,
++            EdgeScrollDirection::None,
++            0.0,
++            0.0,
++        );
++        assert_eq!(delta, 0);
++        assert!((row - MAX_ROW).abs() < f32::EPSILON);
++        assert!((remainder - 0.05).abs() < f32::EPSILON);
++
++        let (delta, row, remainder, direction, overshoot) = edge_scroll_adjustment(
++            BUFFER_HEIGHT + 45.0,
++            BUFFER_HEIGHT,
++            CELL_HEIGHT,
++            MAX_ROW,
++            remainder,
++            direction,
++            overshoot,
++            0.0,
++        );
++        assert_eq!(delta, -2);
++        assert!((row - MAX_ROW).abs() < f32::EPSILON);
++        assert!((remainder - 0.25).abs() < f32::EPSILON);
++
++        let (delta, _, remainder, _, _) = edge_scroll_adjustment(
++            BUFFER_HEIGHT + 45.0,
++            BUFFER_HEIGHT,
++            CELL_HEIGHT,
++            MAX_ROW,
++            remainder,
++            direction,
++            overshoot,
++            0.0,
++        );
++        assert_eq!(delta, 0);
++        assert!((remainder - 0.25).abs() < f32::EPSILON);
++    }
++
++    #[test]
++    fn edge_scroll_forced_increment_continues_scrolling() {
++        let (delta, _, remainder, direction, overshoot) = edge_scroll_adjustment(
++            -5.0,
++            BUFFER_HEIGHT,
++            CELL_HEIGHT,
++            MAX_ROW,
++            0.0,
++            EdgeScrollDirection::None,
++            0.0,
++            0.0,
++        );
++        assert_eq!(delta, 0);
++
++        let (delta, _, remainder, direction, overshoot) = edge_scroll_adjustment(
++            -5.0,
++            BUFFER_HEIGHT,
++            CELL_HEIGHT,
++            MAX_ROW,
++            remainder,
++            direction,
++            overshoot,
++            1.0,
++        );
++        assert_eq!(delta, 1);
++        assert!((remainder - 0.25).abs() < f32::EPSILON);
++
++        let (delta, _, remainder, _, _) = edge_scroll_adjustment(
++            -5.0,
++            BUFFER_HEIGHT,
++            CELL_HEIGHT,
++            MAX_ROW,
++            remainder,
++            direction,
++            overshoot,
++            1.0,
++        );
++        assert_eq!(delta, 1);
++        assert!((remainder - 0.25).abs() < f32::EPSILON);
 +    }
 +}
