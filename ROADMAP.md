@@ -27,6 +27,14 @@ share them, and put shared look and helpers in `wlui-common`.
 | Lock screen for COSMIC 1.10, 1.11 and 1.12 | `lockscreen/`, CI matrix |
 | Own tray: every background app behind one ^ button in a glass grid (COSMIC's status area, patched) instead of Status Hub; higher-contrast glass; Get apps in Software; Game mode tile; settings with aligned controls, segmented switches, page cards | `cosmic-applet-status-area`, `wlui-*` |
 | Popups fade (and overlay panels slide) in and out with shared timings; Start, tray and keyboard popups fade | `wlui-common::anim` |
+| Drop-down terminal (Super+`): kitty's quick-access terminal in our glass, centred, rounded tabs with an accent dot | `scripts/wlui-terminal` |
+| Lock screen in the shared glass: big clock, avatar, pill password field with a round unlock button, network/layout/suspend | `lockscreen/` |
+| Search: `@` lists open windows and switches to one | `cosmic-panel-button` |
+| Jump lists: recent projects (JetBrains), SSH hosts (terminals), recent folders (file managers) and files; pin any of them | `cosmic-app-list/src/jumplist.rs` |
+| Unread counts and progress on taskbar icons (Unity LauncherEntry) | `cosmic-app-list/src/badges.rs` |
+| First-run setup in Settings: layout, look, taskbar, extras | `wlui-settings/src/firstrun.rs` |
+| Mounting internal drives asks for the password in the system monitor's own sheet | `wlui-sysmon` |
+| Snapping: no gap between snapped windows, solid taskbar while a window is snapped (patched cosmic-panel), suggestions for the other half (wtype) | install.sh, `panel/`, `cosmic-app-list/src/snap.rs` |
 | Working on the patch as normal code | `scripts/dev.sh` |
 
 ## Decisions
@@ -48,19 +56,12 @@ share them, and put shared look and helpers in `wlui-common`.
 
 ## Next, in order
 
-1. **Lock screen restyle** with the same glass (clipboard and Start are done).
-2. **Search: `@` for open windows**, from COSMIC's toplevel list (the search applet
-   already tracks it to know the focused monitor) plus toplevel management to
-   switch to one.
-3. **Jump lists**: recent items in the taskbar's right-click menu. Read them from
-   what apps already store: `recently-used.xbel` (files), PyCharm's
-   `recentProjects.xml`, hosts in `~/.ssh/config` for kitty.
-4. **Progress and badges** on taskbar icons from the `com.canonical.Unity.LauncherEntry`
-   D-Bus signal that Steam, Discord and file managers already send.
-5. **First-run setup**: the Settings app's first launch, with the four steps from
-   the design (layout, look, taskbar, extras incl. driftpaper).
-6. **Password prompts elsewhere**: mounting internal drives in the system monitor
-   still uses COSMIC's own prompt (Software asks in its own window now).
+Everything planned so far is built. Ideas for later:
+
+1. **Snap layouts on the maximize button** (the design's hover menu) need the
+   compositor; snap suggestions after snapping are done from the taskbar instead.
+2. **Recently closed browser tabs** in Firefox's jump list (its session file is
+   compressed with mozlz4).
 
 ## Not planned here
 

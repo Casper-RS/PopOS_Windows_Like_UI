@@ -12,7 +12,9 @@
 #
 # Also installs the lock screen (a patched cosmic-greeter in ~/.local/bin; skip it with
 # NO_LOCKSCREEN=1) and sets Geist and JetBrains Mono as the interface and code fonts
-# (skip with NO_FONTS=1). Autologin is separate: ./scripts/autologin.sh
+# (skip with NO_FONTS=1), and the drop-down terminal on Super+` with kitty 0.42+ (skip with
+# NO_TERMINAL=1), and a panel that turns solid for snapped windows (skip with NO_PANEL=1).
+# Autologin is separate: ./scripts/autologin.sh
 #
 # The taskbar colour is set with wlui-tint afterwards, e.g. `wlui-tint accent`.
 set -eu
@@ -155,6 +157,14 @@ install -D -m 755 "$HERE/scripts/wlui-tint" "$HOME/.local/bin/wlui-tint"
 printf Always > "$dock/autohide"
 printf false > "$dock/exclusive_zone"
 printf '(\n    wait_time: 1000,\n    transition_time: 180,\n    handle_size: 4,\n    unhide_delay: 0,\n)' > "$dock/autohide_behavior"
+# Windows snapped side by side touch, like on Windows (COSMIC leaves 8 px between them).
+# Settings → Appearance → Gaps between snapped windows turns them back on.
+for theme in Dark Light; do
+    for part in "" .Builder; do
+        mkdir -p "$CFG/com.system76.CosmicTheme.$theme$part/v1"
+        printf '(0, 0)' > "$CFG/com.system76.CosmicTheme.$theme$part/v1/gaps"
+    done
+done
 
 # Windows-style shortcuts, added to any custom shortcuts you already have.
 sc="$CFG/com.system76.CosmicSettings.Shortcuts/v1"
@@ -180,18 +190,28 @@ for mode in "period:Emoji" "slash:Shortcuts"; do
     add_shortcut "(modifiers: [Super], key: \"${mode%%:*}\"): Spawn(\"gdbus emit --session \
 --object-path /$(echo "$APP.Search" | tr . /) --signal $APP.Search.${mode#*:}\"),"
 done
-# Drop-down terminal on Super+`: kitty's quick-access terminal (kitty 0.42 or newer).
-kitty_version=$(kitty --version 2>/dev/null | awk '{print $2}')
-case "$kitty_version" in
-    0.4[2-9]*|0.[5-9][0-9]*|[1-9]*)
-        add_shortcut '(modifiers: [Super], key: "grave"): Spawn("kitten quick-access-terminal"),' ;;
-    '') ;;
-    *) echo "Note: the drop-down terminal (Super+\`) needs kitty 0.42 or newer; you have $kitty_version." ;;
-esac
+# Drop-down terminal on Super+`: kitty's quick-access terminal in our glass (wlui-terminal).
+# It needs kitty 0.42 or newer; Pop!_OS ships an older one, so kitty's own installer puts a
+# current one in ~/.local/kitty.app (skip with NO_TERMINAL=1).
+kitty_ok() {
+    v=$("$1" --version 2>/dev/null | awk '{print $2}')
+    case "$v" in 0.4[2-9]*|0.[5-9][0-9]*|[1-9]*) return 0 ;; *) return 1 ;; esac
+}
+if [ "${NO_TERMINAL:-0}" != 1 ]; then
+    if ! kitty_ok kitty && ! kitty_ok "$HOME/.local/kitty.app/bin/kitty"; then
+        echo "Installing kitty for the drop-down terminal..."
+        curl -fsSL https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin launch=n \
+            || echo "Note: kitty could not be installed; the drop-down terminal (Super+\`) needs kitty 0.42 or newer."
+    fi
+    install -D -m 755 "$HERE/scripts/wlui-terminal" "$HOME/.local/bin/wlui-terminal"
+    sed -i '/Spawn("kitten quick-access-terminal")/d' "$sc/custom"
+    add_shortcut '(modifiers: [Super], key: "grave"): Spawn("sh -c '"'"'exec ~/.local/bin/wlui-terminal'"'"'"),'
+fi
 # Real monitor brightness over DDC/CI (used by these keys and the bar's slider).
 install -D -m 755 "$HERE/scripts/wlui-brightness" "$HOME/.local/share/windows-like-ui/brightness"
 add_shortcut '(modifiers: [Super], key: "Page_Up"): Spawn("sh -c '"'"'exec sh ~/.local/share/windows-like-ui/brightness up'"'"'"),'
 add_shortcut '(modifiers: [Super], key: "Page_Down"): Spawn("sh -c '"'"'exec sh ~/.local/share/windows-like-ui/brightness down'"'"'"),'
+command -v wtype >/dev/null || echo "Note: snap suggestions (pick a window for the other half after snapping) need wtype: sudo apt install wtype"
 command -v ddcutil >/dev/null || echo "Note: brightness needs ddcutil (sudo apt install ddcutil) and i2c access:" \
     "echo 'KERNEL==\"i2c-[0-9]*\", TAG+=\"uaccess\"' | sudo tee /etc/udev/rules.d/60-i2c-uaccess.rules"
 add_shortcut "(modifiers: [Super], key: \"v\"): Spawn(\"gdbus call --session --dest $APP.Clipboard \
@@ -286,6 +306,62 @@ else
         rm -f "$dest.new"
         echo "The lock screen doesn't run on this system; keeping the stock one." >&2
     fi
+fi
+
+# Solid taskbar for snapped windows: COSMIC's panel only turns solid for maximized
+# windows, so a patched cosmic-panel in ~/.local/bin (cosmic-session starts it from
+# PATH, like the lock screen) also counts windows snapped against it. Skip with
+# NO_PANEL=1. Only for the COSMIC versions the patch was made for.
+panel_version=$(dpkg-query -W -f='${Version}' cosmic-panel 2>/dev/null || true)
+panel_series=$(printf '%s' "$panel_version" | sed -n 's/^\([0-9]*\.[0-9]*\).*/\1/p')
+case "$panel_series" in 1.10|1.11|1.12) panel_supported=1 ;; *) panel_supported= ;; esac
+if [ "${NO_PANEL:-}" = 1 ] || [ "$mode" = none ]; then
+    :
+elif [ -z "$panel_supported" ]; then
+    echo "Skipping the solid-taskbar panel: it is made for COSMIC 1.10 to 1.12, this system has cosmic-panel ${panel_version:-(none)}."
+else
+    # The patched binary lives per COSMIC version; ~/.local/bin/cosmic-panel only
+    # runs it while that version is installed, and the stock panel after a COSMIC
+    # upgrade (until install.sh runs again), so an update never breaks the taskbar.
+    dir="$HOME/.local/share/windows-like-ui/panel/$panel_series"
+    mkdir -p "$dir" "$HOME/.local/bin"
+    dest="$dir/cosmic-panel"
+    if [ "$mode" = build ] || ! curl -fsL -o "$dest.new" \
+            "https://github.com/$REPO/releases/latest/download/cosmic-panel-snapped-$panel_series"; then
+        echo "Building the panel for COSMIC $panel_series..."
+        bin=$(PANEL_VERSION=$panel_series "$HERE/panel/build.sh" --sdk | tail -n 1)
+        cp "$bin" "$dest.new"
+    fi
+    chmod 755 "$dest.new"
+    # `--help` exits with 1 once the binary has loaded; anything else (missing
+    # libraries) means it can't run here, so the stock panel stays.
+    rc=0
+    "$dest.new" --help >/dev/null 2>&1 || rc=$?
+    if [ "$rc" = 1 ]; then
+        mv "$dest.new" "$dest"
+        cat > "$HOME/.local/bin/cosmic-panel" <<'PANEL'
+#!/bin/sh
+# Windows-like UI: COSMIC's panel, patched to turn solid for snapped windows, while
+# the installed COSMIC is the version it was built for; the stock panel otherwise.
+v=$(dpkg-query -W -f='${Version}' cosmic-panel 2>/dev/null | sed -n 's/^\([0-9]*\.[0-9]*\).*/\1/p')
+p="$HOME/.local/share/windows-like-ui/panel/$v/cosmic-panel"
+[ -n "$v" ] && [ -x "$p" ] && exec "$p" "$@"
+exec /usr/bin/cosmic-panel "$@"
+PANEL
+        chmod 755 "$HOME/.local/bin/cosmic-panel"
+        touch "$HOME/.local/share/windows-like-ui/panel-installed"
+        # cosmic-session restarts it right away, now through the wrapper.
+        pkill -x -u "$(id -un)" cosmic-panel || true
+        echo "Installed the panel (solid taskbar for snapped windows)."
+    else
+        rm -f "$dest.new"
+        echo "The patched panel doesn't run on this system; keeping the stock one." >&2
+    fi
+fi
+
+# First install: open Settings, which starts with the four-step setup.
+if [ ! -f "$SETTINGS/first-run-done" ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    (flatpak run --command=wlui-settings "$APP" >/dev/null 2>&1 &)
 fi
 
 echo

@@ -76,12 +76,43 @@ jobs:
           path: cosmic-greeter-lockscreen*
           retention-days: 7
 
+  panel:
+    # cosmic-panel that also turns solid for snapped windows, one per COSMIC version.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: ['1.10', '1.11', '1.12']
+    env:
+      PANEL_BUILD_DIR: ${{ github.workspace }}/.panel-build
+      PANEL_VERSION: ${{ matrix.panel }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwayland-dev libxkbcommon-dev pkg-config
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: .panel-build/cosmic-panel-${{ matrix.panel }} -> target
+          key: panel-${{ matrix.panel }}
+      - name: Build
+        run: cp "$(panel/build.sh | tail -n 1)" "cosmic-panel-snapped-$PANEL_VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cosmic-panel-snapped-${{ matrix.panel }}
+          path: cosmic-panel-snapped-*
+          retention-days: 7
+
   # Every push to main (that isn't docs-only or [skip ci]) becomes a release
   # with the next patch number. Pushing a v* tag releases under that tag instead.
   # Releases made with GITHUB_TOKEN don't start new workflow runs, so this can't loop.
   release:
     if: github.event_name == 'push'
-    needs: [flatpak, lockscreen]
+    needs: [flatpak, lockscreen, panel]
     runs-on: ubuntu-latest
     concurrency:
       group: release
