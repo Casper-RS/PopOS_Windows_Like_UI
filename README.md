@@ -9,7 +9,7 @@ All applets come in one Flatpak.
 - **Glass look**: the taskbar, Start, search, the clock flyout, clipboard history and the music card share one see-through glass style with a hairline border. Turn on **Frosted glass** in Settings → Appearance (COSMIC 1.3 or newer) to blur what shows through
 - **Taskbar colour** with `wlui-tint`: `neutral`, `accent`, `wallpaper` (the main colour of your [driftpaper](https://github.com/Casper-RS/driftpaper) picture) or `custom '#e8a283'`, plus `strength 22` and `opacity 70`
 - **Fonts**: Geist for the interface and JetBrains Mono for code, set for all COSMIC apps (your own fonts come back on uninstall)
-- **Now playing** next to the tray: the song from Spotify, a browser or any player. Click it for a music card with the cover, a seek bar and the controls. The **mic** button shows synced lyrics (from [LRCLIB](https://lrclib.net), cached for offline use); the **sound wave** button identifies a song with [SongRec](https://github.com/marin-m/SongRec) when it is installed (`flatpak install flathub re.fossplant.songrec`)
+- **Now playing** next to the tray: the song from Spotify, a browser or any player. Click it for a music card with the cover, a seek bar and the controls. The **mic** button shows synced lyrics (from [LRCLIB](https://lrclib.net), cached for offline use); the **sound wave** button identifies a song with [SongRec](https://github.com/marin-m/SongRec), which install.sh installs from Flathub
 - **Search sums and commands**: type `12 * 8 + 4` and Enter copies the answer; type `> flatpak update` to run it in a terminal
 
 - **One bottom taskbar** that hides until you hover the screen edge (right-click an app icon to switch auto-hide off), so windows use the whole screen
@@ -30,9 +30,9 @@ All applets come in one Flatpak.
 - **Lock screen** (COSMIC 1.10 to 1.12): a big clock, then your picture, name and a pill password field with a round unlock button on a blurred glass card; network, keyboard layout and suspend in the corner; over your wallpaper with drifting sparks (matches [driftpaper](https://github.com/Casper-RS/driftpaper) if you use it)
 - **Snapping like Windows**: windows snapped side by side touch (no gap), the taskbar turns solid while one is snapped (as it does for maximized windows), and after you snap a window to one half a glass picker offers your other windows for the other half (needs `wtype`: `sudo apt install wtype`)
 - **First-run setup**: the first time Settings opens it walks you through layout, look, taskbar and extras (About → Run setup again)
-- **Drop-down terminal** on ``Super+` ``: kitty in the same glass, dropping from the top centre with rounded tabs; click outside to hide
+- **Drop-down terminal** on ``Super+` ``: our own terminal in the same glass, dropping from the top centre with neon tabs. `+` or Ctrl+Shift+T opens a tab, Ctrl+Tab switches, Ctrl+Shift+W closes one; right-click copies the selection or pastes. Tabs keep running while it is hidden, and your shell runs on the host as usual. Click outside to hide
 - **Fits any screen:** the search panel and clipboard history scale with the monitor, and window previews and the lock screen card stay within the screen
-- Shortcuts: `Super+R` search, `Super+.` emoji, `Super+/` shortcuts, `Super+V` clipboard history, `Super+I` Settings, `Super+L` lock, `Super+Shift+L` log out, and ``Super+` `` for the drop-down terminal (kitty in our glass; install.sh installs kitty 0.42+ when needed)
+- Shortcuts: `Super+R` search, `Super+.` emoji, `Super+/` shortcuts, `Super+V` clipboard history, `Super+I` Settings, `Super+L` lock, `Super+Shift+L` log out, and ``Super+` `` for the drop-down terminal
 
 ## Screenshots
 
@@ -120,7 +120,7 @@ This restores your previous panel and shortcuts.
 
 ## Credits
 
-- Built on [COSMIC applets](https://github.com/pop-os/cosmic-applets) by System76
+- Built on [COSMIC applets](https://github.com/pop-os/cosmic-applets) by System76; the drop-down terminal's terminal view comes from [COSMIC Terminal](https://github.com/pop-os/cosmic-term)
 - Lyrics from [LRCLIB](https://lrclib.net), song recognition by [SongRec](https://github.com/marin-m/SongRec)
 - Fonts: [Geist](https://github.com/vercel/geist-font) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL Open Font License
 - [COSMIC Greeter](https://github.com/pop-os/cosmic-greeter) by System76 (lock screen)

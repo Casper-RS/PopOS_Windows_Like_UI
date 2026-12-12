@@ -27,7 +27,7 @@ share them, and put shared look and helpers in `wlui-common`.
 | Lock screen for COSMIC 1.10, 1.11 and 1.12 | `lockscreen/`, CI matrix |
 | Own tray: every background app behind one ^ button in a glass grid (COSMIC's status area, patched) instead of Status Hub; higher-contrast glass; Get apps in Software; Game mode tile; settings with aligned controls, segmented switches, page cards | `cosmic-applet-status-area`, `wlui-*` |
 | Popups fade (and overlay panels slide) in and out with shared timings; Start, tray and keyboard popups fade | `wlui-common::anim` |
-| Drop-down terminal (Super+`): kitty's quick-access terminal in our glass, centred, rounded tabs with an accent dot | `scripts/wlui-terminal` |
+| Drop-down terminal (Super+`): our own app in the glass, neon tabs, + button, hint bar, slides in and out; terminal view from COSMIC Terminal | `wlui-terminal` |
 | Lock screen in the shared glass: big clock, avatar, pill password field with a round unlock button, network/layout/suspend | `lockscreen/` |
 | Search: `@` lists open windows and switches to one | `cosmic-panel-button` |
 | Jump lists: recent projects (JetBrains), SSH hosts (terminals), recent folders (file managers) and files; pin any of them | `cosmic-app-list/src/jumplist.rs` |
