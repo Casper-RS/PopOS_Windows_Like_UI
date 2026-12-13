@@ -91,9 +91,9 @@ modules:
                  wlui-settings wlui-software wlui-terminal cosmic-applet-status-area; do
           install -Dm755 "$out/$bin" "/app/libexec/wlui/$bin"
         done
-      # The Settings and Software app icons.
-      - install -Dm644 wlui-common/icons/settings.svg /app/share/icons/hicolor/scalable/apps/io.github.casper_rs.PopOSWindowsLikeUI.Settings.svg
-      - install -Dm644 wlui-common/icons/software.svg /app/share/icons/hicolor/scalable/apps/io.github.casper_rs.PopOSWindowsLikeUI.Software.svg
+      # One happy ghost for the Flatpak itself and both apps.
+      - for app in "" .Settings .Software; do
+        install -Dm644 wlui-common/icons/app.svg "/app/share/icons/hicolor/scalable/apps/io.github.casper_rs.PopOSWindowsLikeUI$app.svg"; done
 
   - name: windows-like-ui
     buildsystem: simple

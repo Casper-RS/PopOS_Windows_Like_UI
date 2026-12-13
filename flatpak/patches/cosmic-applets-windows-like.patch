@@ -607,7 +607,7 @@ index ecee2da..ef8b7ec 100644
  anyhow.workspace = true
  cctk.workspace = true
 diff --git a/cosmic-app-list/src/app.rs b/cosmic-app-list/src/app.rs
-index 3e5a3a6..2dfd56f 100755
+index 3e5a3a6..3eac91c 100755
 --- a/cosmic-app-list/src/app.rs
 +++ b/cosmic-app-list/src/app.rs
 @@ -1,6 +1,7 @@
@@ -1132,7 +1132,7 @@ index 3e5a3a6..2dfd56f 100755
          self.currently_active_toplevel().contains(handle)
      }
  
-+    /// Opacity of the window-preview popup for the current fade.
++    /// Opacity of the taskbar popup (previews, menus) for the current fade.
 +    fn popup_alpha(&self) -> f32 {
 +        match self.popup_anim {
 +            None => 1.0,
@@ -1173,7 +1173,7 @@ index 3e5a3a6..2dfd56f 100755
                  if let Some(Popup {
                      parent,
                      id: popup_id,
-@@ -911,6 +1246,10 @@ impl cosmic::Application for CosmicAppList {
+@@ -911,12 +1246,17 @@ impl cosmic::Application for CosmicAppList {
                      .find(|t| t.id == id)
                      .cloned()
                  {
@@ -1184,7 +1184,14 @@ index 3e5a3a6..2dfd56f 100755
                      let Some(rectangle) = self.rectangles.get(&toplevel_group.id.into()).copied()
                      else {
                          tracing::error!("No rectangle found for toplevel group");
-@@ -998,50 +1337,23 @@ impl cosmic::Application for CosmicAppList {
+                         return Task::none();
+                     };
+                     let corners = self.core.system_theme().cosmic().corner_radii.radius_s;
++                    self.popup_anim = Some((Instant::now(), true));
+                     let popup_task =
+                         cosmic::surface::surface_task(cosmic::surface::action::app_popup(
+                             move |_| LiveSettings::default(),
+@@ -998,50 +1338,23 @@ impl cosmic::Application for CosmicAppList {
                          dock_item: toplevel_group.clone(),
                          popup_type: PopupType::ToplevelList,
                      });
@@ -1245,7 +1252,7 @@ index 3e5a3a6..2dfd56f 100755
                                  popup_settings
                              },
                              None,
-@@ -1050,6 +1362,205 @@ impl cosmic::Application for CosmicAppList {
+@@ -1050,6 +1363,205 @@ impl cosmic::Application for CosmicAppList {
                      return popup_task;
                  }
              }
@@ -1451,7 +1458,7 @@ index 3e5a3a6..2dfd56f 100755
              Message::ToplevelHoverChanged(handle, entering) => {
                  match (entering, &self.hovered_toplevel) {
                      (true, _) => self.hovered_toplevel = Some(handle),
-@@ -1089,6 +1600,98 @@ impl cosmic::Application for CosmicAppList {
+@@ -1089,6 +1601,98 @@ impl cosmic::Application for CosmicAppList {
                      return destroy_popup(popup_id);
                  }
              }
@@ -1550,7 +1557,7 @@ index 3e5a3a6..2dfd56f 100755
              Message::Activate(handle) => {
                  if let Some(tx) = self.wayland_sender.as_ref() {
                      let _ = tx.send(WaylandRequest::Toplevel(ToplevelRequest::Activate(handle)));
-@@ -1194,7 +1797,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1194,7 +1798,7 @@ impl cosmic::Application for CosmicAppList {
                      PanelAnchor::Top | PanelAnchor::Bottom => x as f32,
                      PanelAnchor::Left | PanelAnchor::Right => y as f32,
                  };
@@ -1559,7 +1566,7 @@ index 3e5a3a6..2dfd56f 100755
                  let index = index_in_list(num_pinned, item_size as f32, 4.0, None, pos_in_list);
                  self.dnd_offer = Some(DndOffer {
                      preview_index: index,
-@@ -1216,7 +1819,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1216,7 +1820,7 @@ impl cosmic::Application for CosmicAppList {
                      PanelAnchor::Top | PanelAnchor::Bottom => x as f32,
                      PanelAnchor::Left | PanelAnchor::Right => y as f32,
                  };
@@ -1568,7 +1575,7 @@ index 3e5a3a6..2dfd56f 100755
                  let index = index_in_list(
                      num_pinned,
                      item_size as f32,
-@@ -1310,6 +1913,19 @@ impl cosmic::Application for CosmicAppList {
+@@ -1310,6 +1914,19 @@ impl cosmic::Application for CosmicAppList {
                  }
              }
              Message::Wayland(event) => {
@@ -1588,7 +1595,7 @@ index 3e5a3a6..2dfd56f 100755
                  match event {
                      WaylandUpdate::Init(tx) => {
                          self.wayland_sender.replace(tx);
-@@ -1503,6 +2119,19 @@ impl cosmic::Application for CosmicAppList {
+@@ -1503,6 +2120,19 @@ impl cosmic::Application for CosmicAppList {
                                      .map(|(k, v)| (k.clone(), v.clone())),
                              );
                          }
@@ -1608,7 +1615,7 @@ index 3e5a3a6..2dfd56f 100755
                          tokio::spawn(async move {
                              cosmic::desktop::spawn_desktop_exec(
                                  exec,
-@@ -1540,6 +2169,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1540,6 +2170,7 @@ impl cosmic::Application for CosmicAppList {
                  }
              },
              Message::ClosePopup => {
@@ -1616,7 +1623,7 @@ index 3e5a3a6..2dfd56f 100755
                  if let Some(p) = self.popup.take() {
                      return destroy_popup(p.id);
                  }
-@@ -1590,6 +2220,9 @@ impl cosmic::Application for CosmicAppList {
+@@ -1590,6 +2221,9 @@ impl cosmic::Application for CosmicAppList {
                          .collect();
              }
              Message::CloseRequested(id) => {
@@ -1626,7 +1633,7 @@ index 3e5a3a6..2dfd56f 100755
                  if Some(id) == self.popup.as_ref().map(|p| p.id) {
                      self.popup = None;
                  }
-@@ -1753,6 +2386,34 @@ impl cosmic::Application for CosmicAppList {
+@@ -1753,6 +2387,34 @@ impl cosmic::Application for CosmicAppList {
      }
  
      fn view(&self) -> Element<'_, Message> {
@@ -1661,7 +1668,7 @@ index 3e5a3a6..2dfd56f 100755
          let focused_item = self.currently_active_toplevel();
          let theme = self.core.system_theme();
          let dot_radius = theme.cosmic().radius_xs();
-@@ -1781,9 +2442,17 @@ impl cosmic::Application for CosmicAppList {
+@@ -1781,9 +2443,17 @@ impl cosmic::Application for CosmicAppList {
          } else {
              0
          };
@@ -1679,7 +1686,7 @@ index 3e5a3a6..2dfd56f 100755
              .rev()
              .filter(|f| {
                  if favorite_to_remove > 0 && f.toplevels.is_empty() {
-@@ -1810,20 +2479,21 @@ impl cosmic::Application for CosmicAppList {
+@@ -1810,20 +2480,21 @@ impl cosmic::Application for CosmicAppList {
                          dock_item.as_icon(
                              &self.core.applet,
                              self.rectangle_tracker.as_ref(),
@@ -1703,7 +1710,7 @@ index 3e5a3a6..2dfd56f 100755
                          Message::Surface,
                          None,
                      )
-@@ -1877,6 +2547,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1877,6 +2548,7 @@ impl cosmic::Application for CosmicAppList {
                      dot_radius,
                      self.core.main_window_id().unwrap(),
                      Some(&|info| self.is_on_current_monitor_and_workspace(info)),
@@ -1711,7 +1718,7 @@ index 3e5a3a6..2dfd56f 100755
                  ),
              );
          } else if self.is_listening_for_dnd && self.pinned_list.is_empty() {
-@@ -1894,6 +2565,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1894,6 +2566,7 @@ impl cosmic::Application for CosmicAppList {
          let filtered_active_list: Vec<_> = self
              .active_list
              .iter()
@@ -1719,7 +1726,7 @@ index 3e5a3a6..2dfd56f 100755
              .filter(|dock_item| {
                  dock_item.toplevels.iter().any(|(toplevel_info, _)| {
                      self.is_on_current_monitor_and_workspace(toplevel_info)
-@@ -1923,20 +2595,21 @@ impl cosmic::Application for CosmicAppList {
+@@ -1923,20 +2596,21 @@ impl cosmic::Application for CosmicAppList {
                              dock_item.as_icon(
                                  &self.core.applet,
                                  self.rectangle_tracker.as_ref(),
@@ -1743,7 +1750,7 @@ index 3e5a3a6..2dfd56f 100755
                              Message::Surface,
                              None,
                          )
-@@ -2072,6 +2745,10 @@ impl cosmic::Application for CosmicAppList {
+@@ -2072,6 +2746,10 @@ impl cosmic::Application for CosmicAppList {
              }
          }
  
@@ -1754,7 +1761,7 @@ index 3e5a3a6..2dfd56f 100755
          self.core
              .applet
              .autosize_window(content)
-@@ -2080,8 +2757,38 @@ impl cosmic::Application for CosmicAppList {
+@@ -2080,8 +2758,38 @@ impl cosmic::Application for CosmicAppList {
      }
  
      fn view_window(&self, id: window::Id) -> Element<'_, Message> {
@@ -1793,7 +1800,7 @@ index 3e5a3a6..2dfd56f 100755
          if let Some((_, item, _, _)) = self.dnd_source.as_ref().filter(|s| s.0 == id) {
              cosmic::widget::icon(
                  fde::IconSource::from_unknown(item.desktop_info.icon().unwrap_or_default())
-@@ -2130,6 +2837,57 @@ impl cosmic::Application for CosmicAppList {
+@@ -2130,6 +2838,57 @@ impl cosmic::Application for CosmicAppList {
                      let mut content =
                          menu::menu_column::MenuColumn::with_capacity(4).align_x(Alignment::Center);
  
@@ -1851,7 +1858,7 @@ index 3e5a3a6..2dfd56f 100755
                      if let Some(exec) = desktop_info.exec() {
                          if !toplevels.is_empty() {
                              content =
-@@ -2221,6 +2979,24 @@ impl cosmic::Application for CosmicAppList {
+@@ -2221,6 +2980,24 @@ impl cosmic::Application for CosmicAppList {
                          }),
                      );
  
@@ -1876,16 +1883,24 @@ index 3e5a3a6..2dfd56f 100755
                      if !toplevels.is_empty() {
                          content = content.push(divider::horizontal::light());
                          content = match toplevels.len() {
-@@ -2236,7 +3012,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -2234,13 +3011,13 @@ impl cosmic::Application for CosmicAppList {
+                             ),
+                         };
                      }
-                     self.core
-                         .applet
+-                    self.core
+-                        .applet
 -                        .popup_container(
-+                        .glass_popup(
++                    fading_popup_container(
++                            &self.core.applet,
                              container(content)
                                  .padding(1)
                                  .height(Length::Shrink)
-@@ -2251,7 +3027,28 @@ impl cosmic::Application for CosmicAppList {
+                                 .width(Length::Fill),
++                            self.popup_alpha(),
+                         )
+                         .limits(
+                             Limits::NONE
+@@ -2251,7 +3028,28 @@ impl cosmic::Application for CosmicAppList {
                          )
                          .into()
                  }
@@ -1915,7 +1930,7 @@ index 3e5a3a6..2dfd56f 100755
                      PanelAnchor::Left | PanelAnchor::Right => {
                          let mut content =
                              column![].padding(8).align_x(Alignment::Center).spacing(8);
-@@ -2262,13 +3059,17 @@ impl cosmic::Application for CosmicAppList {
+@@ -2262,13 +3060,17 @@ impl cosmic::Application for CosmicAppList {
                                  info.foreign_toplevel.clone(),
                                  self.is_focused(&info.foreign_toplevel),
                                  self.is_hovered(&info.foreign_toplevel),
@@ -1938,7 +1953,7 @@ index 3e5a3a6..2dfd56f 100755
                      }
                      PanelAnchor::Bottom | PanelAnchor::Top => {
                          let mut content = row![].padding(8).align_y(Alignment::Center).spacing(8);
-@@ -2279,15 +3080,20 @@ impl cosmic::Application for CosmicAppList {
+@@ -2279,15 +3081,20 @@ impl cosmic::Application for CosmicAppList {
                                  info.foreign_toplevel.clone(),
                                  self.is_focused(&info.foreign_toplevel),
                                  self.is_hovered(&info.foreign_toplevel),
@@ -1965,7 +1980,7 @@ index 3e5a3a6..2dfd56f 100755
              }
          } else if self
              .overflow_active_popup
-@@ -2339,6 +3145,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -2339,6 +3146,7 @@ impl cosmic::Application for CosmicAppList {
                                  dot_radius,
                                  id,
                                  Some(&|info| self.is_on_current_monitor_and_workspace(info)),
@@ -1973,7 +1988,7 @@ index 3e5a3a6..2dfd56f 100755
                              ),
                              dock_item
                                  .desktop_info
-@@ -2379,14 +3186,8 @@ impl cosmic::Application for CosmicAppList {
+@@ -2379,14 +3187,8 @@ impl cosmic::Application for CosmicAppList {
              };
              self.core
                  .applet
@@ -1990,7 +2005,7 @@ index 3e5a3a6..2dfd56f 100755
                  .into()
          } else if self
              .overflow_favorites_popup
-@@ -2447,6 +3248,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -2447,6 +3249,7 @@ impl cosmic::Application for CosmicAppList {
                                  dot_radius,
                                  id,
                                  Some(&|info| self.is_on_current_monitor_and_workspace(info)),
@@ -1998,7 +2013,7 @@ index 3e5a3a6..2dfd56f 100755
                              ),
                              dock_item
                                  .desktop_info
-@@ -2486,14 +3288,8 @@ impl cosmic::Application for CosmicAppList {
+@@ -2486,14 +3289,8 @@ impl cosmic::Application for CosmicAppList {
              };
              self.core
                  .applet
@@ -2015,7 +2030,7 @@ index 3e5a3a6..2dfd56f 100755
                  .into()
          } else {
              let suggested = self.core.applet.suggested_size(false);
-@@ -2505,8 +3301,29 @@ impl cosmic::Application for CosmicAppList {
+@@ -2505,8 +3302,29 @@ impl cosmic::Application for CosmicAppList {
      }
  
      fn subscription(&self) -> Subscription<Message> {
@@ -2045,7 +2060,7 @@ index 3e5a3a6..2dfd56f 100755
              listen_with(|e, _, id| match e {
                  cosmic::iced::core::Event::PlatformSpecific(event::PlatformSpecific::Wayland(
                      event::wayland::Event::Seat(e, seat),
-@@ -2517,6 +3334,14 @@ impl cosmic::Application for CosmicAppList {
+@@ -2517,6 +3335,14 @@ impl cosmic::Application for CosmicAppList {
                  cosmic::iced::core::Event::Mouse(
                      cosmic::iced::core::mouse::Event::ButtonPressed(_),
                  ) => Some(Message::Pressed(id)),
@@ -2060,7 +2075,7 @@ index 3e5a3a6..2dfd56f 100755
                  _ => None,
              }),
              rectangle_tracker_subscription(0).map(|update| Message::Rectangle(update.1)),
-@@ -2596,3 +3421,139 @@ impl AsMimeTypes for DndPathBuf {
+@@ -2596,3 +3422,139 @@ impl AsMimeTypes for DndPathBuf {
          Some(Cow::Owned(self.0.to_str()?.as_bytes().to_vec()))
      }
  }
@@ -2134,8 +2149,8 @@ index 3e5a3a6..2dfd56f 100755
 +    };
 +    popup_settings
 +}
-+const POPUP_FADE_IN: Duration = Duration::from_millis(160);
-+const POPUP_FADE_OUT: Duration = Duration::from_millis(110);
++const POPUP_FADE_IN: Duration = wlui_common::OPEN;
++const POPUP_FADE_OUT: Duration = wlui_common::CLOSE;
 +
 +fn with_alpha(mut c: cosmic::iced::Color, alpha: f32) -> cosmic::iced::Color {
 +    c.a *= alpha;
@@ -3112,7 +3127,7 @@ index b07cc15..2ed9189 100644
  i18n-embed.workspace = true
  libcosmic.workspace = true
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
-index c75d3e0..77c5e18 100644
+index c75d3e0..96c307c 100644
 --- a/cosmic-applet-power/src/lib.rs
 +++ b/cosmic-applet-power/src/lib.rs
 @@ -1,10 +1,11 @@
@@ -3410,22 +3425,24 @@ index c75d3e0..77c5e18 100644
              Message::Token(u) => match u {
                  TokenUpdate::Init(tx) => {
                      self.token_tx = Some(tx);
-@@ -209,6 +397,35 @@ impl cosmic::Application for Power {
+@@ -209,6 +397,37 @@ impl cosmic::Application for Power {
      }
  
      fn view(&self) -> Element<'_, Message> {
 +        // Started with `start` as argument: Windows-style Start corner that
 +        // shows the distro logo instead of the shutdown icon.
 +        if std::env::args().nth(1).is_some_and(|a| a == "start") {
-+            let logo = match start::start_icon().as_str() {
-+                "grid" => icon::from_svg_bytes(GRID_SVG).symbolic(true),
-+                name => icon::from_name(name.to_owned()).handle(),
++            let name = start::start_icon();
++            let grid = name == "grid";
++            let logo = if grid {
++                icon::from_svg_bytes(GRID_SVG).symbolic(true)
++            } else {
++                icon::from_name(name).size(64).handle()
 +            };
-+            let open = self.popup.is_some();
-+            // A square tile, the shared pill height, with the logo in the middle,
-+            // and the same space on every side of the surface.
++            // No card behind it: the logo itself is as tall as the search box.
++            // The grid is bare squares, so it keeps some air.
 +            let side = wlui_common::pill_height(&self.core.applet);
-+            let glyph = (side * 0.66).round() as u16;
++            let glyph = (side * if grid { 0.66 } else { 1.0 }).round() as u16;
 +            let (major, _) = self.core.applet.suggested_padding(true);
 +            return cosmic::widget::autosize::autosize(
 +                widget::container(
@@ -3435,7 +3452,7 @@ index c75d3e0..77c5e18 100644
 +                            .center_y(Length::Fixed(side)),
 +                    )
 +                    .padding(0)
-+                    .class(wlui_common::pill(open))
++                    .class(wlui_common::button_class(|_, _| cosmic::widget::button::Style::new()))
 +                    .on_press_down(Message::TogglePopup),
 +                )
 +                .padding([0, major.min(4)]),
@@ -3446,7 +3463,7 @@ index c75d3e0..77c5e18 100644
          self.core
              .applet
              .icon_button(&self.icon_name)
-@@ -217,69 +434,39 @@ impl cosmic::Application for Power {
+@@ -217,69 +436,39 @@ impl cosmic::Application for Power {
      }
  
      fn view_window(&self, id: window::Id) -> Element<'_, Message> {
@@ -3544,7 +3561,7 @@ index c75d3e0..77c5e18 100644
          } else {
              //panic!("no view for window {}", id.0)
              widget::text("").into()
-@@ -287,7 +474,11 @@ impl cosmic::Application for Power {
+@@ -287,7 +476,11 @@ impl cosmic::Application for Power {
      }
  
      fn subscription(&self) -> Subscription<Message> {
@@ -3557,7 +3574,7 @@ index c75d3e0..77c5e18 100644
      }
  
      fn style(&self) -> Option<iced::theme::Style> {
-@@ -295,6 +486,292 @@ impl cosmic::Application for Power {
+@@ -295,6 +488,292 @@ impl cosmic::Application for Power {
      }
  }
  
@@ -3850,7 +3867,7 @@ index c75d3e0..77c5e18 100644
  fn power_buttons(name: &str, on_press: Message) -> button::Button<'_, Message> {
      button::custom(
          widget::container(text_icon(name, 40))
-@@ -381,3 +858,74 @@ async fn log_out() -> zbus::Result<()> {
+@@ -381,3 +860,74 @@ async fn log_out() -> zbus::Result<()> {
      }
      Ok(())
  }
@@ -4155,7 +4172,7 @@ index 61951d2..9410051 100644
  zbus.workspace = true
 +wlui-common = { path = "../wlui-common" }
 diff --git a/cosmic-applet-status-area/src/components/app.rs b/cosmic-applet-status-area/src/components/app.rs
-index 18551a0..d14215e 100644
+index 18551a0..ac38f81 100644
 --- a/cosmic-applet-status-area/src/components/app.rs
 +++ b/cosmic-applet-status-area/src/components/app.rs
 @@ -30,6 +30,8 @@ use crate::{
@@ -4167,16 +4184,18 @@ index 18551a0..d14215e 100644
      Activate(usize),
      Closed(window::Id),
      // XXX don't use index (unique window id? or I guess that's created and destroyed)
-@@ -53,6 +55,8 @@ pub(crate) struct App {
+@@ -53,6 +55,10 @@ pub(crate) struct App {
      max_menu_id: usize,
      popup: Option<window::Id>,
      overflow_popup: Option<window::Id>,
 +    /// Fades the overflow grid in and out.
 +    overflow_reveal: wlui_common::Reveal,
++    /// An app's tray menu fading in.
++    menu_reveal: wlui_common::Reveal,
      hovered_menu: Option<usize>,
      scroll_states: BTreeMap<usize, DiscreteScrollState>,
      token_tx: Option<calloop::channel::Sender<TokenRequest>>,
-@@ -78,57 +82,44 @@ impl App {
+@@ -78,57 +84,44 @@ impl App {
          )
      }
  
@@ -4266,7 +4285,7 @@ index 18551a0..d14215e 100644
      }
  }
  
-@@ -181,6 +172,20 @@ impl cosmic::Application for App {
+@@ -181,6 +174,20 @@ impl cosmic::Application for App {
                      self.popup = None;
                      self.open_menu = None;
                  }
@@ -4287,7 +4306,15 @@ index 18551a0..d14215e 100644
                  Task::none()
              }
              Msg::StatusMenu((id, msg)) => match self.menus.get_mut(&id) {
-@@ -411,11 +416,20 @@ impl cosmic::Application for App {
+@@ -240,6 +247,7 @@ impl cosmic::Application for App {
+                 };
+                 if self.open_menu.is_some() {
+                     self.menus[&id].opened();
++                    self.menu_reveal.start();
+ 
+                     let mut cmds = Vec::new();
+                     if let Some(popup_id) = self.popup.take() {
+@@ -411,11 +419,20 @@ impl cosmic::Application for App {
                  return cosmic::task::message(cosmic::Action::Surface(a));
              }
              Msg::ToggleOverflow => {
@@ -4311,16 +4338,16 @@ index 18551a0..d14215e 100644
                      // If we don't have an overflow, create it
                      let popup_task =
                          cosmic::surface::surface_task(cosmic::surface::action::app_popup(
-@@ -520,6 +534,8 @@ impl cosmic::Application for App {
+@@ -520,6 +537,8 @@ impl cosmic::Application for App {
              subscriptions.push(menu.subscription(is_open).with(*id).map(Msg::StatusMenu));
          }
          subscriptions.push(activation_token_subscription(0).map(Msg::Token));
 +        let r = &self.overflow_reveal;
-+        subscriptions.push(wlui_common::frames(r.running() || r.closing()).map(|_| Msg::Frame));
++        subscriptions.push(wlui_common::frames(r.running() || r.closing() || self.menu_reveal.running()).map(|_| Msg::Frame));
          subscriptions.push(event::listen_with(|e, status, _| match (e, status) {
              (Mouse(mouse::Event::WheelScrolled { delta }), event::Status::Ignored) => {
                  Some(Msg::WheelScrolled(delta))
-@@ -557,15 +573,29 @@ impl cosmic::Application for App {
+@@ -557,15 +576,29 @@ impl cosmic::Application for App {
                      iced::widget::row(children)
                          .push_maybe(overflow_index.map(|_| {
                              mouse_area(
@@ -4359,7 +4386,7 @@ index 18551a0..d14215e 100644
                              )
                              .on_enter(Msg::HoveredOverflow)
                          }))
-@@ -590,14 +620,11 @@ impl cosmic::Application for App {
+@@ -590,14 +623,12 @@ impl cosmic::Application for App {
          let pad = corners.radius_m[0];
          match self.open_menu {
              Some(id) => match self.menus.get(&id) {
@@ -4371,15 +4398,16 @@ index 18551a0..d14215e 100644
 -                            .padding([pad, 0.]),
 -                    )
 -                    .into(),
-+                Some(menu) => wlui_common::GlassPopup::glass_popup(
++                Some(menu) => wlui_common::faded_popup(
 +                    &self.core.applet,
 +                    container(menu.popup_view().map(move |msg| Msg::StatusMenu((id, msg)))).padding([pad, 0.]),
++                    self.menu_reveal.progress(),
 +                )
 +                .into(),
                  None => unreachable!(),
              },
              None => iced::widget::text("").into(),
-@@ -664,6 +691,8 @@ fn discrete_scroll_delta(delta: DiscreteScrollDelta) -> Option<(i32, &'static st
+@@ -664,6 +695,8 @@ fn discrete_scroll_delta(delta: DiscreteScrollDelta) -> Option<(i32, &'static st
      }
  }
  
@@ -7852,10 +7880,10 @@ index 0000000..a6d8623
 +wayland-protocols-misc = { version = "0.3", features = ["client"] }
 diff --git a/wlui-clipboard/src/main.rs b/wlui-clipboard/src/main.rs
 new file mode 100644
-index 0000000..000c3d3
+index 0000000..ff97d50
 --- /dev/null
 +++ b/wlui-clipboard/src/main.rs
-@@ -0,0 +1,493 @@
+@@ -0,0 +1,513 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-style clipboard history. Runs in the background from login and
@@ -8006,6 +8034,7 @@ index 0000000..000c3d3
 +    ClearAll,
 +    Key(Named),
 +    Noop,
++    Frame,
 +}
 +
 +struct App {
@@ -8015,6 +8044,7 @@ index 0000000..000c3d3
 +    items: Vec<Item>,
 +    selected: usize,
 +    surface: Option<window::Id>,
++    reveal: wlui_common::Reveal,
 +}
 +
 +impl App {
@@ -8030,8 +8060,13 @@ index 0000000..000c3d3
 +
 +    fn open(&mut self) -> Task<Message> {
 +        if self.surface.is_some() {
++            // Asked for again while sliding away: bring it back.
++            if self.reveal.closing() {
++                self.reveal.start();
++            }
 +            return Task::none();
 +        }
++        self.reveal.start();
 +        let id = window::Id::unique();
 +        tracing::debug!("opening {id:?}");
 +        self.surface = Some(id);
@@ -8058,6 +8093,7 @@ index 0000000..000c3d3
 +        })
 +    }
 +
++    /// Gone at once, for pasting into the window underneath.
 +    fn close(&mut self) -> Task<Message> {
 +        match self.surface.take() {
 +            Some(id) => destroy_layer_surface(id),
@@ -8080,7 +8116,7 @@ index 0000000..000c3d3
 +        let spacing = theme::active().cosmic().spacing;
 +
 +        let header = row![
-+            text::heading("Clipboard"),
++            wlui_common::panel_title("Clipboard"),
 +            widget::space::horizontal().width(Length::Fill),
 +            widget::button::text("Clear all").on_press_maybe(
 +                self.items.iter().any(|i| !i.pinned).then_some(Message::ClearAll)
@@ -8113,7 +8149,7 @@ index 0000000..000c3d3
 +            .padding(spacing.space_s)
 +            .width(Length::Fixed((screen_w * 0.2).clamp(PANEL_WIDTH.min(screen_w - 24.0), 560.0)))
 +            .max_height(PANEL_MAX_HEIGHT.min(screen_h * 0.85))
-+            .class(wlui_common::glass());
++            .class(wlui_common::glass_at(self.reveal.progress()));
 +
 +        // Clicks on the panel stay there; clicks next to it close it.
 +        let panel = widget::mouse_area(panel).on_press(Message::Noop);
@@ -8123,7 +8159,11 @@ index 0000000..000c3d3
 +                .height(Length::Fill)
 +                .align_x(Alignment::End)
 +                .align_y(Alignment::End)
-+                .padding(spacing.space_s),
++                // Rises into place, like the other panels.
++                .padding(cosmic::iced::Padding {
++                    bottom: (f32::from(spacing.space_s) - (1.0 - self.reveal.progress()) * 18.0).max(0.0),
++                    ..cosmic::iced::Padding::from(spacing.space_s)
++                }),
 +        )
 +        .on_press(Message::Close)
 +        .into()
@@ -8159,6 +8199,7 @@ index 0000000..000c3d3
 +            items,
 +            selected: 0,
 +            surface: None,
++            reveal: wlui_common::Reveal::default(),
 +        };
 +        let task = match flags.action.as_deref() {
 +            Some("show") => app.open(),
@@ -8194,13 +8235,19 @@ index 0000000..000c3d3
 +                self.selected = 0;
 +            }
 +            Message::Toggle => {
-+                return if self.surface.is_some() {
-+                    self.close()
++                return if self.surface.is_some() && !self.reveal.closing() {
++                    self.reveal.close();
++                    Task::none()
 +                } else {
 +                    self.open()
 +                };
 +            }
-+            Message::Close => return self.close(),
++            Message::Close => self.reveal.close(),
++            Message::Frame => {
++                if self.reveal.closing() && self.reveal.closed() {
++                    return self.close();
++                }
++            }
 +            Message::Pick(id) => {
 +                let Some(n) = self.position(id) else {
 +                    return Task::none();
@@ -8234,7 +8281,7 @@ index 0000000..000c3d3
 +            Message::Key(key) if self.surface.is_some() => {
 +                let last = self.items.len().saturating_sub(1);
 +                match key {
-+                    Named::Escape => return self.close(),
++                    Named::Escape => self.reveal.close(),
 +                    Named::ArrowDown => self.selected = (self.selected + 1).min(last),
 +                    Named::ArrowUp => self.selected = self.selected.saturating_sub(1),
 +                    Named::Home => self.selected = 0,
@@ -8282,6 +8329,7 @@ index 0000000..000c3d3
 +                }) => Some(Message::Key(key)),
 +                _ => None,
 +            }),
++            wlui_common::frames(self.surface.is_some() && (self.reveal.running() || self.reveal.closing())).map(|_| Message::Frame),
 +        ])
 +    }
 +
@@ -8890,51 +8938,63 @@ index 0000000..a4f4704
 +
 +[dependencies]
 +libcosmic.workspace = true
-diff --git a/wlui-common/icons/settings.svg b/wlui-common/icons/settings.svg
+diff --git a/wlui-common/icons/app.svg b/wlui-common/icons/app.svg
 new file mode 100644
-index 0000000..05d3431
+index 0000000..ea65750
 --- /dev/null
-+++ b/wlui-common/icons/settings.svg
-@@ -0,0 +1,18 @@
++++ b/wlui-common/icons/app.svg
+@@ -0,0 +1,21 @@
 +<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 +  <defs>
 +    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-+      <stop offset="0" stop-color="#5fd4bf"/>
++      <stop offset="0" stop-color="#8f7cff"/>
 +      <stop offset="1" stop-color="#3f7fe0"/>
 +    </linearGradient>
 +  </defs>
 +  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#g)"/>
-+  <rect x="4.5" y="4.5" width="55" height="55" rx="13.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
-+  <g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round">
-+    <path d="M18 22h28M18 32h28M18 42h28" stroke-opacity=".55"/>
-+  </g>
-+  <g fill="#fff">
-+    <circle cx="26" cy="22" r="4.6"/>
-+    <circle cx="40" cy="32" r="4.6"/>
-+    <circle cx="23" cy="42" r="4.6"/>
++  <rect x="4.500" y="4.500" width="55" height="55" rx="13.500" fill="none" stroke="#fff" stroke-opacity=".18"/>
++  <g transform="translate(6.400 6.800) scale(0.8)">
++  <path d="M32 6C19 6 11 16 11 29v24c0 3 3.400 4.200 5.600 2.200l4-3.600 4.600 4.400c1.300 1.200 3.200 1.200 4.500 0L32 53.800l2.300 2.200c1.300 1.200 3.200 1.200 4.500 0l4.600-4.400 4 3.600c2.200 2 5.600.8 5.600-2.200V29C53 16 45 6 32 6z" fill="#eceffb" stroke="#8b93b8" stroke-width="2" stroke-linejoin="round"/>
++  <ellipse cx="24.500" cy="26" rx="3.400" ry="4.600" fill="#262a3d"/>
++  <ellipse cx="39.500" cy="26" rx="3.400" ry="4.600" fill="#262a3d"/>
++  <circle cx="25.700" cy="24.200" r="1.300" fill="#fff"/>
++  <circle cx="40.700" cy="24.200" r="1.300" fill="#fff"/>
++  <ellipse cx="18.500" cy="34.500" rx="3.200" ry="2" fill="#f2a7c3" opacity=".85"/>
++  <ellipse cx="45.500" cy="34.500" rx="3.200" ry="2" fill="#f2a7c3" opacity=".85"/>
++  <path d="M23 34.500h18c0 6-4 10-9 10s-9-4-9-10z" fill="#262a3d" stroke="#262a3d" stroke-width="1.600" stroke-linejoin="round"/>
++  <path d="M27 42c1.200-2 3-3 5-3s3.800 1 5 3c-1.400 1.200-3.100 1.900-5 1.900s-3.600-.7-5-1.9z" fill="#f2859f"/>
 +  </g>
 +</svg>
-diff --git a/wlui-common/icons/software.svg b/wlui-common/icons/software.svg
+diff --git a/wlui-common/icons/ghost-blink.svg b/wlui-common/icons/ghost-blink.svg
 new file mode 100644
-index 0000000..157c14d
+index 0000000..ebbed47
 --- /dev/null
-+++ b/wlui-common/icons/software.svg
-@@ -0,0 +1,16 @@
++++ b/wlui-common/icons/ghost-blink.svg
+@@ -0,0 +1,8 @@
 +<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-+  <defs>
-+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-+      <stop offset="0" stop-color="#b48cff"/>
-+      <stop offset="1" stop-color="#5a6cf0"/>
-+    </linearGradient>
-+  </defs>
-+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#g)"/>
-+  <rect x="4.5" y="4.5" width="55" height="55" rx="13.5" fill="none" stroke="#fff" stroke-opacity=".18"/>
-+  <g fill="#fff">
-+    <rect x="16" y="16" width="13" height="13" rx="3.5"/>
-+    <rect x="35" y="16" width="13" height="13" rx="3.5" fill-opacity=".6"/>
-+    <rect x="16" y="35" width="13" height="13" rx="3.5" fill-opacity=".6"/>
-+  </g>
-+  <path d="M41.5 34v13M36 42l5.5 5.5L47 42" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
++  <path d="M32 6C19 6 11 16 11 29v24c0 3 3.400 4.200 5.600 2.200l4-3.600 4.600 4.400c1.300 1.200 3.200 1.200 4.500 0L32 53.800l2.300 2.200c1.300 1.200 3.200 1.200 4.500 0l4.600-4.400 4 3.600c2.200 2 5.600.8 5.600-2.200V29C53 16 45 6 32 6z" fill="#eceffb" stroke="#8b93b8" stroke-width="2" stroke-linejoin="round"/>
++  <path d="M21 27q3.500-4 7 0M36 27q3.500-4 7 0" fill="none" stroke="#262a3d" stroke-width="2.400" stroke-linecap="round"/>
++  <ellipse cx="18.500" cy="34.500" rx="3.200" ry="2" fill="#f2a7c3" opacity=".85"/>
++  <ellipse cx="45.500" cy="34.500" rx="3.200" ry="2" fill="#f2a7c3" opacity=".85"/>
++  <path d="M23 34.500h18c0 6-4 10-9 10s-9-4-9-10z" fill="#262a3d" stroke="#262a3d" stroke-width="1.600" stroke-linejoin="round"/>
++  <path d="M27 42c1.200-2 3-3 5-3s3.800 1 5 3c-1.400 1.200-3.100 1.900-5 1.900s-3.600-.7-5-1.9z" fill="#f2859f"/>
++</svg>
+diff --git a/wlui-common/icons/ghost.svg b/wlui-common/icons/ghost.svg
+new file mode 100644
+index 0000000..bdd0214
+--- /dev/null
++++ b/wlui-common/icons/ghost.svg
+@@ -0,0 +1,11 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
++  <path d="M32 6C19 6 11 16 11 29v24c0 3 3.400 4.200 5.600 2.200l4-3.600 4.600 4.400c1.300 1.200 3.200 1.200 4.500 0L32 53.800l2.300 2.200c1.300 1.200 3.200 1.200 4.500 0l4.600-4.400 4 3.600c2.200 2 5.600.8 5.600-2.200V29C53 16 45 6 32 6z" fill="#eceffb" stroke="#8b93b8" stroke-width="2" stroke-linejoin="round"/>
++  <ellipse cx="24.500" cy="26" rx="3.400" ry="4.600" fill="#262a3d"/>
++  <ellipse cx="39.500" cy="26" rx="3.400" ry="4.600" fill="#262a3d"/>
++  <circle cx="25.700" cy="24.200" r="1.300" fill="#fff"/>
++  <circle cx="40.700" cy="24.200" r="1.300" fill="#fff"/>
++  <ellipse cx="18.500" cy="34.500" rx="3.200" ry="2" fill="#f2a7c3" opacity=".85"/>
++  <ellipse cx="45.500" cy="34.500" rx="3.200" ry="2" fill="#f2a7c3" opacity=".85"/>
++  <path d="M23 34.500h18c0 6-4 10-9 10s-9-4-9-10z" fill="#262a3d" stroke="#262a3d" stroke-width="1.600" stroke-linejoin="round"/>
++  <path d="M27 42c1.200-2 3-3 5-3s3.800 1 5 3c-1.400 1.200-3.100 1.900-5 1.900s-3.600-.7-5-1.9z" fill="#f2859f"/>
 +</svg>
 diff --git a/wlui-common/src/anim.rs b/wlui-common/src/anim.rs
 new file mode 100644
@@ -9256,10 +9316,10 @@ index 0000000..ac800cb
 +}
 diff --git a/wlui-common/src/lib.rs b/wlui-common/src/lib.rs
 new file mode 100644
-index 0000000..d76aff0
+index 0000000..4cc4c9d
 --- /dev/null
 +++ b/wlui-common/src/lib.rs
-@@ -0,0 +1,449 @@
+@@ -0,0 +1,453 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The pieces every Windows-like UI applet shares: the glass panel look, the
@@ -9289,8 +9349,12 @@ index 0000000..d76aff0
 +};
 +
 +mod anim;
++mod motion;
++mod popup;
 +mod ui;
 +pub use anim::{CLOSE, OPEN, Reveal, clock, frames, slide, unfold};
++pub use motion::{bar, ghost as mascot, loading, loading_small};
++pub use popup::{bottom_cards, check_mark, dialog, pop_in};
 +pub use ui::*;
 +
 +/// How opaque a glass panel is (Windows-like UI settings → Appearance → Glass
@@ -9709,12 +9773,183 @@ index 0000000..d76aff0
 +    .class(cosmic::theme::Container::custom(|t| glass_style(t, 1.0, true)));
 +    widget::popover(trigger).popup(popup).on_close(close).position(widget::popover::Position::Bottom).into()
 +}
+diff --git a/wlui-common/src/motion.rs b/wlui-common/src/motion.rs
+new file mode 100644
+index 0000000..818bac2
+--- /dev/null
++++ b/wlui-common/src/motion.rs
+@@ -0,0 +1,81 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! The moving parts every app and panel shares: the happy ghost shown while
++//! something loads or installs, and the progress bar.
++
++use crate::{clock, fg, fill, muted};
++use cosmic::{
++    Element,
++    iced::{Alignment, Border, Color, Length, Padding},
++    widget,
++};
++
++const GHOST: &[u8] = include_bytes!("../icons/ghost.svg");
++const BLINK: &[u8] = include_bytes!("../icons/ghost-blink.svg");
++
++/// A ghost bobbing over its shadow. It only moves while frames are drawn.
++pub fn ghost<'a, M: 'a>(size: u16) -> Element<'a, M> {
++    let t = clock();
++    // -1 at the bottom of the bob, 1 at the top.
++    let up = (t * 2.6).sin();
++    let lift = size as f32 * 0.09;
++    // A short blink every few seconds.
++    let svg = if t % 3.2 > 3.05 { BLINK } else { GHOST };
++    let body = widget::container(widget::icon(widget::icon::from_svg_bytes(svg)).size(size))
++        .padding(Padding { top: lift * (1.0 - up), bottom: lift * (1.0 + up), ..Default::default() });
++    // The shadow shrinks and fades as the ghost rises.
++    let shadow = widget::container(widget::Space::new().width(Length::Fixed(size as f32 * (0.52 - 0.1 * up))).height(Length::Fixed(size as f32 * 0.06)))
++        .class(fill(Color { a: 0.22 - 0.07 * up, ..Color::BLACK }, 20.0));
++    widget::column::with_capacity(2).push(body).push(shadow).align_x(Alignment::Center).into()
++}
++
++fn label<'a, M: 'a>(text: impl Into<String>) -> Element<'a, M> {
++    widget::text::body(text.into()).class(cosmic::theme::Text::Custom(muted)).into()
++}
++
++/// The ghost with a line under it, in the middle of the space it is given.
++pub fn loading<'a, M: 'a>(text: impl Into<String>) -> Element<'a, M> {
++    widget::container(widget::column::with_capacity(2).push(ghost(72)).push(label(text)).spacing(14).align_x(Alignment::Center))
++        .center(Length::Fill)
++        .into()
++}
++
++/// A small ghost with a line beside it, for a list inside a panel.
++pub fn loading_small<'a, M: 'a>(text: impl Into<String>) -> Element<'a, M> {
++    widget::container(widget::row::with_capacity(2).push(ghost(30)).push(label(text)).spacing(12).align_y(Alignment::Center))
++        .padding([8, 2])
++        .into()
++}
++
++/// A rounded bar: filled to `value`, or with a block gliding across when how
++/// far it is can't be known.
++pub fn bar<'a, M: 'a>(value: Option<f32>, color: Color, height: f32) -> Element<'a, M> {
++    let (start, len) = match value {
++        Some(v) => (0, (v.clamp(0.0, 1.0) * 1000.0).round() as u16),
++        None => {
++            let p = (clock() * 0.8).fract();
++            // Eases in and out, entering from the left edge and leaving at the right.
++            let at = p * p * (3.0 - 2.0 * p) * 1300.0 - 300.0;
++            let start = at.max(0.0);
++            (start as u16, ((at + 300.0).min(1000.0) - start).max(1.0) as u16)
++        }
++    };
++    let mut row = widget::row::with_capacity(3).height(Length::Fixed(height));
++    if start > 0 {
++        row = row.push(widget::Space::new().width(Length::FillPortion(start)));
++    }
++    if len > 0 {
++        row = row.push(widget::container(widget::Space::new()).width(Length::FillPortion(len)).height(Length::Fill).class(fill(color, height / 2.0)));
++    }
++    if start + len < 1000 {
++        row = row.push(widget::Space::new().width(Length::FillPortion(1000 - start - len)));
++    }
++    widget::container(row)
++        .width(Length::Fill)
++        .class(cosmic::theme::Container::custom(move |t| widget::container::Style {
++            background: Some(Color { a: 0.09, ..fg(t) }.into()),
++            border: Border { radius: (height / 2.0).into(), ..Default::default() },
++            ..Default::default()
++        }))
++        .into()
++}
+diff --git a/wlui-common/src/popup.rs b/wlui-common/src/popup.rs
+new file mode 100644
+index 0000000..c2eba74
+--- /dev/null
++++ b/wlui-common/src/popup.rs
+@@ -0,0 +1,78 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! The popups inside the Software and Settings windows: a question over a
++//! dimmed page, and cards sliding up over the bottom edge.
++
++use crate::{OPEN, glass_at};
++use cosmic::{
++    Element,
++    iced::{self, Alignment, Color, Length},
++    theme,
++    widget::{self, icon},
++};
++use std::time::Instant;
++
++/// A dialog over a dimmed page, rising into place as `progress` goes to 1.
++/// A click outside sends `cancel`; one on the card sends `ignore`.
++pub fn dialog<'a, M: Clone + 'a>(content: impl Into<Element<'a, M>>, width: f32, progress: f32, cancel: M, ignore: M) -> Element<'a, M> {
++    let card = widget::container(content).padding([22, 22, 16, 22]).width(Length::Fixed(width)).class(glass_at(progress));
++    let scrim = widget::container(widget::Space::new().width(Length::Fill).height(Length::Fill))
++        .class(theme::Container::custom(move |_| widget::container::Style {
++            background: Some(Color { a: 0.5 * progress, ..Color::BLACK }.into()),
++            ..Default::default()
++        }));
++    iced::widget::stack![
++        iced::widget::opaque(widget::mouse_area(scrim).on_press(cancel)),
++        widget::container(iced::widget::opaque(widget::mouse_area(card).on_press(ignore)))
++            .center(Length::Fill)
++            .padding(iced::Padding { top: (1.0 - progress) * 28.0, ..Default::default() }),
++    ]
++    .into()
++}
++
++/// How far a card shown at `at` has slid in (shared open timing, eased out).
++pub fn pop_in(at: Instant) -> f32 {
++    let t = (at.elapsed().as_secs_f32() / OPEN.as_secs_f32()).min(1.0);
++    1.0 - (1.0 - t).powi(3)
++}
++
++/// Cards stacked over the bottom edge, each sliding up from when it appeared.
++pub fn bottom_cards<'a, M: 'a>(cards: Vec<(Element<'a, M>, Instant)>, width: f32) -> Element<'a, M> {
++    if cards.is_empty() {
++        return widget::Space::new().into();
++    }
++    let mut col = widget::column::with_capacity(cards.len()).spacing(10).align_x(Alignment::Center);
++    for (content, at) in cards {
++        let p = pop_in(at);
++        let card = widget::container(content).padding([12, 16]).width(Length::Fixed(width)).class(glass_at(p));
++        col = col.push(widget::container(card).padding(iced::Padding { top: (1.0 - p) * 24.0, ..Default::default() }));
++    }
++    widget::container(col)
++        .width(Length::Fill)
++        .height(Length::Fill)
++        .align_x(Alignment::Center)
++        .align_y(Alignment::End)
++        .padding(iced::Padding { bottom: 18.0, ..Default::default() })
++        .into()
++}
++
++/// A tick in a round badge that pops in.
++pub fn check_mark<'a, M: 'static>(color: Color, at: Instant) -> Element<'a, M> {
++    let t = (at.elapsed().as_secs_f32() / 0.45).min(1.0);
++    // Overshoots a little, then settles.
++    let pop = 1.0 + 2.7 * (t - 1.0).powi(3) + 1.7 * (t - 1.0).powi(2);
++    widget::container(
++        widget::container(icon::from_name("object-select-symbolic").size((20.0 * pop).max(1.0) as u16).symbolic(true))
++            .center_x(Length::Fixed(36.0 * pop))
++            .center_y(Length::Fixed(36.0 * pop))
++            .class(theme::Container::custom(move |_| widget::container::Style {
++                background: Some(Color { a: 0.18, ..color }.into()),
++                icon_color: Some(color),
++                border: iced::Border { radius: (18.0 * pop).into(), ..Default::default() },
++                ..Default::default()
++            })),
++    )
++    .center_x(Length::Fixed(44.0))
++    .center_y(Length::Fixed(44.0))
++    .into()
++}
 diff --git a/wlui-common/src/ui.rs b/wlui-common/src/ui.rs
 new file mode 100644
-index 0000000..85ca876
+index 0000000..0b3a57d
 --- /dev/null
 +++ b/wlui-common/src/ui.rs
-@@ -0,0 +1,220 @@
+@@ -0,0 +1,228 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The look every Windows-like UI panel and app shares: text colours, cards,
@@ -9907,16 +10142,24 @@ index 0000000..85ca876
 +    ("Super `", "Drop-down terminal (kitty 0.42 or newer)"),
 +];
 +
-+/// The coloured app icons (also installed as the apps' launcher icons).
-+pub const SETTINGS_ICON: &[u8] = include_bytes!("../icons/settings.svg");
-+pub const SOFTWARE_ICON: &[u8] = include_bytes!("../icons/software.svg");
++/// The happy ghost every Windows-like UI app uses (also the launcher icons).
++pub const APP_ICON: &[u8] = include_bytes!("../icons/app.svg");
 +
-+/// The header of the Settings and Software windows: the app's coloured
-+/// icon and its name.
-+pub fn app_header<'a, M: 'a>(name: &'static str, svg: &'static [u8]) -> Element<'a, M> {
++/// The title of a dialog or of a page's summary.
++pub fn dialog_title<'a, M: 'a>(title: impl Into<String>) -> Element<'a, M> {
++    widget::text(title.into()).size(18).font(cosmic::font::bold()).into()
++}
++
++/// The heading of a taskbar panel.
++pub fn panel_title<'a>(title: impl Into<String>) -> iced::widget::Text<'a, cosmic::Theme, cosmic::Renderer> {
++    widget::text(title.into()).size(15).font(cosmic::font::semibold())
++}
++
++/// The header of the Settings and Software windows: the ghost and the name.
++pub fn app_header<'a, M: 'a>(name: &'static str) -> Element<'a, M> {
 +    // Inset like the content below, so the icon isn't stuck in the window corner.
 +    let row = widget::row::with_capacity(2)
-+        .push(widget::icon(widget::icon::from_svg_bytes(svg)).size(22))
++        .push(widget::icon(widget::icon::from_svg_bytes(APP_ICON)).size(22))
 +        .push(widget::text::body(name).font(cosmic::font::semibold()))
 +        .spacing(10)
 +        .align_y(Alignment::Center);
@@ -10171,7 +10414,7 @@ index 0000000..46bf8b7
 +tracing-subscriber.workspace = true
 diff --git a/wlui-flyout/src/main.rs b/wlui-flyout/src/main.rs
 new file mode 100644
-index 0000000..c0b30b4
+index 0000000..7f3b6cd
 --- /dev/null
 +++ b/wlui-flyout/src/main.rs
 @@ -0,0 +1,343 @@
@@ -10420,7 +10663,7 @@ index 0000000..c0b30b4
 +                .push(
 +                    widget::row::with_capacity(2)
 +                        .push(button::icon(widget::icon::from_name("go-previous-symbolic")).on_press(Message::List(false)))
-+                        .push(widget::text::heading("Notifications").width(Length::Fill))
++                        .push(wlui_common::panel_title("Notifications").width(Length::Fill))
 +                        .spacing(space_s)
 +                        .align_y(Alignment::Center),
 +                )
@@ -10468,7 +10711,7 @@ index 0000000..c0b30b4
 +        let title = format!("{} {}", MONTHS[usize::from(self.month.month() as u8 - 1)], self.month.year());
 +        let header = widget::row::with_capacity(3)
 +            .push(button::icon(widget::icon::from_name("go-previous-symbolic")).on_press(Message::PrevMonth))
-+            .push(widget::text::heading(title).width(Length::Fill).align_x(Alignment::Center))
++            .push(wlui_common::panel_title(title).width(Length::Fill).align_x(Alignment::Center))
 +            .push(button::icon(widget::icon::from_name("go-next-symbolic")).on_press(Message::NextMonth))
 +            .align_y(Alignment::Center);
 +
@@ -10770,10 +11013,10 @@ index 0000000..e9b9eaa
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-network/src/main.rs b/wlui-network/src/main.rs
 new file mode 100644
-index 0000000..50dd1c4
+index 0000000..fecaa11
 --- /dev/null
 +++ b/wlui-network/src/main.rs
-@@ -0,0 +1,911 @@
+@@ -0,0 +1,917 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Wi-Fi and Bluetooth in one tray button. Two tiles switch each radio on and
@@ -11161,7 +11404,8 @@ index 0000000..50dd1c4
 +        Subscription::batch([
 +            iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick),
 +            close,
-+            wlui_common::frames(self.reveal.running() || self.tab_reveal.running() || self.reveal.closing()).map(|_| Message::Noop),
++            // Also while the ghost bobs over an empty network list.
++            wlui_common::frames(self.reveal.running() || self.tab_reveal.running() || self.reveal.closing() || self.searching_networks()).map(|_| Message::Noop),
 +        ])
 +    }
 +}
@@ -11169,6 +11413,11 @@ index 0000000..50dd1c4
 +impl Panel {
 +    fn busy(&self, key: &str) -> bool {
 +        self.busy.as_deref() == Some(key)
++    }
++
++    /// The Wi-Fi list is on screen and nothing has turned up yet.
++    fn searching_networks(&self) -> bool {
++        self.popup.is_some() && self.tab == Tab::Wifi && self.state.wifi.radio && self.state.wifi.others.is_empty()
 +    }
 +
 +    fn wifi_view(&self) -> Element<'_, Message> {
@@ -11221,7 +11470,7 @@ index 0000000..50dd1c4
 +            list = list.push(self.network_row(n));
 +        }
 +        if w.others.is_empty() {
-+            list = list.push(widget::container(widget::text::caption("Looking for networks…").class(theme::Text::Custom(muted))).padding([8, 2]));
++            list = list.push(wlui_common::loading_small("Looking for networks…"));
 +        }
 +        col.push(list).into()
 +    }
@@ -12394,10 +12643,10 @@ index 0000000..413e7d9
 +}
 diff --git a/wlui-nowplaying/src/main.rs b/wlui-nowplaying/src/main.rs
 new file mode 100644
-index 0000000..51f073a
+index 0000000..720d77b
 --- /dev/null
 +++ b/wlui-nowplaying/src/main.rs
-@@ -0,0 +1,863 @@
+@@ -0,0 +1,865 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Now playing: a song chip on the taskbar that opens a glass music card with
@@ -12821,7 +13070,9 @@ index 0000000..51f073a
 +            } else {
 +                Subscription::none()
 +            },
-+            wlui_common::frames(self.reveal.running() || self.lyrics_reveal.running() || self.reveal.closing()).map(|_| Message::Frame),
++            // Also while the ghost bobs over lyrics that are on their way.
++            wlui_common::frames(self.reveal.running() || self.lyrics_reveal.running() || self.reveal.closing() || (self.popup.is_some() && matches!(self.lyrics, Lyrics::Loading)))
++                .map(|_| Message::Frame),
 +        ])
 +    }
 +}
@@ -12858,7 +13109,7 @@ index 0000000..51f073a
 +            return widget::text::body("Nothing is playing").into();
 +        };
 +        let header = widget::row::with_capacity(4)
-+            .push(widget::text("Now playing").size(13).font(cosmic::font::semibold()).class(theme::Text::Custom(soft)))
++            .push(wlui_common::panel_title("Now playing").class(theme::Text::Custom(soft)))
 +            .push(widget::container(widget::text(t.player.clone()).size(10).font(cosmic::font::semibold())).padding([3, 7]).class(player_chip(&t.player)))
 +            .push(widget::space::horizontal())
 +            .push(widget::tooltip(
@@ -12968,7 +13219,7 @@ index 0000000..51f073a
 +        };
 +        let body: Element<'_, Message> = match &self.lyrics {
 +            Lyrics::Hidden => widget::Space::new().into(),
-+            Lyrics::Loading => note("Looking up lyrics…"),
++            Lyrics::Loading => wlui_common::loading_small("Looking up lyrics…"),
 +            Lyrics::Missing => note("No synced lyrics for this song."),
 +            Lyrics::Lines(lines) => {
 +                // Settings → Now playing → Timing offset (ms; positive shows lines earlier).
@@ -14038,10 +14289,10 @@ index 0000000..da9634b
 +}
 diff --git a/wlui-settings/src/main.rs b/wlui-settings/src/main.rs
 new file mode 100644
-index 0000000..a3e1877
+index 0000000..3912b1c
 --- /dev/null
 +++ b/wlui-settings/src/main.rs
-@@ -0,0 +1,863 @@
+@@ -0,0 +1,899 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-like UI settings: one window with a page per part of the UI.
@@ -14088,7 +14339,7 @@ index 0000000..a3e1877
 +        // Small enough for any laptop, even at 200% scale.
 +        .size_limits(cosmic::iced::Limits::NONE.min_width(420.0).min_height(420.0))
 +        .transparent(true)
-+        .default_font(cosmic::iced::Font::with_name("Geist"));
++        .default_font(cosmic::font::default());
 +    app::run::<SettingsApp>(settings, ())
 +}
 +
@@ -14156,6 +14407,8 @@ index 0000000..a3e1877
 +    FirstRunSaved(Result<(), String>),
 +    /// Redraw for an animation.
 +    Frame,
++    /// A click the dialog keeps.
++    Ignore,
 +}
 +
 +/// First-run setup is shown once; About → Run setup again brings it back.
@@ -14251,11 +14504,13 @@ index 0000000..a3e1877
 +    }
 +
 +    fn header_start(&self) -> Vec<Element<'_, Message>> {
-+        vec![wlui_common::app_header("Windows-like UI Settings", wlui_common::SETTINGS_ICON)]
++        vec![wlui_common::app_header("Windows-like UI Settings")]
 +    }
 +
 +    fn subscription(&self) -> cosmic::iced::Subscription<Message> {
-+        let moving = [self.page_reveal, self.select_reveal, self.adv_reveal, self.confirm_reveal].iter().any(|r| r.running());
++        let moving = [self.page_reveal, self.select_reveal, self.adv_reveal, self.confirm_reveal].iter().any(|r| r.running())
++            // The ghost on the install card.
++            || matches!(self.update, Update::Installing(_));
 +        cosmic::iced::Subscription::batch([
 +            wlui_common::frames(moving).map(|_| Message::Frame),
 +            cosmic::iced::window::resize_events().map(|(_, size)| Message::Resized(size.width)),
@@ -14265,6 +14520,7 @@ index 0000000..a3e1877
 +    fn on_escape(&mut self) -> app::Task<Message> {
 +        self.menu = None;
 +        self.open_select = None;
++        self.confirm_uninstall = false;
 +        cosmic::Task::none()
 +    }
 +
@@ -14398,7 +14654,7 @@ index 0000000..a3e1877
 +                    }
 +                },
 +                "uninstall" => {
-+                    self.confirm_uninstall = !self.confirm_uninstall;
++                    self.confirm_uninstall = true;
 +                    self.confirm_reveal.start();
 +                }
 +                _ => {}
@@ -14415,7 +14671,7 @@ index 0000000..a3e1877
 +                    Err(e) => Update::Failed(e),
 +                }
 +            }
-+            Message::Frame => {}
++            Message::Frame | Message::Ignore => {}
 +            Message::Resized(w) => self.width = w,
 +            Message::OpenCosmicSettings => {
 +                let _ = std::process::Command::new("cosmic-settings").spawn();
@@ -14559,15 +14815,58 @@ index 0000000..a3e1877
 +            );
 +        }
 +
-+        widget::row::with_capacity(3)
++        let page = widget::row::with_capacity(3)
 +            .push(nav)
 +            .push(widget::container(widget::Space::new().width(Length::Fixed(1.0)).height(Length::Fill)).class(surface(0.06, 0.0, 0.0)))
-+            .push(widget::scrollable(wlui_common::unfold(content, self.page_reveal.progress())).width(Length::Fill).height(Length::Fill))
-+            .into()
++            .push(widget::scrollable(wlui_common::unfold(content, self.page_reveal.progress())).width(Length::Fill).height(Length::Fill));
++        // The card and the dialog float over the page. The layers are always
++        // there, so the page keeps its scroll position.
++        let dialog = if self.confirm_uninstall { self.uninstall_dialog() } else { widget::Space::new().into() };
++        cosmic::iced::widget::stack![page, self.install_card(), dialog].into()
 +    }
 +}
 +
 +impl SettingsApp {
++    /// The same question, the same way, as uninstalling an app in Software.
++    fn uninstall_dialog<'a>(&self) -> Element<'a, Message> {
++        let content = widget::column::with_capacity(4)
++            .push(widget::icon(icon::from_svg_bytes(wlui_common::APP_ICON)).size(64))
++            .push(wlui_common::dialog_title("Uninstall Windows-like UI?"))
++            .push(widget::text::body("Your original panel and shortcuts come back. Log out afterwards.").class(theme::Text::Custom(muted)))
++            .push(
++                widget::row::with_capacity(3)
++                    .push(widget::space::horizontal())
++                    .push(wlui_common::action("Cancel", wlui_common::ghost(false), Some(Message::Uninstall(false))))
++                    .push(wlui_common::action("Uninstall", wlui_common::danger(true), Some(Message::Uninstall(true))))
++                    .spacing(10),
++            )
++            .spacing(12)
++            .align_x(Alignment::Center);
++        let width = (self.width - 32.0).min(400.0);
++        wlui_common::dialog(content, width, self.confirm_reveal.progress(), Message::Uninstall(false), Message::Ignore)
++    }
++
++    /// The ghost and a moving bar while a new release installs.
++    fn install_card<'a>(&self) -> Element<'a, Message> {
++        let Update::Installing(tag) = &self.update else { return widget::Space::new().into() };
++        let accent: Color = theme::active().cosmic().accent_color().into();
++        let content = widget::row::with_capacity(2)
++            .push(wlui_common::mascot(40))
++            .push(
++                widget::column::with_capacity(2)
++                    .push(widget::text::body(format!("Installing {tag}…")).font(medium()))
++                    .push(wlui_common::bar(None, accent, 6.0))
++                    .spacing(8)
++                    .width(Length::Fill),
++            )
++            .spacing(14)
++            .align_y(Alignment::Center)
++            .into();
++        // Already slid in: the card stays put until the install ends.
++        let settled = std::time::Instant::now() - wlui_common::OPEN;
++        wlui_common::bottom_cards(vec![(content, settled)], (self.width - 32.0).min(420.0))
++    }
++
 +    fn row_view<'a>(&'a self, r: &'static Row) -> Element<'a, Message> {
 +        let open = self.adv == Some(r.id) && !r.adv.is_empty();
 +        let menu = self.menu == Some(r.id);
@@ -14625,18 +14924,6 @@ index 0000000..a3e1877
 +            col = col.push(wlui_common::unfold(
 +                widget::container(widget::container(panel).width(Length::Fill).class(inset())).padding([0, 10, 10, 10]),
 +                self.adv_reveal.progress(),
-+            ));
-+        }
-+        if r.id == "uninstall" && self.confirm_uninstall {
-+            col = col.push(wlui_common::unfold(
-+                widget::row::with_capacity(3)
-+                    .push(widget::text::body("Remove Windows-like UI and restore your panel? Log out afterwards.").width(Length::Fill))
-+                    .push(wlui_common::action("Cancel", wlui_common::ghost(false), Some(Message::Uninstall(false))))
-+                    .push(wlui_common::action("Uninstall", wlui_common::danger(true), Some(Message::Uninstall(true))))
-+                    .spacing(10)
-+                    .padding([0, 16, 12, 16])
-+                    .align_y(Alignment::Center),
-+                self.confirm_reveal.progress(),
 +            ));
 +        }
 +        if menu {
@@ -15802,41 +16089,234 @@ index 0000000..bc6be2e
 +tracing.workspace = true
 +tracing-subscriber.workspace = true
 +wlui-common = { path = "../wlui-common" }
-diff --git a/wlui-software/icons/ghost-blink.svg b/wlui-software/icons/ghost-blink.svg
+diff --git a/wlui-software/src/details.rs b/wlui-software/src/details.rs
 new file mode 100644
-index 0000000..12ef61b
+index 0000000..667aee4
 --- /dev/null
-+++ b/wlui-software/icons/ghost-blink.svg
-@@ -0,0 +1,7 @@
-+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-+  <path d="M32 6C19 6 11 16 11 29v24c0 3 3.400 4.200 5.600 2.200l4-3.600 4.600 4.400c1.300 1.200 3.200 1.200 4.500 0L32 53.800l2.300 2.200c1.300 1.200 3.200 1.200 4.500 0l4.600-4.400 4 3.600c2.200 2 5.600.8 5.600-2.200V29C53 16 45 6 32 6z" fill="#eceffb" stroke="#8b93b8" stroke-width="2" stroke-linejoin="round"/>
-+  <path d="M21.500 29q3.500 3 7 0M35.500 29q3.500 3 7 0" fill="none" stroke="#262a3d" stroke-width="2.200" stroke-linecap="round"/>
-+  <ellipse cx="19.500" cy="35.500" rx="3" ry="1.800" fill="#f2a7c3" opacity=".7"/>
-+  <ellipse cx="44.500" cy="35.500" rx="3" ry="1.800" fill="#f2a7c3" opacity=".7"/>
-+  <ellipse cx="32" cy="38" rx="2.600" ry="3" fill="#262a3d"/>
-+</svg>
-diff --git a/wlui-software/icons/ghost.svg b/wlui-software/icons/ghost.svg
-new file mode 100644
-index 0000000..33deaeb
---- /dev/null
-+++ b/wlui-software/icons/ghost.svg
-@@ -0,0 +1,10 @@
-+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-+  <path d="M32 6C19 6 11 16 11 29v24c0 3 3.400 4.200 5.600 2.200l4-3.600 4.600 4.400c1.300 1.200 3.200 1.200 4.500 0L32 53.800l2.300 2.200c1.300 1.200 3.200 1.200 4.500 0l4.600-4.400 4 3.600c2.200 2 5.600.8 5.600-2.200V29C53 16 45 6 32 6z" fill="#eceffb" stroke="#8b93b8" stroke-width="2" stroke-linejoin="round"/>
-+  <ellipse cx="25" cy="28" rx="3.400" ry="4.600" fill="#262a3d"/>
-+  <ellipse cx="39" cy="28" rx="3.400" ry="4.600" fill="#262a3d"/>
-+  <circle cx="26.200" cy="26.200" r="1.200" fill="#fff"/>
-+  <circle cx="40.200" cy="26.200" r="1.200" fill="#fff"/>
-+  <ellipse cx="19.500" cy="35.500" rx="3" ry="1.800" fill="#f2a7c3" opacity=".7"/>
-+  <ellipse cx="44.500" cy="35.500" rx="3" ry="1.800" fill="#f2a7c3" opacity=".7"/>
-+  <ellipse cx="32" cy="38" rx="2.600" ry="3" fill="#262a3d"/>
-+</svg>
++++ b/wlui-software/src/details.rs
+@@ -0,0 +1,216 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! What Get apps shows about one search result: a description and a few
++//! facts, from Flathub, the Snap Store or apt.
++
++use crate::sources::{Found, Source, format_size};
++use wlui_common::host;
++
++#[derive(Debug, Clone, Default, PartialEq)]
++pub struct Details {
++    pub description: String,
++    /// Label and value: version, download size, license…
++    pub facts: Vec<(&'static str, String)>,
++    pub website: Option<String>,
++}
++
++impl Details {
++    fn fact(&mut self, label: &'static str, value: impl Into<String>) {
++        let value = value.into();
++        if !value.trim().is_empty() && !self.facts.iter().any(|f| f.0 == label) {
++            self.facts.push((label, value.trim().to_string()));
++        }
++    }
++
++    /// Only web addresses are worth opening.
++    fn link(&mut self, url: &str) {
++        let url = url.trim();
++        if url.starts_with("https://") || url.starts_with("http://") {
++            self.website = Some(url.to_string());
++        }
++    }
++}
++
++/// Look `f` up. Whatever can't be found is left out.
++pub fn details(f: &Found) -> Details {
++    let mut d = match f.source {
++        Source::Flatpak => flatpak(f),
++        Source::Snap => parse_snap(&host(&["snap", "info", "--", &f.id]).unwrap_or_default()),
++        Source::Apt => parse_apt(&host(&["env", "LC_ALL=C.UTF-8", "apt-cache", "show", "--no-all-versions", "--", &f.id]).unwrap_or_default()),
++        Source::AppImage | Source::Local => Details::default(),
++    };
++    d.fact("Version", f.version.as_str());
++    d
++}
++
++fn flatpak(f: &Found) -> Details {
++    let mut d = Details::default();
++    // The ID goes into a web address, so only what an app ID may hold.
++    let plain = f.id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
++    if f.remote == "flathub" && plain {
++        let url = format!("https://flathub.org/api/v2/appstream/{}", f.id);
++        d = parse_flathub(&host(&["curl", "-fsSL", "--max-time", "15", &url]).unwrap_or_default());
++    }
++    let info = host(&["env", "LC_ALL=C.UTF-8", "flatpak", "remote-info", "--user", &f.remote, &f.id]).unwrap_or_default();
++    for line in info.lines() {
++        let Some((key, value)) = line.split_once(':') else { continue };
++        let value = value.replace('\u{a0}', " ");
++        match key.trim() {
++            "Version" => d.fact("Version", value),
++            "Download Size" | "Download" => d.fact("Download", value),
++            "Installed Size" | "Installed" => d.fact("On disk", value),
++            "License" => d.fact("License", value),
++            _ => {}
++        }
++    }
++    d
++}
++
++fn parse_flathub(body: &str) -> Details {
++    let mut d = Details::default();
++    let Ok(v) = serde_json::from_str::<serde_json::Value>(body) else { return d };
++    let text = |v: &serde_json::Value| v.as_str().unwrap_or_default().to_string();
++    d.description = plain_text(&text(&v["description"]));
++    d.fact("Version", text(&v["releases"][0]["version"]));
++    d.fact("License", text(&v["project_license"]));
++    d.fact("Developer", text(&v["developer_name"]));
++    d.link(&text(&v["urls"]["homepage"]));
++    d
++}
++
++/// Flathub's descriptions are a little HTML: paragraphs and lists.
++fn plain_text(html: &str) -> String {
++    let mut out = String::new();
++    let mut rest = html;
++    let push = |out: &mut String, text: &str| {
++        for word in text.split_whitespace() {
++            if !out.is_empty() && !out.ends_with(['\n', ' ']) {
++                out.push(' ');
++            }
++            out.push_str(word);
++        }
++    };
++    while let Some(open) = rest.find('<') {
++        push(&mut out, &rest[..open]);
++        let Some(close) = rest[open..].find('>') else { break };
++        let tag = rest[open + 1..open + close].split_whitespace().next().unwrap_or_default();
++        match tag {
++            "/p" | "/ul" | "/ol" => {
++                let len = out.trim_end().len();
++                out.truncate(len);
++                out.push_str("\n\n");
++            }
++            "li" => {
++                if !out.is_empty() && !out.ends_with('\n') {
++                    out.push('\n');
++                }
++                out.push_str("• ");
++            }
++            _ => {}
++        }
++        rest = &rest[open + close + 1..];
++    }
++    push(&mut out, rest);
++    out.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&").trim().to_string()
++}
++
++/// Lines wrapped by hand, back into paragraphs; lists keep their lines.
++fn unwrap_lines<'a>(lines: impl Iterator<Item = &'a str>) -> String {
++    let mut out = String::new();
++    for line in lines {
++        let line = line.trim();
++        if line.is_empty() || line == "." {
++            if !out.is_empty() && !out.ends_with("\n\n") {
++                out.push_str(if out.ends_with('\n') { "\n" } else { "\n\n" });
++            }
++            continue;
++        }
++        if !out.is_empty() && !out.ends_with('\n') {
++            out.push(if line.starts_with(['*', '-', '•']) { '\n' } else { ' ' });
++        }
++        out.push_str(line);
++    }
++    out.replace("**", "").trim().to_string()
++}
++
++fn parse_snap(info: &str) -> Details {
++    let mut d = Details::default();
++    let mut lines = info.lines().peekable();
++    while let Some(line) = lines.next() {
++        if line == "description: |" {
++            let mut text = Vec::new();
++            while let Some(l) = lines.next_if(|l| l.starts_with(' ') || l.is_empty()) {
++                text.push(l);
++            }
++            d.description = unwrap_lines(text.into_iter());
++        } else if let Some((key, value)) = line.split_once(':') {
++            match key.trim() {
++                // "Name**" marks a verified publisher.
++                "publisher" => d.fact("Developer", value.trim().trim_end_matches(['*', '✓', '✪'])),
++                "license" if value.trim() != "unset" => d.fact("License", value),
++                "store-url" => d.link(value),
++                // "3.0.24  2026-09-22 (4472) 278MB -"
++                "latest/stable" => {
++                    let fields: Vec<&str> = value.split_whitespace().collect();
++                    d.fact("Version", fields.first().copied().unwrap_or_default());
++                    d.fact("Download", fields.iter().find(|f| f.ends_with('B')).copied().unwrap_or_default());
++                }
++                _ => {}
++            }
++        }
++    }
++    d
++}
++
++fn parse_apt(show: &str) -> Details {
++    let mut d = Details::default();
++    let mut lines = show.lines().peekable();
++    while let Some(line) = lines.next() {
++        let Some((key, value)) = line.split_once(':') else { continue };
++        let value = value.trim();
++        match key {
++            "Version" => d.fact("Version", value),
++            "Size" => d.fact("Download", value.parse().map(format_size).unwrap_or_default()),
++            "Installed-Size" => d.fact("On disk", value.parse().map(|kb: u64| format_size(kb * 1024)).unwrap_or_default()),
++            "Homepage" => d.link(value),
++            "Description-en" | "Description" => {
++                let mut text = Vec::new();
++                while let Some(l) = lines.next_if(|l| l.starts_with(' ')) {
++                    text.push(l);
++                }
++                d.description = unwrap_lines(text.into_iter());
++            }
++            _ => {}
++        }
++    }
++    d
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn flathub_html() {
++        let d = parse_flathub(r#"{"description":"<p>A &amp; B\n   player.</p>\n<ul><li>One</li><li>Two</li></ul>","releases":[{"version":"3.0"}],"urls":{"homepage":"file:///etc"}}"#);
++        assert_eq!(d.description, "A & B player.\n\n• One\n• Two");
++        assert_eq!(d.facts, vec![("Version", "3.0".to_string())]);
++        assert_eq!(d.website, None);
++    }
++
++    #[test]
++    fn snap_info() {
++        let d = parse_snap("name:      vlc\npublisher: VideoLAN**\nlicense:   GPL-2.0+\ndescription: |\n  A player that\n  plays.\n  \n  * **Fast**\nsnap-id: x\nchannels:\n  latest/stable:    3.0.24 2026-09-22 (4472) 278MB -\n");
++        assert_eq!(d.description, "A player that plays.\n\n* Fast");
++        assert!(d.facts.contains(&("Developer", "VideoLAN".to_string())));
++        assert!(d.facts.contains(&("Download", "278MB".to_string())));
++    }
++
++    #[test]
++    fn apt_show() {
++        let d = parse_apt("Package: vlc\nVersion: 3.0.20\nSize: 36634\nHomepage: https://www.videolan.org/vlc/\nDescription-en: player\n VLC plays\n files.\n .\n And more.\nTask: x\n");
++        assert_eq!(d.description, "VLC plays files.\n\nAnd more.");
++        assert_eq!(d.website.as_deref(), Some("https://www.videolan.org/vlc/"));
++        assert!(d.facts.contains(&("Version", "3.0.20".to_string())));
++    }
++}
 diff --git a/wlui-software/src/main.rs b/wlui-software/src/main.rs
 new file mode 100644
-index 0000000..f00b3e5
+index 0000000..02b7f3b
 --- /dev/null
 +++ b/wlui-software/src/main.rs
-@@ -0,0 +1,1957 @@
+@@ -0,0 +1,2163 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Software: every installed app in one list, whichever way it was installed
@@ -15846,7 +16326,7 @@ index 0000000..f00b3e5
 +//! Anything that needs your password asks for it here, in the same style,
 +//! and runs through sudo on the host.
 +
-+mod motion;
++mod details;
 +mod sources;
 +
 +use cosmic::{
@@ -15856,17 +16336,20 @@ index 0000000..f00b3e5
 +    theme,
 +    widget::{self, button, icon},
 +};
++use details::Details;
 +use sources::{App, Category, Found, Installed, Pending, Progress, Source, Updates, format_size};
 +use std::{
 +    collections::{HashMap, HashSet},
 +    time::{Duration, Instant},
 +};
-+use wlui_common::{DANGER as HOT, WARNING as WARM, blocking, faint, fill, hairline, muted, rad, soft, surface};
++use wlui_common::{
++    DANGER as HOT, WARNING as WARM, bar, blocking, check_mark, dialog_title, faint, fill, hairline, loading, mascot, muted, rad, soft, surface,
++};
 +
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.Software";
 +/// How long Undo stays available before the app is really removed.
-+const UNDO: Duration = Duration::from_secs(6);
-+/// How long "Uninstalled" stays up.
++const UNDO: Duration = Duration::from_secs(4);
++/// How long "Uninstalled", "Installed" and "Updates installed" stay up.
 +const DONE: Duration = Duration::from_millis(2600);
 +/// Below this width the lists drop their extra columns.
 +const NARROW: f32 = 820.0;
@@ -15884,7 +16367,7 @@ index 0000000..f00b3e5
 +        // Small enough for any laptop, even at 200% scale.
 +        .size_limits(iced::Limits::NONE.min_width(380.0).min_height(420.0))
 +        .transparent(true)
-+        .default_font(cosmic::iced::Font::with_name("Geist"))
++        .default_font(cosmic::font::default())
 +        // Closing may first finish a removal waiting for Undo (see Closing).
 +        .exit_on_close(false);
 +    app::run::<Software>(settings, ())
@@ -15954,6 +16437,16 @@ index 0000000..f00b3e5
 +    done: Option<Instant>,
 +}
 +
++/// What is being installed: how far it is (when that can be told), what it
++/// is doing, and when it finished.
++struct Install {
++    action: Admin,
++    name: String,
++    progress: Option<f32>,
++    doing: String,
++    done: Option<Instant>,
++}
++
 +struct Software {
 +    core: Core,
 +    tab: Tab,
@@ -16010,16 +16503,23 @@ index 0000000..f00b3e5
 +    hovered: Option<String>,
 +    /// Window width, for the narrow layouts.
 +    width: f32,
-+    /// Name of what is being installed, for "Installed …".
-+    installing_name: String,
 +    /// Which toolbar menu is open: 0 source, 1 sort.
 +    open_menu: Option<u8>,
 +    /// Get apps: what you searched, what came back, what is installing.
 +    get_query: String,
 +    found: Option<Vec<Found>>,
 +    searching: bool,
-+    installing: Option<String>,
++    install: Option<Install>,
 +    file_path: String,
++    /// The search result being looked at, and what was found about it.
++    info: Option<(Found, Option<Details>)>,
++    info_reveal: wlui_common::Reveal,
++    /// "Install N updates?" is up.
++    ask_update: bool,
++    /// The card following the running (or just finished) update, and how many
++    /// updates it is installing.
++    update_card: bool,
++    update_count: usize,
 +}
 +
 +#[derive(Debug, Clone)]
@@ -16075,9 +16575,17 @@ index 0000000..f00b3e5
 +    GetSearch,
 +    Found(Vec<Found>),
 +    Install(usize),
++    /// Install the result whose details are open.
++    InstallThis,
++    Info(usize),
++    Detailed(String, Box<Details>),
++    OpenWeb(String),
++    InstallProgress(Option<f32>, String),
 +    FilePath(String),
 +    InstallFile,
 +    InstallDone(Result<(), String>),
++    AskUpdate,
++    CloseCard,
 +}
 +
 +impl Software {
@@ -16110,6 +16618,7 @@ index 0000000..f00b3e5
 +            }
 +            Admin::Update(items) => {
 +                self.state = UpdateState::Running;
++                (self.update_card, self.update_count) = (true, items.len());
 +                self.step = "Starting…".into();
 +                (self.done, self.shown, self.log_open) = (0.0, 0.0, false);
 +                self.log.clear();
@@ -16131,22 +16640,18 @@ index 0000000..f00b3e5
 +                    cosmic::Action::App(Message::Cleaned(r.unwrap_or_else(|| Err("Failed".into()))))
 +                })
 +            }
-+            Admin::Install(f) => {
-+                self.installing = Some(f.id.clone());
-+                self.installing_name = f.name.clone();
-+                cosmic::Task::perform(blocking(move || sources::install(&f, password.as_deref())), |r| {
-+                    cosmic::Action::App(Message::InstallDone(r.unwrap_or_else(|| Err("Failed".into()))))
-+                })
++            Admin::Install(ref f) => {
++                let f = f.clone();
++                let name = f.name.clone();
++                self.start_install(action, name, move |report| sources::install(&f, password.as_deref(), report))
 +            }
-+            Admin::InstallFile(path) => {
-+                self.installing = Some(path.clone());
-+                self.installing_name = std::path::Path::new(&path)
++            Admin::InstallFile(ref path) => {
++                let path = path.clone();
++                let name = std::path::Path::new(&path)
 +                    .file_stem()
 +                    .map(|n| n.to_string_lossy().split(['_', '-']).next().unwrap_or_default().to_string())
 +                    .unwrap_or_default();
-+                cosmic::Task::perform(blocking(move || sources::install_file(&path, password.as_deref())), |r| {
-+                    cosmic::Action::App(Message::InstallDone(r.unwrap_or_else(|| Err("Failed".into()))))
-+                })
++                self.start_install(action, name, move |report| sources::install_file(&path, password.as_deref(), report))
 +            }
 +            Admin::CleanApt => {
 +                self.busy = Some("apt");
@@ -16155,6 +16660,28 @@ index 0000000..f00b3e5
 +                })
 +            }
 +        }
++    }
++
++    /// Run an install on its own thread, with its card following along.
++    fn start_install(
++        &mut self,
++        action: Admin,
++        name: String,
++        work: impl FnOnce(&mut dyn FnMut(Option<f32>, &str)) -> Result<(), String> + Send + 'static,
++    ) -> app::Task<Message> {
++        self.install = Some(Install { action, name, progress: None, doing: "Starting…".into(), done: None });
++        let (tx, rx) = iced::futures::channel::mpsc::unbounded();
++        std::thread::spawn(move || {
++            let result = work(&mut |part, doing| {
++                let _ = tx.unbounded_send(Message::InstallProgress(part, doing.to_string()));
++            });
++            let _ = tx.unbounded_send(Message::InstallDone(result));
++        });
++        cosmic::Task::run(rx, cosmic::Action::App)
++    }
++
++    fn installing(&self) -> bool {
++        self.install.as_ref().is_some_and(|i| i.done.is_none())
 +    }
 +
 +    /// The result of something that ran as root: a wrong password opens (or
@@ -16271,13 +16798,17 @@ index 0000000..f00b3e5
 +            removal: None,
 +            hovered: None,
 +            width: 1040.0,
-+            installing_name: String::new(),
 +            open_menu: None,
 +            get_query: String::new(),
 +            found: None,
 +            searching: false,
-+            installing: None,
++            install: None,
 +            file_path: String::new(),
++            info: None,
++            info_reveal: wlui_common::Reveal::default(),
++            ask_update: false,
++            update_card: false,
++            update_count: 0,
 +        };
 +        let tasks = cosmic::Task::batch([
 +            app.load(),
@@ -16308,7 +16839,7 @@ index 0000000..f00b3e5
 +    }
 +
 +    fn header_start(&self) -> Vec<Element<'_, Message>> {
-+        vec![wlui_common::app_header("Software", wlui_common::SOFTWARE_ICON)]
++        vec![wlui_common::app_header("Software")]
 +    }
 +
 +    fn update(&mut self, message: Message) -> app::Task<Message> {
@@ -16370,7 +16901,14 @@ index 0000000..f00b3e5
 +                    self.delete_data = false;
 +                }
 +            }
-+            Message::CancelAsk => self.ask = None,
++            Message::CancelAsk => (self.ask, self.ask_update, self.info) = (None, false, None),
++            Message::AskUpdate => {
++                if !self.picked().is_empty() {
++                    self.ask_update = true;
++                    self.ask_reveal.start();
++                }
++            }
++            Message::CloseCard => self.update_card = false,
 +            Message::Ignore => {}
 +            Message::RemoveProgress(p) => {
 +                if let Some(r) = &mut self.removal {
@@ -16407,6 +16945,12 @@ index 0000000..f00b3e5
 +                }
 +                if self.removal.as_ref().is_some_and(|r| r.done.is_some_and(|d| d.elapsed() > DONE)) {
 +                    self.removal = None;
++                }
++                if self.install.as_ref().is_some_and(|i| i.done.is_some_and(|d| d.elapsed() > DONE)) {
++                    self.install = None;
++                }
++                if self.state == UpdateState::Done(Ok(())) && self.finished.elapsed() > DONE {
++                    self.update_card = false;
 +                }
 +                if self.pending.as_ref().is_some_and(|p| p.2.elapsed() >= UNDO) {
 +                    return self.flush();
@@ -16493,7 +17037,10 @@ index 0000000..f00b3e5
 +                    (self.removal, self.leaving) = (None, None);
 +                }
 +                if matches!(self.auth, Some(Admin::Update(_))) {
-+                    self.state = UpdateState::Ready;
++                    (self.state, self.update_card) = (UpdateState::Ready, false);
++                }
++                if matches!(self.auth, Some(Admin::Install(_) | Admin::InstallFile(_))) {
++                    self.install = None;
 +                }
 +                self.auth = None;
 +                self.auth_error = None;
@@ -16506,6 +17053,7 @@ index 0000000..f00b3e5
 +                }
 +                self.updates = None;
 +                self.state = UpdateState::Ready;
++                self.update_card = false;
 +                return self.check(refresh);
 +            }
 +            Message::Checked(u) => {
@@ -16514,6 +17062,7 @@ index 0000000..f00b3e5
 +                self.checked = Some(Instant::now());
 +            }
 +            Message::UpdateAll => {
++                self.ask_update = false;
 +                let items = self.picked();
 +                if items.is_empty() {
 +                    return cosmic::Task::none();
@@ -16522,7 +17071,7 @@ index 0000000..f00b3e5
 +            }
 +            Message::UpdatedAll(r) => {
 +                if self.wrong_password(&r, Admin::Update(self.picked())) {
-+                    self.state = UpdateState::Ready;
++                    (self.state, self.update_card) = (UpdateState::Ready, false);
 +                    return cosmic::Task::none();
 +                }
 +                match &r {
@@ -16605,46 +17154,80 @@ index 0000000..f00b3e5
 +                self.found = Some(f);
 +            }
 +            Message::Install(i) => {
-+                if let Some(f) = self.found.as_ref().and_then(|f| f.get(i)).cloned() {
++                if let Some(f) = self.found.as_ref().and_then(|f| f.get(i)).cloned()
++                    && !self.installing()
++                {
 +                    self.error = None;
 +                    return self.run_admin(Admin::Install(f), None);
++                }
++            }
++            Message::InstallThis => {
++                if !self.installing()
++                    && let Some((f, _)) = self.info.take()
++                {
++                    self.error = None;
++                    return self.run_admin(Admin::Install(f), None);
++                }
++            }
++            Message::Info(i) => {
++                if let Some(f) = self.found.as_ref().and_then(|f| f.get(i)).cloned() {
++                    self.info = Some((f.clone(), None));
++                    self.info_reveal.start();
++                    let id = f.id.clone();
++                    return cosmic::Task::perform(blocking(move || details::details(&f)), move |d| {
++                        cosmic::Action::App(Message::Detailed(id.clone(), Box::new(d.unwrap_or_default())))
++                    });
++                }
++            }
++            Message::Detailed(id, d) => {
++                // Only if that result is still the one being looked at.
++                if let Some((f, details)) = &mut self.info
++                    && f.id == id
++                {
++                    *details = Some(*d);
++                }
++            }
++            Message::OpenWeb(url) => {
++                let _ = std::process::Command::new("flatpak-spawn").args(["--host", "xdg-open", &url]).spawn();
++            }
++            Message::InstallProgress(part, doing) => {
++                if let Some(i) = &mut self.install {
++                    i.progress = part.map(|p| p.max(i.progress.unwrap_or(0.0))).or(i.progress);
++                    i.doing = doing;
 +                }
 +            }
 +            Message::FilePath(p) => self.file_path = p,
 +            Message::InstallFile => {
 +                let path = self.file_path.trim().to_string();
-+                if !path.is_empty() {
++                if !path.is_empty() && !self.installing() {
 +                    self.error = None;
 +                    return self.run_admin(Admin::InstallFile(path), None);
 +                }
 +            }
 +            Message::InstallDone(r) => {
-+                let action = match (&self.installing, &self.found) {
-+                    (Some(id), Some(found)) if found.iter().any(|f| &f.id == id) => {
-+                        found.iter().find(|f| &f.id == id).cloned().map(Admin::Install)
-+                    }
-+                    (Some(path), _) => Some(Admin::InstallFile(path.clone())),
-+                    _ => None,
-+                };
-+                if let Some(a) = action
-+                    && self.wrong_password(&r, a)
++                if let Some(action) = self.install.as_ref().map(|i| i.action.clone())
++                    && self.wrong_password(&r, action)
 +                {
++                    self.install = None;
 +                    return cosmic::Task::none();
 +                }
-+                self.installing = None;
-+                let what = std::mem::take(&mut self.installing_name);
 +                match r {
 +                    Ok(()) => {
-+                        self.notify(format!("Installed {what}"));
++                        if let Some(i) = &mut self.install {
++                            i.done = Some(Instant::now());
++                        }
 +                        self.file_path.clear();
 +                    }
-+                    Err(e) => self.error = Some(format!("Couldn't install it: {}", sources::explain(&e))),
++                    Err(e) => {
++                        self.install = None;
++                        self.error = Some(format!("Couldn't install it: {}", sources::explain(&e)));
++                    }
 +                }
 +                return self.load();
 +            }
 +            Message::Closing => {
-+                if self.state == UpdateState::Running {
-+                    self.notify("Still installing updates. Close the window when they're done.".into());
++                if self.state == UpdateState::Running || self.installing() {
++                    self.notify("Still installing. Close the window when it's done.".into());
 +                    return cosmic::Task::none();
 +                }
 +                // A removal still waiting for Undo happens now; the window stays
@@ -16664,8 +17247,11 @@ index 0000000..f00b3e5
 +    }
 +
 +    fn subscription(&self) -> cosmic::iced::Subscription<Message> {
-+        let done = self.removal.as_ref().and_then(|r| r.done);
-+        let timed = self.pending.is_some() || self.notice.is_some() || done.is_some();
++        let timed = self.pending.is_some()
++            || self.notice.is_some()
++            || self.removal.as_ref().is_some_and(|r| r.done.is_some())
++            || self.install.as_ref().is_some_and(|i| i.done.is_some())
++            || (self.update_card && self.state == UpdateState::Done(Ok(())));
 +        cosmic::iced::Subscription::batch([
 +            if timed {
 +                iced::time::every(Duration::from_millis(250)).map(|_| Message::Tick)
@@ -16674,7 +17260,7 @@ index 0000000..f00b3e5
 +            },
 +            wlui_common::frames(self.animating()).map(|_| Message::Frame),
 +            window::resize_events().map(|(_, size)| Message::Resized(size.width)),
-+            if self.ask.is_some() {
++            if self.ask.is_some() || self.ask_update || self.info.is_some() {
 +                iced::keyboard::listen().filter_map(|e| match e {
 +                    iced::keyboard::Event::KeyPressed { key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape), .. } => {
 +                        Some(Message::CancelAsk)
@@ -16702,53 +17288,52 @@ index 0000000..f00b3e5
 +        let p = self.tab_reveal.progress();
 +        col = col.push(wlui_common::slide(body, p, (1.0 - p) * 32.0));
 +
-+        // The dialog and the bottom card float over the page. The layers are
++        // The dialogs and the bottom cards float over the page. The layers are
 +        // always there, so the page keeps its scroll position.
-+        let dialog = self
-+            .ask
-+            .as_ref()
-+            .and_then(|id| self.installed.as_ref()?.apps.iter().find(|a| &a.id == id))
-+            .map_or_else(|| Element::from(widget::Space::new()), |a| self.uninstall_dialog(a));
-+        cosmic::iced::widget::stack![col, self.bottom_card(), dialog].into()
++        let asked = self.ask.as_ref().and_then(|id| self.installed.as_ref()?.apps.iter().find(|a| &a.id == id));
++        let dialog: Element<'_, Message> = if let Some(a) = asked {
++            self.uninstall_dialog(a)
++        } else if self.ask_update {
++            self.update_dialog()
++        } else if let Some((f, details)) = &self.info {
++            self.info_dialog(f, details.as_ref())
++        } else {
++            widget::Space::new().into()
++        };
++        cosmic::iced::widget::stack![col, self.bottom_cards(), dialog].into()
 +    }
 +}
 +
 +impl Software {
-+    /// Uninstalling, Undo or a notice: a card sliding up over the bottom edge.
-+    fn bottom_card(&self) -> Element<'_, Message> {
++    /// Uninstalling, installing, updating or a notice: cards sliding up over
++    /// the bottom edge.
++    fn bottom_cards(&self) -> Element<'_, Message> {
 +        let accent: Color = theme::active().cosmic().accent_color().into();
-+        let (content, at): (Element<'_, Message>, Instant) = if let (Some(r), None) = (&self.removal, &self.auth) {
-+            let content = match r.done {
-+                Some(at) => widget::row::with_capacity(2)
-+                    .push(check_mark(accent, at))
-+                    .push(widget::text::body(format!("{} was uninstalled", r.app.name)).font(medium()).width(Length::Fill))
-+                    .spacing(14)
-+                    .align_y(Alignment::Center)
++        // The card is already up when the work ends; only a first appearance slides.
++        let settled = || Instant::now() - wlui_common::OPEN;
++        let mut cards: Vec<(Element<'_, Message>, Instant)> = Vec::new();
++        if let (true, None) = (self.update_card, &self.auth) {
++            cards.push((self.update_progress(accent), settled()));
++        }
++        if let (Some(i), None) = (&self.install, &self.auth) {
++            let content = match i.done {
++                Some(at) => finished_row(accent, at, format!("{} was installed", i.name)),
++                None => working_row(format!("Installing {}…", i.name), i.progress, accent)
++                    .push(widget::text::caption(short_line(&i.doing)).class(theme::Text::Custom(muted)))
 +                    .into(),
++            };
++            cards.push((with_ghost(content, i.done.is_none()), i.done.unwrap_or_else(settled)));
++        }
++        if let (Some(r), None) = (&self.removal, &self.auth) {
++            let content = match r.done {
++                Some(at) => finished_row(accent, at, format!("{} was uninstalled", r.app.name)),
 +                None => {
 +                    // Only apt says how far it is.
 +                    let value = (r.app.source == Source::Apt && r.progress > 0.0).then_some(r.progress);
-+                    widget::row::with_capacity(2)
-+                        .push(motion::ghost(40))
-+                        .push(
-+                            widget::column::with_capacity(2)
-+                                .push(
-+                                    widget::row::with_capacity(2)
-+                                        .push(widget::text::body(format!("Uninstalling {}…", r.app.name)).font(medium()).width(Length::Fill))
-+                                        .push_maybe(value.map(|v| widget::text::caption(format!("{:.0}%", v * 100.0)).font(cosmic::font::mono()))),
-+                                )
-+                                .push(motion::bar(value, accent, 6.0))
-+                                .spacing(10)
-+                                .width(Length::Fill),
-+                        )
-+                        .spacing(14)
-+                        .align_y(Alignment::Center)
-+                        .into()
++                    working_row(format!("Uninstalling {}…", r.app.name), value, accent).into()
 +                }
 +            };
-+            // The card is already up when the work starts; only the first
-+            // appearance (as Undo) slides.
-+            (content, r.done.unwrap_or_else(|| Instant::now() - wlui_common::OPEN))
++            cards.push((with_ghost(content, r.done.is_none()), r.done.unwrap_or_else(settled)));
 +        } else if let Some((app, _, at)) = &self.pending {
 +            let left = 1.0 - at.elapsed().as_secs_f32() / UNDO.as_secs_f32();
 +            let content = widget::column::with_capacity(2)
@@ -16759,32 +17344,89 @@ index 0000000..f00b3e5
 +                        .align_y(Alignment::Center),
 +                )
 +                // Draining: how long Undo stays.
-+                .push(motion::bar(Some(left), accent, 3.0))
++                .push(bar(Some(left), accent, 3.0))
 +                .spacing(8)
 +                .into();
-+            (content, *at)
++            cards.push((content, *at));
 +        } else if let Some((text, at)) = &self.notice {
-+            (widget::text::body(text.clone()).font(medium()).width(Length::Fill).into(), *at)
-+        } else {
-+            return widget::Space::new().into();
-+        };
-+        let p = toast_progress(at);
-+        let card = widget::container(content).padding([12, 16]).width(Length::Fixed((self.width - 32.0).min(420.0))).class(wlui_common::glass_at(p));
-+        widget::container(card)
-+            .width(Length::Fill)
-+            .height(Length::Fill)
-+            .align_x(Alignment::Center)
-+            .align_y(Alignment::End)
-+            .padding(iced::Padding { bottom: 18.0 - (1.0 - p) * 24.0, ..Default::default() })
-+            .into()
++            cards.push((widget::text::body(text.clone()).font(medium()).width(Length::Fill).into(), *at));
++        }
++        wlui_common::bottom_cards(cards, (self.width - 32.0).min(420.0))
 +    }
 +
-+    /// "Uninstall X?" over a dimmed page; clicking outside or Escape cancels.
++    /// The update card: progress while it runs, then how it ended.
++    fn update_progress(&self, accent: Color) -> Element<'_, Message> {
++        let n = self.update_count;
++        let content: Element<'_, Message> = match &self.state {
++            UpdateState::Done(Ok(())) => finished_row(accent, self.finished, "Updates installed".to_string()),
++            UpdateState::Done(Err(e)) => widget::column::with_capacity(3)
++                .push(
++                    widget::row::with_capacity(2)
++                        .push(widget::text::body("Some updates didn't install").font(medium()).width(Length::Fill))
++                        .push(text_button("Close", true, Message::CloseCard))
++                        .align_y(Alignment::Center),
++                )
++                .push(widget::text::caption(e.clone()).class(theme::Text::Color(HOT)))
++                .push(self.log_view())
++                .spacing(8)
++                .into(),
++            _ => {
++                // Nothing to measure yet: keep it moving.
++                let value = (self.shown > 0.01).then_some(self.shown);
++                let title = if n == 1 { "Installing 1 update…".to_string() } else { format!("Installing {n} updates…") };
++                // A gentle pulse, so a long step still looks alive.
++                let color = Color { a: 0.8 + 0.2 * (wlui_common::clock() * 4.0).sin(), ..accent };
++                widget::column::with_capacity(2)
++                    .push(with_ghost(
++                        working_row(title, value, color)
++                            .push(widget::text::caption(short_line(&self.step)).class(theme::Text::Custom(muted)))
++                            .into(),
++                        true,
++                    ))
++                    .push(self.log_view())
++                    .spacing(8)
++                    .into()
++            }
++        };
++        content
++    }
++
++    /// "Show log", and the output behind it.
++    fn log_view(&self) -> Element<'_, Message> {
++        let mut col = widget::column::with_capacity(2)
++            .push(text_button(if self.log_open { "Hide log" } else { "Show log" }, false, Message::ToggleLog))
++            .spacing(8);
++        if self.log_open {
++            let text = if self.log.is_empty() { "No output yet".to_string() } else { self.log.join("\n") };
++            col = col.push(
++                widget::container(
++                    widget::scrollable(widget::text(text).size(11).font(cosmic::font::mono()).width(Length::Fill))
++                        .anchor_bottom()
++                        .height(Length::Fixed(160.0)),
++                )
++                .padding([10, 12])
++                .width(Length::Fill)
++                .class(surface(0.06, 0.10, 10.0)),
++            );
++        }
++        col.into()
++    }
++
++    /// A dialog's width: narrower than the window.
++    fn dialog_width(&self, most: f32) -> f32 {
++        (self.width - 32.0).min(most)
++    }
++
++    /// A question or some details over the dimmed page.
++    fn popup<'a>(&self, content: impl Into<Element<'a, Message>>, most: f32, progress: f32) -> Element<'a, Message> {
++        wlui_common::dialog(content, self.dialog_width(most), progress, Message::CancelAsk, Message::Ignore)
++    }
++
++    /// "Uninstall X?"; clicking outside or Escape cancels.
 +    fn uninstall_dialog<'a>(&'a self, a: &'a App) -> Element<'a, Message> {
-+        let p = self.ask_reveal.progress();
 +        let mut col = widget::column::with_capacity(6)
 +            .push(app_icon(&a.icon, &a.name, 64.0))
-+            .push(widget::text(format!("Uninstall {}?", a.name)).size(18).font(cosmic::font::bold()).align_x(iced::alignment::Horizontal::Center))
++            .push(dialog_title(format!("Uninstall {}?", a.name)))
 +            .push(widget::text::body(if a.size > 0 { format!("This frees {}.", format_size(a.size)) } else { a.id.clone() }).class(theme::Text::Custom(muted)))
 +            .spacing(12)
 +            .align_x(Alignment::Center);
@@ -16813,27 +17455,89 @@ index 0000000..f00b3e5
 +        if sources::needs_admin(a) {
 +            col = col.push(widget::text::caption("Needs your password.").class(theme::Text::Custom(faint)));
 +        }
-+        col = col.push(
-+            widget::row::with_capacity(4)
-+                .push(widget::space::horizontal())
-+                .push(text_button("Cancel", false, Message::CancelAsk))
-+                .push(wlui_common::action("Uninstall", wlui_common::danger(true), Some(Message::Remove(a.id.clone()))))
-+                .spacing(10),
-+        );
-+        let card = widget::container(col).padding([22, 22, 16, 22]).width(Length::Fixed((self.width - 32.0).min(400.0))).class(wlui_common::glass_at(p));
-+        let scrim = widget::container(widget::Space::new().width(Length::Fill).height(Length::Fill))
-+            .class(theme::Container::custom(move |_| widget::container::Style {
-+                background: Some(Color { a: 0.5 * p, ..Color::BLACK }.into()),
-+                ..Default::default()
-+            }));
-+        cosmic::iced::widget::stack![
-+            cosmic::iced::widget::opaque(widget::mouse_area(scrim).on_press(Message::CancelAsk)),
-+            widget::container(cosmic::iced::widget::opaque(widget::mouse_area(card).on_press(Message::Ignore)))
-+                .center(Length::Fill)
-+                // Rises into place.
-+                .padding(iced::Padding { top: (1.0 - p) * 28.0, ..Default::default() }),
-+        ]
-+        .into()
++        col = col.push(buttons(
++            text_button("Cancel", false, Message::CancelAsk),
++            wlui_common::action("Uninstall", wlui_common::danger(true), Some(Message::Remove(a.id.clone()))),
++        ));
++        self.popup(col, 400.0, self.ask_reveal.progress())
++    }
++
++    /// "Install N updates?", the same way.
++    fn update_dialog(&self) -> Element<'_, Message> {
++        let picked = self.picked();
++        let n = picked.len();
++        let size: u64 = picked.iter().map(|p| p.size).sum();
++        let mut col = widget::column::with_capacity(6)
++            .push(icon(icon::from_svg_bytes(wlui_common::APP_ICON)).size(64))
++            .push(dialog_title(if n == 1 { "Install 1 update?".to_string() } else { format!("Install {n} updates?") }))
++            .spacing(12)
++            .align_x(Alignment::Center);
++        if size > 0 {
++            col = col.push(widget::text::body(format!("{} to download.", format_size(size))).class(theme::Text::Custom(muted)));
++        }
++        if picked.iter().any(|p| p.restart) {
++            col = col.push(widget::text::caption("A restart finishes them.").class(theme::Text::Color(WARM)));
++        }
++        if picked.iter().any(|p| !matches!(p.kind, sources::Kind::Flatpak | sources::Kind::Release)) {
++            col = col.push(widget::text::caption("Needs your password.").class(theme::Text::Custom(faint)));
++        }
++        col = col.push(buttons(
++            text_button("Cancel", false, Message::CancelAsk),
++            wlui_common::action("Update", wlui_common::primary(), Some(Message::UpdateAll)),
++        ));
++        self.popup(col, 400.0, self.ask_reveal.progress())
++    }
++
++    /// What a search result is, with the button to install it.
++    fn info_dialog<'a>(&'a self, f: &'a Found, details: Option<&'a Details>) -> Element<'a, Message> {
++        let have = self.installed.iter().flat_map(|i| &i.apps).any(|a| a.id == f.id);
++        let mut col = widget::column::with_capacity(7)
++            .push(app_icon(&f.icon, &f.name, 64.0))
++            .push(dialog_title(f.name.clone()))
++            .push(source_tag(f.source))
++            .push(widget::text::body(f.summary.clone()).class(theme::Text::Custom(muted)))
++            .spacing(12)
++            .align_x(Alignment::Center);
++        match details {
++            None => col = col.push(mascot(56)).push(widget::text::caption("Looking it up…").class(theme::Text::Custom(faint))),
++            Some(d) => {
++                if !d.description.is_empty() {
++                    col = col.push(
++                        widget::container(widget::scrollable(
++                            widget::container(widget::text::body(d.description.clone()).width(Length::Fill)).padding([0, 12, 0, 0]),
++                        ))
++                        .max_height(200.0),
++                    );
++                }
++                let mut facts = widget::column::with_capacity(d.facts.len() + 1).spacing(6);
++                for (label, value) in &d.facts {
++                    facts = facts.push(
++                        widget::row::with_capacity(2)
++                            .push(widget::text::caption(*label).width(Length::Fixed(90.0)).class(theme::Text::Custom(faint)))
++                            .push(widget::text::caption(value.clone()).width(Length::Fill)),
++                    );
++                }
++                if let Some(url) = &d.website {
++                    facts = facts.push(
++                        button::custom(widget::text::caption(url.clone()))
++                            .padding([2, 0])
++                            .class(wlui_common::ghost(true))
++                            .on_press(Message::OpenWeb(url.clone())),
++                    );
++                }
++                col = col.push(widget::container(facts).padding([10, 14]).width(Length::Fill).class(surface(0.05, 0.08, 12.0)));
++            }
++        }
++        if !have && f.source != Source::Flatpak {
++            col = col.push(widget::text::caption("Needs your password.").class(theme::Text::Custom(faint)));
++        }
++        let install: Element<'_, Message> = if have {
++            outline_button("Installed", false, None)
++        } else {
++            outline_button("Install", true, (!self.installing()).then_some(Message::InstallThis))
++        };
++        col = col.push(buttons(text_button("Close", false, Message::CancelAsk), install));
++        self.popup(col, 480.0, self.info_reveal.progress())
 +    }
 +}
 +
@@ -16918,7 +17622,7 @@ index 0000000..f00b3e5
 +
 +    fn installed_view(&self) -> Element<'_, Message> {
 +        let Some(_) = &self.installed else {
-+            return motion::loading("Looking at what's installed…");
++            return loading("Looking at what's installed…");
 +        };
 +        let all = self.apps();
 +        let q = self.query.trim().to_lowercase();
@@ -17079,7 +17783,7 @@ index 0000000..f00b3e5
 +                .push(
 +                    widget::row::with_capacity(2)
 +                        .push(widget::text_input("~/Downloads/app.deb", self.file_path.as_str()).on_input(Message::FilePath).on_submit(|_| Message::InstallFile).font(cosmic::font::mono()).width(Length::Fill))
-+                        .push(outline_button(if self.installing.as_deref() == Some(self.file_path.trim()) && !self.file_path.is_empty() { "Installing…" } else { "Install" }, true, Some(Message::InstallFile)))
++                        .push(outline_button("Install", true, (!self.installing()).then_some(Message::InstallFile)))
 +                        .spacing(10)
 +                        .align_y(Alignment::Center),
 +                )
@@ -17094,7 +17798,7 @@ index 0000000..f00b3e5
 +        }
 +        match &self.found {
 +            _ if self.searching => {
-+                col = col.push(widget::container(motion::loading("Searching every store…")).height(Length::Fixed(180.0)));
++                col = col.push(widget::container(loading("Searching every store…")).height(Length::Fixed(180.0)));
 +            }
 +            None => {
 +                col = col.push(
@@ -17117,44 +17821,37 @@ index 0000000..f00b3e5
 +                        card = card.push(hairline());
 +                    }
 +                    let have = installed.contains(&f.id.as_str());
-+                    let busy = self.installing.as_deref() == Some(f.id.as_str());
++                    let busy = self.install.as_ref().is_some_and(|i| i.done.is_none() && matches!(&i.action, Admin::Install(g) if g.id == f.id));
 +                    let action: Element<'_, Message> = if have {
 +                        widget::text(String::from("Installed")).size(12).font(cosmic::font::semibold()).class(theme::Text::Custom(faint)).into()
 +                    } else {
-+                        outline_button(if busy { "Installing…" } else { "Install" }, true, (!busy && self.installing.is_none()).then_some(Message::Install(i)))
++                        outline_button(if busy { "Installing…" } else { "Install" }, true, (!self.installing()).then_some(Message::Install(i)))
 +                    };
-+                    let color = source_color(Some(f.source));
-+                    let label = match f.source {
-+                        Source::Flatpak => "Flathub",
-+                        Source::Snap => "Snap",
-+                        _ => "apt",
-+                    };
++                    let about = widget::row::with_capacity(3)
++                        .push(app_icon(&f.icon, &f.name, 34.0))
++                        .push(
++                            widget::column::with_capacity(2)
++                                .push(
++                                    widget::row::with_capacity(2)
++                                        .push(widget::text::body(f.name.clone()).font(cosmic::font::semibold()))
++                                        .push(source_tag(f.source))
++                                        .spacing(10)
++                                        .align_y(Alignment::Center),
++                                )
++                                .push(widget::text::caption(f.summary.clone()).class(theme::Text::Custom(muted)))
++                                .spacing(3)
++                                .width(Length::Fill),
++                        )
++                        .push_maybe((self.width >= NARROW).then(|| {
++                            widget::text(f.version.clone()).size(11).font(cosmic::font::mono()).width(Length::Fixed(110.0)).class(theme::Text::Custom(faint))
++                        }))
++                        .spacing(14)
++                        .align_y(Alignment::Center);
 +                    card = card.push(
-+                        widget::row::with_capacity(5)
-+                            .push(app_icon(&f.icon, &f.name, 34.0))
-+                            .push(
-+                                widget::column::with_capacity(2)
-+                                    .push(
-+                                        widget::row::with_capacity(2)
-+                                            .push(widget::text::body(f.name.clone()).font(cosmic::font::semibold()))
-+                                            .push(
-+                                                widget::container(widget::text(label).size(10).font(cosmic::font::semibold()).class(theme::Text::Color(color)))
-+                                                    .padding([2, 8])
-+                                                    .class(fill(Color { a: 0.14, ..color }, 10.0)),
-+                                            )
-+                                            .spacing(10)
-+                                            .align_y(Alignment::Center),
-+                                    )
-+                                    .push(widget::text::caption(f.summary.clone()).class(theme::Text::Custom(muted)))
-+                                    .spacing(3)
-+                                    .width(Length::Fill),
-+                            )
-+                            .push_maybe((self.width >= NARROW).then(|| {
-+                                widget::text(f.version.clone()).size(11).font(cosmic::font::mono()).width(Length::Fixed(110.0)).class(theme::Text::Custom(faint))
-+                            }))
++                        widget::row::with_capacity(2)
++                            .push(button::custom(about).padding([10, 16]).width(Length::Fill).class(wlui_common::ghost(false)).on_press(Message::Info(i)))
 +                            .push(widget::container(action).width(Length::Fixed(110.0)).align_x(Alignment::End))
-+                            .spacing(14)
-+                            .padding([10, 16])
++                            .padding([0, 16, 0, 0])
 +                            .align_y(Alignment::Center),
 +                    );
 +                }
@@ -17168,7 +17865,7 @@ index 0000000..f00b3e5
 +    /// What takes the most space, where it is, and what can be cleaned up.
 +    fn storage_view(&self) -> Element<'_, Message> {
 +        let Some(inst) = &self.installed else {
-+            return motion::loading("Looking at what's installed…");
++            return loading("Looking at what's installed…");
 +        };
 +        let all = self.apps();
 +        let total: u64 = all.iter().map(|a| a.size).sum();
@@ -17341,7 +18038,7 @@ index 0000000..f00b3e5
 +
 +    fn updates_view(&self) -> Element<'_, Message> {
 +        let Some(u) = &self.updates else {
-+            return motion::loading("Checking for updates…");
++            return loading("Checking for updates…");
 +        };
 +        let picked = self.picked();
 +        let n = picked.len();
@@ -17365,7 +18062,7 @@ index 0000000..f00b3e5
 +            ),
 +        };
 +        let main: Option<(String, Message)> = match &self.state {
-+            UpdateState::Ready if n > 0 => Some((format!("Update {n} selected"), Message::UpdateAll)),
++            UpdateState::Ready if n > 0 => Some((format!("Update {n} selected"), Message::AskUpdate)),
 +            UpdateState::Done(Ok(())) if restart => Some(("Restart now".into(), Message::Restart)),
 +            UpdateState::Done(_) => Some(("Check again".into(), Message::Check(false))),
 +            _ => None,
@@ -17374,11 +18071,9 @@ index 0000000..f00b3e5
 +        // Summary: counts per category, like the Storage overview.
 +        let counts: Vec<(Category, usize)> =
 +            Category::ALL.iter().map(|&c| (c, u.items.iter().filter(|p| p.category == c).count())).filter(|c| c.1 > 0).collect();
-+        let mut stacked = widget::row::with_capacity(counts.len()).height(Length::Fixed(10.0)).spacing(2);
 +        let mut legend = widget::row::with_capacity(counts.len()).spacing(18);
 +        for &(c, count) in &counts {
 +            let color = category_color(c);
-+            stacked = stacked.push(widget::container(widget::Space::new()).width(Length::FillPortion(count as u16)).height(Length::Fill).class(fill(color, 3.0)));
 +            legend = legend.push(
 +                widget::row::with_capacity(3)
 +                    .push(widget::container(widget::Space::new().width(Length::Fixed(8.0)).height(Length::Fixed(8.0))).class(fill(color, 2.0)))
@@ -17389,7 +18084,7 @@ index 0000000..f00b3e5
 +            );
 +        }
 +        let words = widget::column::with_capacity(2)
-+            .push(widget::text(title).size(18).font(cosmic::font::bold()))
++            .push(dialog_title(title))
 +            .push(widget::text::caption(sub).class(theme::Text::Custom(muted)))
 +            .spacing(3)
 +            .width(Length::Fill);
@@ -17401,9 +18096,9 @@ index 0000000..f00b3e5
 +            buttons = buttons.push(button::custom(widget::text::body(label).font(cosmic::font::bold())).padding([10, 20]).class(wlui_common::primary()).on_press(msg));
 +        }
 +        let mark: Option<Element<'_, Message>> = match &self.state {
-+            UpdateState::Running => Some(motion::ghost(44)),
++            UpdateState::Running => Some(mascot(44)),
 +            UpdateState::Done(Ok(())) => Some(check_mark(theme::active().cosmic().accent_color().into(), self.finished)),
-+            UpdateState::Ready if u.items.is_empty() && u.failed.is_empty() => Some(motion::ghost(44)),
++            UpdateState::Ready if u.items.is_empty() && u.failed.is_empty() => Some(mascot(44)),
 +            _ => None,
 +        };
 +        let words = widget::row::with_capacity(2).push_maybe(mark).push(words).spacing(14).align_y(Alignment::Center).width(Length::Fill);
@@ -17413,11 +18108,8 @@ index 0000000..f00b3e5
 +            widget::row::with_capacity(2).push(words).push(buttons).spacing(14).align_y(Alignment::Center).into()
 +        };
 +        let mut summary = widget::column::with_capacity(6).push(head).spacing(14);
-+        if self.state != UpdateState::Ready {
-+            summary = summary.push(self.progress_view());
-+        }
 +        if !counts.is_empty() {
-+            summary = summary.push(stacked).push(legend.wrap());
++            summary = summary.push(legend.wrap());
 +        }
 +        summary = summary.push(hairline()).push(
 +            widget::row::with_capacity(2)
@@ -17572,43 +18264,6 @@ index 0000000..f00b3e5
 +        widget::scrollable(widget::container(col.padding([16, 24, 22, 24])).padding([0, 8, 0, 0])).height(Length::Fill).into()
 +    }
 +
-+    /// The progress bar, what it is on, and the output behind "Show log".
-+    fn progress_view(&self) -> Element<'_, Message> {
-+        let color = match &self.state {
-+            UpdateState::Done(Err(_)) => HOT,
-+            // A gentle pulse, so a long step still looks alive.
-+            UpdateState::Running => Color { a: 0.8 + 0.2 * (wlui_common::clock() * 4.0).sin(), ..theme::active().cosmic().accent_color().into() },
-+            _ => theme::active().cosmic().accent_color().into(),
-+        };
-+        let value = if self.state == UpdateState::Running { self.shown } else { self.done };
-+        let mut col = widget::column::with_capacity(4)
-+            // Nothing to measure yet: keep it moving.
-+            .push(motion::bar((self.state != UpdateState::Running || value > 0.01).then_some(value), color, 8.0))
-+            .push(
-+                widget::row::with_capacity(3)
-+                    .push(widget::text::caption(self.step.clone()).width(Length::Fill).class(theme::Text::Custom(muted)))
-+                    .push(widget::text::caption(format!("{:.0}%", value * 100.0)).font(cosmic::font::mono()))
-+                    .push(text_button(if self.log_open { "Hide log" } else { "Show log" }, false, Message::ToggleLog))
-+                    .spacing(12)
-+                    .align_y(Alignment::Center),
-+            )
-+            .spacing(8);
-+        if self.log_open {
-+            let text = if self.log.is_empty() { "No output yet".to_string() } else { self.log.join("\n") };
-+            col = col.push(
-+                widget::container(
-+                    widget::scrollable(widget::text(text).size(11).font(cosmic::font::mono()).width(Length::Fill))
-+                        .anchor_bottom()
-+                        .height(Length::Fixed(180.0)),
-+                )
-+                .padding([10, 12])
-+                .width(Length::Fill)
-+                .class(surface(0.06, 0.10, 10.0)),
-+            );
-+        }
-+        col.into()
-+    }
-+
 +    fn checked_text(&self) -> String {
 +        match self.checked.map(|c| c.elapsed().as_secs() / 60) {
 +            Some(0) | None => "checked just now".into(),
@@ -17628,25 +18283,58 @@ index 0000000..f00b3e5
 +    t.cosmic().background(false).on.into()
 +}
 +
-+/// A tick in a round badge that pops in.
-+fn check_mark<'a>(color: Color, at: Instant) -> Element<'a, Message> {
-+    let t = (at.elapsed().as_secs_f32() / 0.45).min(1.0);
-+    // Overshoots a little, then settles.
-+    let pop = 1.0 + 2.7 * (t - 1.0).powi(3) + 1.7 * (t - 1.0).powi(2);
-+    widget::container(
-+        widget::container(icon::from_name("object-select-symbolic").size((20.0 * pop).max(1.0) as u16).symbolic(true))
-+            .center_x(Length::Fixed(36.0 * pop))
-+            .center_y(Length::Fixed(36.0 * pop))
-+            .class(theme::Container::custom(move |_| widget::container::Style {
-+                background: Some(Color { a: 0.18, ..color }.into()),
-+                icon_color: Some(color),
-+                border: iced::Border { radius: (18.0 * pop).into(), ..Default::default() },
-+                ..Default::default()
-+            })),
-+    )
-+    .center_x(Length::Fixed(44.0))
-+    .center_y(Length::Fixed(44.0))
-+    .into()
++/// Cancel and the answer, at the foot of a dialog.
++fn buttons<'a>(cancel: Element<'a, Message>, answer: Element<'a, Message>) -> Element<'a, Message> {
++    widget::row::with_capacity(3).push(widget::space::horizontal()).push(cancel).push(answer).spacing(10).into()
++}
++
++fn finished_row<'a>(accent: Color, at: Instant, text: String) -> Element<'a, Message> {
++    widget::row::with_capacity(2)
++        .push(check_mark(accent, at))
++        .push(widget::text::body(text).font(medium()).width(Length::Fill))
++        .spacing(14)
++        .align_y(Alignment::Center)
++        .into()
++}
++
++/// The title, percentage (when known) and bar of something in progress.
++fn working_row<'a>(title: String, value: Option<f32>, color: Color) -> iced::widget::Column<'a, Message, cosmic::Theme, cosmic::Renderer> {
++    widget::column::with_capacity(3)
++        .push(
++            widget::row::with_capacity(2)
++                .push(widget::text::body(title).font(medium()).width(Length::Fill))
++                .push_maybe(value.map(|v| widget::text::caption(format!("{:.0}%", v * 100.0)).font(cosmic::font::mono()))),
++        )
++        .push(bar(value, color, 6.0))
++        .spacing(8)
++        .width(Length::Fill)
++}
++
++/// The ghost beside whatever it is busy with.
++fn with_ghost<'a>(content: Element<'a, Message>, busy: bool) -> Element<'a, Message> {
++    if !busy {
++        return content;
++    }
++    widget::row::with_capacity(2).push(mascot(40)).push(content).spacing(14).align_y(Alignment::Center).into()
++}
++
++/// An installer's line, short enough for one row of a card.
++fn short_line(line: &str) -> String {
++    let line = line.trim();
++    if line.chars().count() <= 48 {
++        return line.to_string();
++    }
++    format!("{}…", line.chars().take(47).collect::<String>())
++}
++
++/// Where a search result comes from, as a coloured tag.
++fn source_tag<'a>(source: Source) -> Element<'a, Message> {
++    let label = match source {
++        Source::Flatpak => "Flathub",
++        Source::Snap => "Snap",
++        _ => "apt",
++    };
++    tag(label, source_color(Some(source)))
 +}
 +
 +fn track(radius: f32) -> theme::Container<'static> {
@@ -17766,12 +18454,6 @@ index 0000000..f00b3e5
 +    wlui_common::action(label, if accent { wlui_common::primary() } else { wlui_common::secondary() }, msg)
 +}
 +
-+/// How far a toast shown at `at` has slid in (shared open timing, eased out).
-+fn toast_progress(at: Instant) -> f32 {
-+    let t = (at.elapsed().as_secs_f32() / wlui_common::OPEN.as_secs_f32()).min(1.0);
-+    1.0 - (1.0 - t).powi(3)
-+}
-+
 +impl Software {
 +    /// Something is moving: keep drawing frames (only then).
 +    fn animating(&self) -> bool {
@@ -17783,6 +18465,10 @@ index 0000000..f00b3e5
 +        };
 +        waiting
 +            || self.state == UpdateState::Running
++            || self.installing()
++            || self.install.as_ref().is_some_and(|i| i.done.is_some_and(sliding))
++            || self.info.as_ref().is_some_and(|i| i.1.is_none())
++            || self.info_reveal.running()
 +            || sliding(self.finished)
 +            || self.uninstalling()
 +            || self.removal.as_ref().is_some_and(|r| r.done.is_some_and(sliding))
@@ -17794,94 +18480,12 @@ index 0000000..f00b3e5
 +            || self.auth_reveal.running()
 +    }
 +}
-diff --git a/wlui-software/src/motion.rs b/wlui-software/src/motion.rs
-new file mode 100644
-index 0000000..73634a0
---- /dev/null
-+++ b/wlui-software/src/motion.rs
-@@ -0,0 +1,76 @@
-+// SPDX-License-Identifier: GPL-3.0-only
-+
-+//! The moving parts of Software: the floating ghost shown while something is
-+//! loading, and the progress bar.
-+
-+use cosmic::{
-+    Element,
-+    iced::{Alignment, Color, Length, Padding},
-+    widget,
-+};
-+use wlui_common::{clock, fill, muted};
-+
-+const GHOST: &[u8] = include_bytes!("../icons/ghost.svg");
-+const BLINK: &[u8] = include_bytes!("../icons/ghost-blink.svg");
-+
-+/// A ghost bobbing over its shadow. It only moves while frames are drawn.
-+pub fn ghost<'a, M: 'a>(size: u16) -> Element<'a, M> {
-+    let t = clock();
-+    // -1 at the bottom of the bob, 1 at the top.
-+    let up = (t * 2.6).sin();
-+    let lift = size as f32 * 0.09;
-+    // A short blink every few seconds.
-+    let svg = if t % 3.2 > 3.05 { BLINK } else { GHOST };
-+    let body = widget::container(widget::icon(widget::icon::from_svg_bytes(svg)).size(size))
-+        .padding(Padding { top: lift * (1.0 - up), bottom: lift * (1.0 + up), ..Default::default() });
-+    // The shadow shrinks and fades as the ghost rises.
-+    let shadow = widget::container(widget::Space::new().width(Length::Fixed(size as f32 * (0.52 - 0.1 * up))).height(Length::Fixed(size as f32 * 0.06)))
-+        .class(fill(Color { a: 0.22 - 0.07 * up, ..Color::BLACK }, 20.0));
-+    widget::column::with_capacity(2).push(body).push(shadow).align_x(Alignment::Center).into()
-+}
-+
-+/// The ghost with a line under it, in the middle of the space it is given.
-+pub fn loading<'a, M: 'a>(label: impl Into<String>) -> Element<'a, M> {
-+    widget::container(
-+        widget::column::with_capacity(2)
-+            .push(ghost(72))
-+            .push(widget::text::body(label.into()).class(cosmic::theme::Text::Custom(muted)))
-+            .spacing(14)
-+            .align_x(Alignment::Center),
-+    )
-+    .center(Length::Fill)
-+    .into()
-+}
-+
-+/// A rounded bar: filled to `value`, or with a block gliding across when how
-+/// far it is can't be known.
-+pub fn bar<'a, M: 'a>(value: Option<f32>, color: Color, height: f32) -> Element<'a, M> {
-+    let (start, len) = match value {
-+        Some(v) => (0, (v.clamp(0.0, 1.0) * 1000.0).round() as u16),
-+        None => {
-+            let p = (clock() * 0.8).fract();
-+            // Eases in and out, entering from the left edge and leaving at the right.
-+            let at = p * p * (3.0 - 2.0 * p) * 1300.0 - 300.0;
-+            let start = at.max(0.0);
-+            (start as u16, ((at + 300.0).min(1000.0) - start).max(1.0) as u16)
-+        }
-+    };
-+    let mut row = widget::row::with_capacity(3).height(Length::Fixed(height));
-+    if start > 0 {
-+        row = row.push(widget::Space::new().width(Length::FillPortion(start)));
-+    }
-+    if len > 0 {
-+        row = row.push(widget::container(widget::Space::new()).width(Length::FillPortion(len)).height(Length::Fill).class(fill(color, height / 2.0)));
-+    }
-+    if start + len < 1000 {
-+        row = row.push(widget::Space::new().width(Length::FillPortion(1000 - start - len)));
-+    }
-+    widget::container(row)
-+        .width(Length::Fill)
-+        .class(cosmic::theme::Container::custom(move |t| widget::container::Style {
-+            background: Some(Color { a: 0.09, ..wlui_common::fg(t) }.into()),
-+            border: cosmic::iced::Border { radius: (height / 2.0).into(), ..Default::default() },
-+            ..Default::default()
-+        }))
-+        .into()
-+}
 diff --git a/wlui-software/src/sources.rs b/wlui-software/src/sources.rs
 new file mode 100644
-index 0000000..cfb359b
+index 0000000..041feb7
 --- /dev/null
 +++ b/wlui-software/src/sources.rs
-@@ -0,0 +1,1336 @@
+@@ -0,0 +1,1380 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Installed apps and available updates from every place software comes
@@ -19065,6 +19669,19 @@ index 0000000..cfb359b
 +    }
 +
 +    #[test]
++    fn appimage_names_stay_names() {
++        assert_eq!(appimage_name("Obsidian-1.5.3"), "Obsidian");
++        assert_eq!(appimage_name("x$(touch pwned)"), "xtouch pwned");
++        assert_eq!(appimage_name("a`id`;rm\nb"), "aidrmb");
++        assert_eq!(appimage_name("../.."), "AppImage");
++        assert!(launcher_safe("/home/a b/App (1).AppImage"));
++        assert!(!launcher_safe("/tmp/x$(id).AppImage"));
++        assert!(!launcher_safe("/tmp/a\"b.AppImage"));
++        assert!(!launcher_safe("/tmp/a\nb.AppImage"));
++        assert!(!APPIMAGE_SCRIPT.contains('{'));
++    }
++
++    #[test]
 +    fn sizes() {
 +        assert_eq!(parse_size("1.2 GB"), 1_200_000_000);
 +        assert_eq!(parse_size("340,5\u{a0}MB"), 340_500_000);
@@ -19175,46 +19792,77 @@ index 0000000..cfb359b
 +    out
 +}
 +
-+/// Install a search result. Flatpaks go to your user installation.
-+pub fn install(f: &Found, password: Option<&str>) -> Result<(), String> {
++/// Install a search result. Flatpaks go to your user installation. `report`
++/// gets how far it is (only apt can tell) and what it is doing.
++pub fn install(f: &Found, password: Option<&str>, report: &mut dyn FnMut(Option<f32>, &str)) -> Result<(), String> {
 +    match f.source {
-+        Source::Flatpak => run(&["flatpak", "install", "--user", "-y", "--noninteractive", &f.remote, &f.id]),
-+        Source::Snap => admin(&["snap", "install", &f.id], password),
-+        Source::Apt => admin(&["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", &f.id], password),
++        Source::Flatpak => stream(&["flatpak", "install", "--user", "-y", "--noninteractive", &f.remote, &f.id], false, None, &mut |l| report(None, l)),
++        Source::Snap => {
++            // A wrong password is caught here, before anything starts.
++            admin(&["true"], password)?;
++            stream(&["snap", "install", &f.id], true, password, &mut |l| report(None, l))
++        }
++        Source::Apt => apt_install(&f.id, password, report),
 +        Source::AppImage | Source::Local => Err("Use Install from file".into()),
 +    }
 +}
 +
++fn apt_install(what: &str, password: Option<&str>, report: &mut dyn FnMut(Option<f32>, &str)) -> Result<(), String> {
++    admin(&["true"], password)?;
++    let args = ["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "-o", APT_WAIT, "-o", "APT::Status-Fd=1", "install", "-y", what];
++    stream(&args, true, password, &mut |line| match apt_status(line) {
++        Some((part, doing)) => report(Some(part), &doing),
++        None => report(None, line),
++    })
++}
++
++/// The name an AppImage gets in your app list: the start of its file name,
++/// without anything a shell or a launcher file could read as more than a name.
++fn appimage_name(stem: &str) -> String {
++    let start = stem.split(['-', '_']).next().unwrap_or(stem);
++    let name: String = start.chars().filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '.' | '+')).collect();
++    let name = name.trim_matches([' ', '.']).to_string();
++    if name.is_empty() { "AppImage".into() } else { name }
++}
++
++/// Characters a launcher's quoted Exec line can't hold as they are.
++fn launcher_safe(path: &str) -> bool {
++    !path.chars().any(|c| c.is_control() || matches!(c, '"' | '`' | '$' | '\\' | '%'))
++}
++
++/// The path and the name are arguments, never part of the script.
++const APPIMAGE_SCRIPT: &str = r#"set -e; d="$HOME/Applications"; mkdir -p "$d" "$HOME/.local/share/applications"
++src="$1"; name="$2"; dest="$d/$(basename "$src")"
++[ "$src" = "$dest" ] || mv "$src" "$dest"
++chmod +x "$dest"
++cat > "$HOME/.local/share/applications/appimage-$name.desktop" <<EOF2
++[Desktop Entry]
++Type=Application
++Name=$name
++Exec="$dest"
++Icon=application-x-executable
++Categories=Utility;
++EOF2"#;
++
 +/// Install a downloaded file: a .deb, a .flatpak or .flatpakref, or an
 +/// AppImage (moved to ~/Applications with a launcher in your app list).
-+pub fn install_file(path: &str, password: Option<&str>) -> Result<(), String> {
++pub fn install_file(path: &str, password: Option<&str>, report: &mut dyn FnMut(Option<f32>, &str)) -> Result<(), String> {
 +    let path = path.trim().trim_matches(['"', '\'']).replacen('~', &home().to_string_lossy(), 1);
 +    let path = path.strip_prefix("file://").unwrap_or(&path).to_string();
 +    let lower = path.to_lowercase();
 +    if lower.ends_with(".deb") {
-+        return admin(&["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", &path], password);
++        return apt_install(&path, password, report);
 +    }
 +    if lower.ends_with(".flatpak") || lower.ends_with(".flatpakref") {
-+        return run(&["flatpak", "install", "--user", "-y", "--noninteractive", &path]);
++        return stream(&["flatpak", "install", "--user", "-y", "--noninteractive", &path], false, None, &mut |l| report(None, l));
 +    }
 +    if lower.ends_with(".appimage") {
-+        let name = Path::new(&path).file_name().map(|n| n.to_string_lossy().to_string()).ok_or("Not a file")?;
-+        let pretty = name[..name.len() - ".appimage".len()].split(['-', '_']).next().unwrap_or(&name).to_string();
-+        let script = format!(
-+            r#"set -e; d="$HOME/Applications"; mkdir -p "$d" "$HOME/.local/share/applications"
-+src="$1"; dest="$d/$(basename "$src")"
-+[ "$src" = "$dest" ] || mv "$src" "$dest"
-+chmod +x "$dest"
-+cat > "$HOME/.local/share/applications/appimage-{pretty}.desktop" <<EOF2
-+[Desktop Entry]
-+Type=Application
-+Name={pretty}
-+Exec="$dest"
-+Icon=application-x-executable
-+Categories=Utility;
-+EOF2"#
-+        );
-+        return run(&["sh", "-c", &script, "sh", &path]);
++        if !launcher_safe(&path) {
++            return Err("Its file name has characters a launcher can't use. Rename the file, then try again.".into());
++        }
++        let file = Path::new(&path).file_name().map(|n| n.to_string_lossy().to_string()).ok_or("Not a file")?;
++        let name = appimage_name(&file[..file.len() - ".appimage".len()]);
++        return run(&["sh", "-c", APPIMAGE_SCRIPT, "sh", &path, &name]);
 +    }
 +    Err("Pick a .deb, .flatpak, .flatpakref or .AppImage file".into())
 +}
@@ -19325,10 +19973,10 @@ index 0000000..c1ffa6e
 +}
 diff --git a/wlui-sysmon/src/main.rs b/wlui-sysmon/src/main.rs
 new file mode 100644
-index 0000000..13bd4b2
+index 0000000..abdf782
 --- /dev/null
 +++ b/wlui-sysmon/src/main.rs
-@@ -0,0 +1,1008 @@
+@@ -0,0 +1,1010 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! System monitor: a pulse icon in the tray that opens a glass panel with live
@@ -19714,7 +20362,7 @@ index 0000000..13bd4b2
 +        let accent: Color = theme::active().cosmic().accent_color().into();
 +
 +        let header = widget::row::with_capacity(5)
-+            .push(widget::text("System").size(15).font(cosmic::font::semibold()))
++            .push(wlui_common::panel_title("System"))
 +            .push(mono_caption(format!("up {}", stats::duration(stats::uptime()))).class(theme::Text::Custom(muted)))
 +            .push(widget::space::horizontal())
 +            .push(round_icon(
@@ -19822,7 +20470,9 @@ index 0000000..13bd4b2
 +        Subscription::batch([
 +            iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick),
 +            close,
-+            wlui_common::frames(animating || self.reveal.closing()).map(|_| Message::Noop),
++            // Also while the ghost bobs over drives not read yet.
++            wlui_common::frames(animating || self.reveal.closing() || (self.popup.is_some() && self.tab == Tab::Storage && self.storage == Storage::default()))
++                .map(|_| Message::Noop),
 +        ])
 +    }
 +}
@@ -19908,7 +20558,7 @@ index 0000000..13bd4b2
 +            col = col.push(widget::text::caption(e.clone()).class(theme::Text::Custom(|_| iced::widget::text::Style { color: Some(HOT), ..Default::default() })));
 +        }
 +        if self.storage == Storage::default() {
-+            col = col.push(widget::text::caption("Reading drives…"));
++            col = col.push(wlui_common::loading_small("Reading drives…"));
 +        }
 +        col.into()
 +    }
