@@ -13458,10 +13458,10 @@ index 0000000..eda971b
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-settings/src/firstrun.rs b/wlui-settings/src/firstrun.rs
 new file mode 100644
-index 0000000..fe9c50d
+index 0000000..da9634b
 --- /dev/null
 +++ b/wlui-settings/src/firstrun.rs
-@@ -0,0 +1,572 @@
+@@ -0,0 +1,574 @@
 +//! First-run setup: four steps (layout, look, taskbar, extras) shown the first
 +//! time Settings opens, and again from About → Run setup again. Choices are
 +//! saved together on Finish; the preview on the right follows each click.
@@ -13594,7 +13594,9 @@ index 0000000..fe9c50d
 +        w
 +    }
 +
-+    pub fn view(&self, progress: f32) -> Element<'_, Msg> {
++    pub fn view(&self, progress: f32, width: f32) -> Element<'_, Msg> {
++        // Narrow: no room for the preview beside the options.
++        let narrow = width < 800.0;
 +        let accent = hex(ACCENTS[self.accent].1);
 +
 +        // Step chips: done ones in the accent colour, the current one lit.
@@ -13644,7 +13646,7 @@ index 0000000..fe9c50d
 +        let (title, sub, blocks) = self.page();
 +        let mut left = widget::column::with_capacity(blocks.len() + 1)
 +            .spacing(18)
-+            .width(Length::Fixed(430.0))
++            .width(if narrow { Length::Fill } else { Length::Fixed(430.0) })
 +            .push(
 +                widget::column::with_capacity(2)
 +                    .spacing(6)
@@ -13694,15 +13696,15 @@ index 0000000..fe9c50d
 +
 +        let body = widget::row::with_capacity(2)
 +            .spacing(28)
-+            .push(wlui_common::unfold(left, progress))
-+            .push(right)
++            .push(widget::scrollable(wlui_common::unfold(left, progress)).width(if narrow { Length::Fill } else { Length::Shrink }))
++            .push_maybe((!narrow).then_some(right))
 +            .height(Length::Fill);
 +
 +        widget::container(
 +            widget::column::with_capacity(3)
 +                .spacing(26)
 +                .padding([22, 28])
-+                .push(steps)
++                .push(steps.wrap())
 +                .push(body)
 +                .push(footer),
 +        )
@@ -14036,10 +14038,10 @@ index 0000000..fe9c50d
 +}
 diff --git a/wlui-settings/src/main.rs b/wlui-settings/src/main.rs
 new file mode 100644
-index 0000000..eba454a
+index 0000000..a3e1877
 --- /dev/null
 +++ b/wlui-settings/src/main.rs
-@@ -0,0 +1,842 @@
+@@ -0,0 +1,863 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-like UI settings: one window with a page per part of the UI.
@@ -14076,11 +14078,15 @@ index 0000000..eba454a
 +
 +/// Width of the control column, so toggles, sliders and menus line up.
 +const CONTROL_W: f32 = 260.0;
++/// Below this width the sidebar shows icons only and controls move under their labels.
++const NARROW: f32 = 760.0;
 +
 +fn main() -> iced::Result {
 +    tracing_subscriber::fmt::init();
 +    let settings = app::Settings::default()
-+        .size(Size::new(980.0, 680.0))
++        .size(Size::new(980.0, 660.0))
++        // Small enough for any laptop, even at 200% scale.
++        .size_limits(cosmic::iced::Limits::NONE.min_width(420.0).min_height(420.0))
 +        .transparent(true)
 +        .default_font(cosmic::iced::Font::with_name("Geist"));
 +    app::run::<SettingsApp>(settings, ())
@@ -14109,6 +14115,8 @@ index 0000000..eba454a
 +    open_select: Option<&'static str>,
 +    /// Animations: page change, open menu, advanced options, uninstall question.
 +    page_reveal: wlui_common::Reveal,
++    /// Window width, for the narrow layout.
++    width: f32,
 +    select_reveal: wlui_common::Reveal,
 +    adv_reveal: wlui_common::Reveal,
 +    confirm_reveal: wlui_common::Reveal,
@@ -14122,6 +14130,7 @@ index 0000000..eba454a
 +
 +#[derive(Debug, Clone)]
 +enum Message {
++    Resized(f32),
 +    Page(usize),
 +    Adv(&'static str),
 +    Menu(Option<&'static str>),
@@ -14203,6 +14212,7 @@ index 0000000..eba454a
 +            menu: None,
 +            open_select: None,
 +            page_reveal: wlui_common::Reveal::default(),
++            width: 980.0,
 +            select_reveal: wlui_common::Reveal::default(),
 +            adv_reveal: wlui_common::Reveal::default(),
 +            confirm_reveal: wlui_common::Reveal::default(),
@@ -14246,7 +14256,10 @@ index 0000000..eba454a
 +
 +    fn subscription(&self) -> cosmic::iced::Subscription<Message> {
 +        let moving = [self.page_reveal, self.select_reveal, self.adv_reveal, self.confirm_reveal].iter().any(|r| r.running());
-+        wlui_common::frames(moving).map(|_| Message::Frame)
++        cosmic::iced::Subscription::batch([
++            wlui_common::frames(moving).map(|_| Message::Frame),
++            cosmic::iced::window::resize_events().map(|(_, size)| Message::Resized(size.width)),
++        ])
 +    }
 +
 +    fn on_escape(&mut self) -> app::Task<Message> {
@@ -14403,6 +14416,7 @@ index 0000000..eba454a
 +                }
 +            }
 +            Message::Frame => {}
++            Message::Resized(w) => self.width = w,
 +            Message::OpenCosmicSettings => {
 +                let _ = std::process::Command::new("cosmic-settings").spawn();
 +            }
@@ -14418,25 +14432,30 @@ index 0000000..eba454a
 +
 +    fn view(&self) -> Element<'_, Message> {
 +        if let Some(fr) = &self.first_run {
-+            return fr.view(self.page_reveal.progress()).map(Message::FirstRun);
++            return fr.view(self.page_reveal.progress(), self.width).map(Message::FirstRun);
 +        }
-+        let mut nav = widget::column::with_capacity(PAGES.len() + 2).spacing(2).padding([14, 10]).width(Length::Fixed(240.0)).height(Length::Fill);
++        let narrow = self.width < NARROW;
++        let mut nav = widget::column::with_capacity(PAGES.len() + 2)
++            .spacing(2)
++            .padding([14, if narrow { 6 } else { 10 }])
++            .width(Length::Fixed(if narrow { 62.0 } else { 240.0 }))
++            .height(Length::Fill);
 +        for (i, p) in PAGES.iter().enumerate() {
 +            let current = i == self.page;
++            let item = widget::row::with_capacity(3)
++                .push(accent_bar(current))
++                .push(icon::from_name(NAV_ICONS[i]).size(16).symbolic(true))
++                .push_maybe((!narrow).then(|| {
++                    widget::text::body(p.nav)
++                        .font(if current { cosmic::font::semibold() } else { medium() })
++                        .class(if current { theme::Text::Default } else { theme::Text::Custom(soft) })
++                }))
++                .spacing(if narrow { 8 } else { 12 })
++                .align_y(Alignment::Center);
 +            nav = nav.push(
-+                button::custom(
-+                    widget::row::with_capacity(3)
-+                        .push(accent_bar(current))
-+                        .push(icon::from_name(NAV_ICONS[i]).size(16).symbolic(true))
-+                        .push(
-+                            widget::text::body(p.nav)
-+                                .font(if current { cosmic::font::semibold() } else { medium() })
-+                                .class(if current { theme::Text::Default } else { theme::Text::Custom(soft) }),
-+                        )
-+                        .spacing(12)
-+                        .align_y(Alignment::Center),
-+                )
-+                .padding([0, 12])
++                // Centred in the button, so the hover sits evenly around it.
++                button::custom(widget::container(item).height(Length::Fill).align_y(Alignment::Center))
++                .padding([0, if narrow { 8 } else { 12 }])
 +                .height(Length::Fixed(40.0))
 +                .width(Length::Fill)
 +                .class(nav_button(current))
@@ -14449,17 +14468,17 @@ index 0000000..eba454a
 +            button::custom(
 +                widget::row::with_capacity(2)
 +                    .push(icon::from_name("preferences-system-symbolic").size(14).symbolic(true))
-+                    .push(widget::text::caption("COSMIC Settings").class(theme::Text::Custom(soft)))
++                    .push_maybe((!narrow).then(|| widget::text::caption("COSMIC Settings").class(theme::Text::Custom(soft))))
 +                    .spacing(10)
 +                    .align_y(Alignment::Center),
 +            )
-+            .padding([10, 12])
++            .padding([10, if narrow { 17 } else { 12 }])
 +            .width(Length::Fill)
 +            .class(nav_button(false))
 +            .on_press(Message::OpenCosmicSettings),
 +        );
 +        let page = &PAGES[self.page];
-+        let mut content = widget::column::with_capacity(page.groups.len() + 2).spacing(22).padding([24, 32, 32, 32]);
++        let mut content = widget::column::with_capacity(page.groups.len() + 2).spacing(22).padding(if narrow { [16, 14, 24, 14] } else { [24, 32, 32, 32] });
 +        // The page's header card: its icon on an accent tile, title and what it covers.
 +        content = content.push(
 +            widget::container(
@@ -14552,17 +14571,21 @@ index 0000000..eba454a
 +    fn row_view<'a>(&'a self, r: &'static Row) -> Element<'a, Message> {
 +        let open = self.adv == Some(r.id) && !r.adv.is_empty();
 +        let menu = self.menu == Some(r.id);
-+        let mut line = widget::row::with_capacity(3)
-+            .push(
-+                widget::column::with_capacity(2)
-+                    .push(widget::text(r.label).size(14).font(medium()))
-+                    .push(widget::text::caption(self.desc(r)).class(theme::Text::Custom(muted)))
-+                    .spacing(3)
-+                    .width(Length::Fill),
-+            )
-+            .push(widget::container(self.control(r, false)).width(Length::Fixed(CONTROL_W)).align_x(Alignment::End))
-+            .spacing(16)
-+            .align_y(Alignment::Center);
++        let label = widget::column::with_capacity(2)
++            .push(widget::text(r.label).size(14).font(medium()))
++            .push(widget::text::caption(self.desc(r)).class(theme::Text::Custom(muted)))
++            .spacing(3)
++            .width(Length::Fill);
++        // Narrow: the control goes under its label.
++        let mut line = if self.width < NARROW {
++            widget::row::with_capacity(2).push(widget::column::with_capacity(2).push(label).push(self.control(r, false)).spacing(10).width(Length::Fill))
++        } else {
++            widget::row::with_capacity(3)
++                .push(label)
++                .push(widget::container(self.control(r, false)).width(Length::Fixed(CONTROL_W)).align_x(Alignment::End))
++        }
++        .spacing(16)
++        .align_y(Alignment::Center);
 +        // The › slot is always there, so every control lines up.
 +        line = line.push(if r.adv.is_empty() {
 +            Element::from(widget::Space::new().width(Length::Fixed(30.0)))
@@ -15779,12 +15802,41 @@ index 0000000..bc6be2e
 +tracing.workspace = true
 +tracing-subscriber.workspace = true
 +wlui-common = { path = "../wlui-common" }
+diff --git a/wlui-software/icons/ghost-blink.svg b/wlui-software/icons/ghost-blink.svg
+new file mode 100644
+index 0000000..12ef61b
+--- /dev/null
++++ b/wlui-software/icons/ghost-blink.svg
+@@ -0,0 +1,7 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
++  <path d="M32 6C19 6 11 16 11 29v24c0 3 3.400 4.200 5.600 2.200l4-3.600 4.600 4.400c1.300 1.200 3.200 1.200 4.500 0L32 53.800l2.300 2.200c1.300 1.200 3.200 1.200 4.500 0l4.600-4.400 4 3.600c2.200 2 5.600.8 5.600-2.200V29C53 16 45 6 32 6z" fill="#eceffb" stroke="#8b93b8" stroke-width="2" stroke-linejoin="round"/>
++  <path d="M21.500 29q3.500 3 7 0M35.500 29q3.500 3 7 0" fill="none" stroke="#262a3d" stroke-width="2.200" stroke-linecap="round"/>
++  <ellipse cx="19.500" cy="35.500" rx="3" ry="1.800" fill="#f2a7c3" opacity=".7"/>
++  <ellipse cx="44.500" cy="35.500" rx="3" ry="1.800" fill="#f2a7c3" opacity=".7"/>
++  <ellipse cx="32" cy="38" rx="2.600" ry="3" fill="#262a3d"/>
++</svg>
+diff --git a/wlui-software/icons/ghost.svg b/wlui-software/icons/ghost.svg
+new file mode 100644
+index 0000000..33deaeb
+--- /dev/null
++++ b/wlui-software/icons/ghost.svg
+@@ -0,0 +1,10 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
++  <path d="M32 6C19 6 11 16 11 29v24c0 3 3.400 4.200 5.600 2.200l4-3.600 4.600 4.400c1.300 1.200 3.200 1.200 4.500 0L32 53.800l2.300 2.200c1.300 1.200 3.200 1.200 4.500 0l4.600-4.400 4 3.600c2.200 2 5.600.8 5.600-2.200V29C53 16 45 6 32 6z" fill="#eceffb" stroke="#8b93b8" stroke-width="2" stroke-linejoin="round"/>
++  <ellipse cx="25" cy="28" rx="3.400" ry="4.600" fill="#262a3d"/>
++  <ellipse cx="39" cy="28" rx="3.400" ry="4.600" fill="#262a3d"/>
++  <circle cx="26.200" cy="26.200" r="1.200" fill="#fff"/>
++  <circle cx="40.200" cy="26.200" r="1.200" fill="#fff"/>
++  <ellipse cx="19.500" cy="35.500" rx="3" ry="1.800" fill="#f2a7c3" opacity=".7"/>
++  <ellipse cx="44.500" cy="35.500" rx="3" ry="1.800" fill="#f2a7c3" opacity=".7"/>
++  <ellipse cx="32" cy="38" rx="2.600" ry="3" fill="#262a3d"/>
++</svg>
 diff --git a/wlui-software/src/main.rs b/wlui-software/src/main.rs
 new file mode 100644
-index 0000000..e233aff
+index 0000000..f00b3e5
 --- /dev/null
 +++ b/wlui-software/src/main.rs
-@@ -0,0 +1,1698 @@
+@@ -0,0 +1,1957 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Software: every installed app in one list, whichever way it was installed
@@ -15794,6 +15846,7 @@ index 0000000..e233aff
 +//! Anything that needs your password asks for it here, in the same style,
 +//! and runs through sudo on the host.
 +
++mod motion;
 +mod sources;
 +
 +use cosmic::{
@@ -15813,6 +15866,12 @@ index 0000000..e233aff
 +const APP_ID: &str = "io.github.casper_rs.PopOSWindowsLikeUI.Software";
 +/// How long Undo stays available before the app is really removed.
 +const UNDO: Duration = Duration::from_secs(6);
++/// How long "Uninstalled" stays up.
++const DONE: Duration = Duration::from_millis(2600);
++/// Below this width the lists drop their extra columns.
++const NARROW: f32 = 820.0;
++/// Below this width the toolbar and tabs stack and shorten.
++const TINY: f32 = 600.0;
 +/// Apps listed on the Storage tab.
 +const BIGGEST: usize = 25;
 +
@@ -15821,7 +15880,9 @@ index 0000000..e233aff
 +fn main() -> iced::Result {
 +    tracing_subscriber::fmt::init();
 +    let settings = app::Settings::default()
-+        .size(Size::new(1040.0, 700.0))
++        .size(Size::new(1040.0, 660.0))
++        // Small enough for any laptop, even at 200% scale.
++        .size_limits(iced::Limits::NONE.min_width(380.0).min_height(420.0))
 +        .transparent(true)
 +        .default_font(cosmic::iced::Font::with_name("Geist"))
 +        // Closing may first finish a removal waiting for Undo (see Closing).
@@ -15886,6 +15947,13 @@ index 0000000..e233aff
 +    }
 +}
 +
++/// The app being uninstalled: how far it is, and when it finished.
++struct Removal {
++    app: App,
++    progress: f32,
++    done: Option<Instant>,
++}
++
 +struct Software {
 +    core: Core,
 +    tab: Tab,
@@ -15919,6 +15987,7 @@ index 0000000..e233aff
 +    updates: Option<Updates>,
 +    checked: Option<Instant>,
 +    state: UpdateState,
++    finished: Instant,
 +    /// Updates ticked for installing (kind + id).
 +    selected: HashSet<String>,
 +    /// Safe updates: new major versions, games and drivers wait for you.
@@ -15934,6 +16003,13 @@ index 0000000..e233aff
 +    menu_reveal: wlui_common::Reveal,
 +    ask_reveal: wlui_common::Reveal,
 +    auth_reveal: wlui_common::Reveal,
++    /// The row folding away after "Uninstall".
++    leaving: Option<(String, wlui_common::Reveal)>,
++    removal: Option<Removal>,
++    /// The row under the pointer.
++    hovered: Option<String>,
++    /// Window width, for the narrow layouts.
++    width: f32,
 +    /// Name of what is being installed, for "Installed …".
 +    installing_name: String,
 +    /// Which toolbar menu is open: 0 source, 1 sort.
@@ -15955,6 +16031,14 @@ index 0000000..e233aff
 +    Sort(usize),
 +    Query(String),
 +    Ask(String),
++    CancelAsk,
++    /// How far an uninstall is, 0 to 1 (apt only).
++    RemoveProgress(f32),
++    Hover(String),
++    Unhover(String),
++    Resized(f32),
++    /// Nothing: a click that the dialog keeps.
++    Ignore,
 +    DeleteData(bool),
 +    Remove(String),
 +    Undo,
@@ -16014,10 +16098,15 @@ index 0000000..e233aff
 +        match action {
 +            Admin::Remove(app, data) => {
 +                let id = app.id.clone();
-+                cosmic::Task::perform(
-+                    blocking(move || sources::remove(&app, data, password.as_deref())),
-+                    move |r| cosmic::Action::App(Message::Removed(id.clone(), data, r.unwrap_or_else(|| Err("Failed".into())))),
-+                )
++                self.removal = Some(Removal { app: app.clone(), progress: 0.0, done: None });
++                let (tx, rx) = iced::futures::channel::mpsc::unbounded();
++                std::thread::spawn(move || {
++                    let result = sources::remove(&app, data, password.as_deref(), &mut |p| {
++                        let _ = tx.unbounded_send(Message::RemoveProgress(p));
++                    });
++                    let _ = tx.unbounded_send(Message::Removed(id, data, result));
++                });
++                cosmic::Task::run(rx, cosmic::Action::App)
 +            }
 +            Admin::Update(items) => {
 +                self.state = UpdateState::Running;
@@ -16095,7 +16184,17 @@ index 0000000..e233aff
 +    fn apps(&self) -> Vec<&App> {
 +        let Some(i) = &self.installed else { return Vec::new() };
 +        let gone = self.pending.as_ref().map(|p| p.0.id.as_str());
-+        i.apps.iter().filter(|a| Some(a.id.as_str()) != gone && !self.removing.contains(&a.id)).collect()
++        // A row stays until it has folded away.
++        let folding = self.leaving.as_ref().filter(|l| !l.1.closed()).map(|l| l.0.as_str());
++        i.apps
++            .iter()
++            .filter(|a| folding == Some(a.id.as_str()) || (Some(a.id.as_str()) != gone && !self.removing.contains(&a.id)))
++            .collect()
++    }
++
++    /// An uninstall is waiting for Undo or running: one at a time.
++    fn uninstalling(&self) -> bool {
++        self.pending.is_some() || self.removal.as_ref().is_some_and(|r| r.done.is_none())
 +    }
 +
 +    fn notify(&mut self, text: String) {
@@ -16156,6 +16255,7 @@ index 0000000..e233aff
 +            updates: None,
 +            checked: None,
 +            state: UpdateState::Ready,
++            finished: Instant::now(),
 +            selected: HashSet::new(),
 +            safe: wlui_common::flag("software-safe", true),
 +            keep_pending: None,
@@ -16167,6 +16267,10 @@ index 0000000..e233aff
 +            menu_reveal: wlui_common::Reveal::default(),
 +            ask_reveal: wlui_common::Reveal::default(),
 +            auth_reveal: wlui_common::Reveal::default(),
++            leaving: None,
++            removal: None,
++            hovered: None,
++            width: 1040.0,
 +            installing_name: String::new(),
 +            open_menu: None,
 +            get_query: String::new(),
@@ -16235,6 +16339,9 @@ index 0000000..e233aff
 +            Message::Loaded(i) => {
 +                self.installed = Some(*i);
 +                self.removing.clear();
++                if self.pending.is_none() {
++                    self.leaving = None;
++                }
 +                self.busy = None;
 +                if self.tab == Tab::Storage {
 +                    return self.load_data_sizes();
@@ -16257,25 +16364,49 @@ index 0000000..e233aff
 +            }
 +            Message::Query(q) => self.query = q,
 +            Message::Ask(id) => {
-+                self.ask = if self.ask.as_ref() == Some(&id) { None } else { Some(id) };
-+                self.ask_reveal.start();
-+                self.delete_data = false;
++                if !self.uninstalling() {
++                    self.ask = Some(id);
++                    self.ask_reveal.start();
++                    self.delete_data = false;
++                }
 +            }
++            Message::CancelAsk => self.ask = None,
++            Message::Ignore => {}
++            Message::RemoveProgress(p) => {
++                if let Some(r) = &mut self.removal {
++                    r.progress = p.max(r.progress);
++                }
++            }
++            Message::Hover(id) => self.hovered = Some(id),
++            Message::Unhover(id) => {
++                if self.hovered.as_ref() == Some(&id) {
++                    self.hovered = None;
++                }
++            }
++            Message::Resized(w) => self.width = w,
 +            Message::DeleteData(d) => self.delete_data = d,
 +            Message::Remove(id) => {
-+                // One removal at a time: start the previous one now.
-+                let previous = self.flush();
 +                if let Some(app) = self.installed.as_ref().and_then(|i| i.apps.iter().find(|a| a.id == id)).cloned() {
 +                    self.pending = Some((app, self.delete_data, Instant::now()));
++                    let mut fold = wlui_common::Reveal::default();
++                    fold.close();
++                    self.leaving = Some((id, fold));
 +                }
 +                self.ask = None;
++                self.notice = None;
++                self.removal = None;
 +                self.error = None;
-+                return previous;
 +            }
-+            Message::Undo => self.pending = None,
++            Message::Undo => {
++                self.pending = None;
++                self.leaving = None;
++            }
 +            Message::Tick => {
 +                if self.notice.as_ref().is_some_and(|n| n.1.elapsed() > Duration::from_secs(5)) {
 +                    self.notice = None;
++                }
++                if self.removal.as_ref().is_some_and(|r| r.done.is_some_and(|d| d.elapsed() > DONE)) {
++                    self.removal = None;
 +                }
 +                if self.pending.as_ref().is_some_and(|p| p.2.elapsed() >= UNDO) {
 +                    return self.flush();
@@ -16290,11 +16421,17 @@ index 0000000..e233aff
 +                    return cosmic::Task::none();
 +                }
 +                match r {
-+                    Ok(()) => self.notify(format!("{} was uninstalled", app.map_or(id.clone(), |a| a.name))),
++                    Ok(()) => {
++                        if let Some(r) = &mut self.removal {
++                            (r.progress, r.done) = (1.0, Some(Instant::now()));
++                        }
++                    }
 +                    Err(e) => {
 +                        // Show it again: it's still installed.
 +                        self.removing.retain(|r| r != &id);
-+                        self.error = Some(format!("Couldn't remove it: {e}"));
++                        (self.removal, self.leaving) = (None, None);
++                        let name = app.map_or(id.clone(), |a| a.name);
++                        self.error = Some(format!("Couldn't uninstall {name}: {}", sources::explain(&e)));
 +                        // Closing waits for the user to see this.
 +                        self.closing = false;
 +                    }
@@ -16353,6 +16490,7 @@ index 0000000..e233aff
 +                }
 +                if let Some(Admin::Remove(app, _)) = &self.auth {
 +                    self.removing.retain(|r| r != &app.id);
++                    (self.removal, self.leaving) = (None, None);
 +                }
 +                if matches!(self.auth, Some(Admin::Update(_))) {
 +                    self.state = UpdateState::Ready;
@@ -16392,6 +16530,7 @@ index 0000000..e233aff
 +                    Err(_) => (self.log_open, self.step) = (true, "Finished with errors".into()),
 +                }
 +                self.state = UpdateState::Done(r);
++                self.finished = Instant::now();
 +            }
 +            Message::Toggle(k) => {
 +                if !self.selected.remove(&k) {
@@ -16499,7 +16638,7 @@ index 0000000..e233aff
 +                        self.notify(format!("Installed {what}"));
 +                        self.file_path.clear();
 +                    }
-+                    Err(e) => self.error = Some(format!("Couldn't install it: {e}")),
++                    Err(e) => self.error = Some(format!("Couldn't install it: {}", sources::explain(&e))),
 +                }
 +                return self.load();
 +            }
@@ -16514,6 +16653,10 @@ index 0000000..e233aff
 +                    self.closing = true;
 +                    return self.flush();
 +                }
++                if self.uninstalling() {
++                    self.closing = true;
++                    return cosmic::Task::none();
++                }
 +                return cosmic::iced::exit();
 +            }
 +        }
@@ -16521,15 +16664,26 @@ index 0000000..e233aff
 +    }
 +
 +    fn subscription(&self) -> cosmic::iced::Subscription<Message> {
-+        let toast_at = self.pending.as_ref().map(|p| p.2).or(self.notice.as_ref().map(|n| n.1));
-+        let sliding = toast_at.is_some_and(|at| at.elapsed() < wlui_common::OPEN + Duration::from_millis(20));
++        let done = self.removal.as_ref().and_then(|r| r.done);
++        let timed = self.pending.is_some() || self.notice.is_some() || done.is_some();
 +        cosmic::iced::Subscription::batch([
-+            if toast_at.is_some() {
-+                iced::time::every(Duration::from_millis(500)).map(|_| Message::Tick)
++            if timed {
++                iced::time::every(Duration::from_millis(250)).map(|_| Message::Tick)
 +            } else {
 +                cosmic::iced::Subscription::none()
 +            },
-+            wlui_common::frames(sliding || self.animating()).map(|_| Message::Frame),
++            wlui_common::frames(self.animating()).map(|_| Message::Frame),
++            window::resize_events().map(|(_, size)| Message::Resized(size.width)),
++            if self.ask.is_some() {
++                iced::keyboard::listen().filter_map(|e| match e {
++                    iced::keyboard::Event::KeyPressed { key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape), .. } => {
++                        Some(Message::CancelAsk)
++                    }
++                    _ => None,
++                })
++            } else {
++                cosmic::iced::Subscription::none()
++            },
 +        ])
 +    }
 +
@@ -16544,31 +16698,140 @@ index 0000000..e233aff
 +        if let Some(action) = &self.auth {
 +            col = col.push(wlui_common::unfold(self.password_sheet(action), self.auth_reveal.progress()));
 +        }
-+        col = col.push(wlui_common::unfold(body, self.tab_reveal.progress()));
-+        // The Undo / notice toast floats over the bottom edge (it doesn't push
-+        // the layout), sliding up and fading in.
-+        let toast = match (&self.pending, &self.notice) {
-+            (Some((app, _, at)), _) => Some((format!("{} will be removed", app.name), true, *at)),
-+            (None, Some((text, at))) => Some((text.clone(), false, *at)),
-+            _ => None,
++        // The new tab glides in from the side.
++        let p = self.tab_reveal.progress();
++        col = col.push(wlui_common::slide(body, p, (1.0 - p) * 32.0));
++
++        // The dialog and the bottom card float over the page. The layers are
++        // always there, so the page keeps its scroll position.
++        let dialog = self
++            .ask
++            .as_ref()
++            .and_then(|id| self.installed.as_ref()?.apps.iter().find(|a| &a.id == id))
++            .map_or_else(|| Element::from(widget::Space::new()), |a| self.uninstall_dialog(a));
++        cosmic::iced::widget::stack![col, self.bottom_card(), dialog].into()
++    }
++}
++
++impl Software {
++    /// Uninstalling, Undo or a notice: a card sliding up over the bottom edge.
++    fn bottom_card(&self) -> Element<'_, Message> {
++        let accent: Color = theme::active().cosmic().accent_color().into();
++        let (content, at): (Element<'_, Message>, Instant) = if let (Some(r), None) = (&self.removal, &self.auth) {
++            let content = match r.done {
++                Some(at) => widget::row::with_capacity(2)
++                    .push(check_mark(accent, at))
++                    .push(widget::text::body(format!("{} was uninstalled", r.app.name)).font(medium()).width(Length::Fill))
++                    .spacing(14)
++                    .align_y(Alignment::Center)
++                    .into(),
++                None => {
++                    // Only apt says how far it is.
++                    let value = (r.app.source == Source::Apt && r.progress > 0.0).then_some(r.progress);
++                    widget::row::with_capacity(2)
++                        .push(motion::ghost(40))
++                        .push(
++                            widget::column::with_capacity(2)
++                                .push(
++                                    widget::row::with_capacity(2)
++                                        .push(widget::text::body(format!("Uninstalling {}…", r.app.name)).font(medium()).width(Length::Fill))
++                                        .push_maybe(value.map(|v| widget::text::caption(format!("{:.0}%", v * 100.0)).font(cosmic::font::mono()))),
++                                )
++                                .push(motion::bar(value, accent, 6.0))
++                                .spacing(10)
++                                .width(Length::Fill),
++                        )
++                        .spacing(14)
++                        .align_y(Alignment::Center)
++                        .into()
++                }
++            };
++            // The card is already up when the work starts; only the first
++            // appearance (as Undo) slides.
++            (content, r.done.unwrap_or_else(|| Instant::now() - wlui_common::OPEN))
++        } else if let Some((app, _, at)) = &self.pending {
++            let left = 1.0 - at.elapsed().as_secs_f32() / UNDO.as_secs_f32();
++            let content = widget::column::with_capacity(2)
++                .push(
++                    widget::row::with_capacity(2)
++                        .push(widget::text::body(format!("{} will be uninstalled", app.name)).font(medium()).width(Length::Fill))
++                        .push(text_button("Undo", true, Message::Undo))
++                        .align_y(Alignment::Center),
++                )
++                // Draining: how long Undo stays.
++                .push(motion::bar(Some(left), accent, 3.0))
++                .spacing(8)
++                .into();
++            (content, *at)
++        } else if let Some((text, at)) = &self.notice {
++            (widget::text::body(text.clone()).font(medium()).width(Length::Fill).into(), *at)
++        } else {
++            return widget::Space::new().into();
 +        };
-+        let Some((text, undo, at)) = toast else { return col.into() };
 +        let p = toast_progress(at);
-+        let mut row = widget::row::with_capacity(2)
-+            .push(widget::text::body(text).font(medium()).width(Length::Fill))
-+            .align_y(Alignment::Center);
-+        if undo {
-+            row = row.push(text_button("Undo", true, Message::Undo));
-+        }
-+        let card = widget::container(row).padding([8, 8, 8, 18]).width(Length::Fixed(360.0)).class(wlui_common::glass_at(p));
-+        cosmic::iced::widget::stack![
-+            col,
-+            widget::container(card)
++        let card = widget::container(content).padding([12, 16]).width(Length::Fixed((self.width - 32.0).min(420.0))).class(wlui_common::glass_at(p));
++        widget::container(card)
++            .width(Length::Fill)
++            .height(Length::Fill)
++            .align_x(Alignment::Center)
++            .align_y(Alignment::End)
++            .padding(iced::Padding { bottom: 18.0 - (1.0 - p) * 24.0, ..Default::default() })
++            .into()
++    }
++
++    /// "Uninstall X?" over a dimmed page; clicking outside or Escape cancels.
++    fn uninstall_dialog<'a>(&'a self, a: &'a App) -> Element<'a, Message> {
++        let p = self.ask_reveal.progress();
++        let mut col = widget::column::with_capacity(6)
++            .push(app_icon(&a.icon, &a.name, 64.0))
++            .push(widget::text(format!("Uninstall {}?", a.name)).size(18).font(cosmic::font::bold()).align_x(iced::alignment::Horizontal::Center))
++            .push(widget::text::body(if a.size > 0 { format!("This frees {}.", format_size(a.size)) } else { a.id.clone() }).class(theme::Text::Custom(muted)))
++            .spacing(12)
++            .align_x(Alignment::Center);
++        if let Some(data) = &a.data {
++            col = col.push(
++                widget::container(
++                    widget::row::with_capacity(2)
++                        .push(
++                            widget::column::with_capacity(2)
++                                .push(widget::text::body("Also delete settings and data").font(medium()))
++                                .push(widget::text(data.clone()).size(10).font(cosmic::font::mono()).class(theme::Text::Custom(faint)))
++                                .spacing(3)
++                                .width(Length::Fill),
++                        )
++                        .push(widget::toggler(self.delete_data).on_toggle(Message::DeleteData))
++                        .spacing(12)
++                        .align_y(Alignment::Center),
++                )
++                .padding([10, 14])
 +                .width(Length::Fill)
-+                .height(Length::Fill)
-+                .align_x(Alignment::Center)
-+                .align_y(Alignment::End)
-+                .padding(iced::Padding { bottom: 18.0 - (1.0 - p) * 24.0, ..Default::default() }),
++                .class(surface(0.05, 0.08, 12.0)),
++            );
++        } else if a.source == Source::Local || a.source == Source::AppImage {
++            col = col.push(widget::text::caption("It goes to the trash, so you can still get it back.").class(theme::Text::Custom(muted)));
++        }
++        if sources::needs_admin(a) {
++            col = col.push(widget::text::caption("Needs your password.").class(theme::Text::Custom(faint)));
++        }
++        col = col.push(
++            widget::row::with_capacity(4)
++                .push(widget::space::horizontal())
++                .push(text_button("Cancel", false, Message::CancelAsk))
++                .push(wlui_common::action("Uninstall", wlui_common::danger(true), Some(Message::Remove(a.id.clone()))))
++                .spacing(10),
++        );
++        let card = widget::container(col).padding([22, 22, 16, 22]).width(Length::Fixed((self.width - 32.0).min(400.0))).class(wlui_common::glass_at(p));
++        let scrim = widget::container(widget::Space::new().width(Length::Fill).height(Length::Fill))
++            .class(theme::Container::custom(move |_| widget::container::Style {
++                background: Some(Color { a: 0.5 * p, ..Color::BLACK }.into()),
++                ..Default::default()
++            }));
++        cosmic::iced::widget::stack![
++            cosmic::iced::widget::opaque(widget::mouse_area(scrim).on_press(Message::CancelAsk)),
++            widget::container(cosmic::iced::widget::opaque(widget::mouse_area(card).on_press(Message::Ignore)))
++                .center(Length::Fill)
++                // Rises into place.
++                .padding(iced::Padding { top: (1.0 - p) * 28.0, ..Default::default() }),
 +        ]
 +        .into()
 +    }
@@ -16586,7 +16849,7 @@ index 0000000..e233aff
 +                widget::row::with_capacity(2)
 +                    .push(widget::text::body(name).font(cosmic::font::semibold()))
 +                    // Get apps has no count; the others show "…" while loading.
-+                    .push_maybe((t != Tab::Get).then(|| {
++                    .push_maybe((t != Tab::Get && self.width >= TINY).then(|| {
 +                        widget::container(widget::text(count.unwrap_or_else(|| "…".into())).size(10).font(cosmic::font::mono()))
 +                            .padding([2, 7])
 +                            .class(badge(highlight))
@@ -16594,7 +16857,7 @@ index 0000000..e233aff
 +                    .spacing(8)
 +                    .align_y(Alignment::Center),
 +            )
-+            .padding([6, 16])
++            .padding([6, if self.width < TINY { 10 } else { 16 }])
 +            .class(segment(on))
 +            .on_press(Message::Tab(t))
 +        };
@@ -16655,7 +16918,7 @@ index 0000000..e233aff
 +
 +    fn installed_view(&self) -> Element<'_, Message> {
 +        let Some(_) = &self.installed else {
-+            return centered("Looking at what's installed…");
++            return motion::loading("Looking at what's installed…");
 +        };
 +        let all = self.apps();
 +        let q = self.query.trim().to_lowercase();
@@ -16676,15 +16939,13 @@ index 0000000..e233aff
 +            .chain(Source::ALL.iter().map(|&s| format!("{} ({})", s.name(), all.iter().filter(|a| a.source == s).count())))
 +            .collect();
 +        let selected_source = self.filter.and_then(|f| Source::ALL.iter().position(|s| *s == f)).map_or(0, |i| i + 1);
-+        let bar = widget::row::with_capacity(6)
-+            .push(
-+                widget::search_input("Search installed apps", self.query.as_str())
-+                    .on_input(Message::Query)
-+                    .on_clear(Message::Query(String::new()))
-+                    .width(Length::Fixed(280.0)),
-+            )
-+            .push(widget::space::horizontal())
-+            .push(widget::text::caption("Source").class(theme::Text::Custom(faint)))
++        let search = widget::search_input("Search installed apps", self.query.as_str())
++            .on_input(Message::Query)
++            .on_clear(Message::Query(String::new()))
++            .width(if self.width < NARROW { Length::Fill } else { Length::Fixed(280.0) });
++        let narrow = self.width < NARROW;
++        let picks = widget::row::with_capacity(5)
++            .push_maybe((!narrow).then(|| widget::text::caption("Source").class(theme::Text::Custom(faint))))
 +            .push(wlui_common::select(
 +                sources[selected_source].clone(),
 +                self.open_menu == Some(0),
@@ -16694,7 +16955,7 @@ index 0000000..e233aff
 +                190.0,
 +                self.menu_reveal.progress(),
 +            ))
-+            .push(widget::text::caption("Sort by").class(theme::Text::Custom(faint)))
++            .push_maybe((!narrow).then(|| widget::text::caption("Sort by").class(theme::Text::Custom(faint))))
 +            .push(wlui_common::select(
 +                SORTS[self.sort].to_string(),
 +                self.open_menu == Some(1),
@@ -16706,6 +16967,13 @@ index 0000000..e233aff
 +            ))
 +            .spacing(10)
 +            .align_y(Alignment::Center);
++        // Narrow: the pickers move under the search box.
++        let bar: Element<'_, Message> = if narrow {
++            widget::column::with_capacity(2).push(search).push(picks).spacing(10).into()
++        } else {
++            let picks = picks.width(Length::Shrink);
++            widget::row::with_capacity(3).push(search).push(widget::space::horizontal()).push(picks).align_y(Alignment::Center).into()
++        };
 +
 +        // The table, in one card with hairlines between rows.
 +        let mut table = widget::column::with_capacity(shown.len() * 2 + 1);
@@ -16713,8 +16981,8 @@ index 0000000..e233aff
 +            widget::row::with_capacity(6)
 +                .push(widget::Space::new().width(Length::Fixed(36.0)))
 +                .push(head("App", Length::Fill))
-+                .push(head("Source", Length::Fixed(104.0)))
-+                .push(head("Version", Length::Fixed(140.0)))
++                .push_maybe((!narrow).then(|| head("Source", Length::Fixed(104.0))))
++                .push_maybe((!narrow).then(|| head("Version", Length::Fixed(140.0))))
 +                .push(
 +                    widget::text(String::from("Size"))
 +                        .size(11)
@@ -16723,7 +16991,7 @@ index 0000000..e233aff
 +                        .align_x(iced::alignment::Horizontal::Right)
 +                        .class(theme::Text::Custom(faint)),
 +                )
-+                .push(widget::Space::new().width(Length::Fixed(128.0)))
++                .push(widget::Space::new().width(Length::Fixed(if narrow { 100.0 } else { 128.0 })))
 +                .spacing(14)
 +                .padding([10, 16]),
 +        );
@@ -16746,79 +17014,46 @@ index 0000000..e233aff
 +    }
 +
 +    fn app_row<'a>(&'a self, a: &'a App) -> Element<'a, Message> {
-+        let confirming = self.ask.as_deref() == Some(a.id.as_str());
++        let narrow = self.width < NARROW;
 +        let action: Element<'a, Message> = if a.system {
-+            widget::text(String::from("Part of the system")).size(11).class(theme::Text::Custom(faint)).into()
++            widget::text(String::from(if narrow { "System" } else { "Part of the system" })).size(11).class(theme::Text::Custom(faint)).into()
 +        } else {
 +            button::custom(widget::text::caption("Uninstall").font(cosmic::font::semibold()))
 +                .padding([6, 14])
 +                .class(wlui_common::danger(false))
-+                .on_press(Message::Ask(a.id.clone()))
++                .on_press_maybe((!self.uninstalling()).then(|| Message::Ask(a.id.clone())))
 +                .into()
 +        };
++        // Narrow: source and version move under the name.
++        let detail = if narrow { format!("{} · {}", a.source.name(), short_version(&a.version)) } else { a.id.clone() };
 +        let line = widget::row::with_capacity(6)
 +            .push(app_icon(&a.icon, &a.name, 36.0))
 +            .push(
 +                widget::column::with_capacity(2)
 +                    .push(widget::text::body(a.name.clone()).font(cosmic::font::semibold()))
-+                    .push(widget::text(a.id.clone()).size(10).font(cosmic::font::mono()).class(theme::Text::Custom(faint)))
++                    .push(widget::text(detail).size(10).font(cosmic::font::mono()).class(theme::Text::Custom(faint)))
 +                    .spacing(2)
 +                    .width(Length::Fill),
 +            )
-+            .push(widget::container(source_pill(a)).width(Length::Fixed(104.0)))
-+            .push(
++            .push_maybe((!narrow).then(|| widget::container(source_pill(a)).width(Length::Fixed(104.0))))
++            .push_maybe((!narrow).then(|| {
 +                widget::text(short_version(&a.version))
 +                    .size(11)
 +                    .font(cosmic::font::mono())
 +                    .width(Length::Fixed(140.0))
-+                    .class(theme::Text::Custom(muted)),
-+            )
++                    .class(theme::Text::Custom(muted))
++            }))
 +            .push(widget::text(format_size(a.size)).size(12).font(cosmic::font::mono()).width(Length::Fixed(76.0)).align_x(iced::alignment::Horizontal::Right))
-+            .push(widget::container(action).width(Length::Fixed(128.0)).align_x(Alignment::End))
++            .push(widget::container(action).width(Length::Fixed(if narrow { 100.0 } else { 128.0 })).align_x(Alignment::End))
 +            .spacing(14)
 +            .padding([10, 16])
 +            .align_y(Alignment::Center);
-+        let mut col = widget::column::with_capacity(2).push(line);
-+        if confirming {
-+            let mut ask = widget::column::with_capacity(3)
-+                .push(widget::text::body(format!("Remove {}? This frees {}.", a.name, format_size(a.size))).font(cosmic::font::semibold()))
-+                .spacing(8)
-+                .width(Length::Fill);
-+            if let Some(data) = &a.data {
-+                ask = ask.push(
-+                    widget::row::with_capacity(3)
-+                        .push(widget::toggler(self.delete_data).on_toggle(Message::DeleteData))
-+                        .push(widget::text::caption("Also delete settings and data in").class(theme::Text::Custom(muted)))
-+                        .push(widget::text::caption(data.clone()).font(cosmic::font::mono()))
-+                        .spacing(10)
-+                        .align_y(Alignment::Center),
-+                );
-+            } else if a.source == Source::Local || a.source == Source::AppImage {
-+                ask = ask.push(widget::text::caption("It goes to the trash, so you can still get it back.").class(theme::Text::Custom(muted)));
-+            }
-+            if sources::needs_admin(a) {
-+                ask = ask.push(widget::text::caption("Needs your password.").class(theme::Text::Custom(faint)));
-+            }
-+            col = col.push(wlui_common::unfold(
-+                widget::container(
-+                    widget::row::with_capacity(3)
-+                        .push(ask)
-+                        .push(text_button("Cancel", false, Message::Ask(a.id.clone())))
-+                        .push(
-+                            wlui_common::action("Remove", wlui_common::danger(true), Some(Message::Remove(a.id.clone()))),
-+                        )
-+                        .spacing(12)
-+                        .align_y(Alignment::Center),
-+                )
-+                .padding([12, 16])
-+                .class(theme::Container::custom(|_| widget::container::Style {
-+                    background: Some(Color { a: 0.07, ..HOT }.into()),
-+                    ..Default::default()
-+                })),
-+                self.ask_reveal.progress(),
-+            ));
-+        }
-+        col.into()
++        let hovered = self.hovered.as_deref() == Some(a.id.as_str());
++        let row = widget::mouse_area(widget::container(line).class(surface(if hovered { 0.045 } else { 0.0 }, 0.0, 10.0)))
++            .on_enter(Message::Hover(a.id.clone()))
++            .on_exit(Message::Unhover(a.id.clone()));
++        let fold = self.leaving.as_ref().filter(|l| l.0 == a.id).map_or(1.0, |l| l.1.progress());
++        wlui_common::unfold(row, fold)
 +    }
 +
 +    /// Find apps in Flathub, the Snap Store and Ubuntu's archive, or install a
@@ -16858,6 +17093,9 @@ index 0000000..e233aff
 +            col = col.push(widget::text::body(e.clone()).class(theme::Text::Color(HOT)));
 +        }
 +        match &self.found {
++            _ if self.searching => {
++                col = col.push(widget::container(motion::loading("Searching every store…")).height(Length::Fixed(180.0)));
++            }
 +            None => {
 +                col = col.push(
 +                    widget::container(
@@ -16911,7 +17149,9 @@ index 0000000..e233aff
 +                                    .spacing(3)
 +                                    .width(Length::Fill),
 +                            )
-+                            .push(widget::text(f.version.clone()).size(11).font(cosmic::font::mono()).width(Length::Fixed(110.0)).class(theme::Text::Custom(faint)))
++                            .push_maybe((self.width >= NARROW).then(|| {
++                                widget::text(f.version.clone()).size(11).font(cosmic::font::mono()).width(Length::Fixed(110.0)).class(theme::Text::Custom(faint))
++                            }))
 +                            .push(widget::container(action).width(Length::Fixed(110.0)).align_x(Alignment::End))
 +                            .spacing(14)
 +                            .padding([10, 16])
@@ -16928,7 +17168,7 @@ index 0000000..e233aff
 +    /// What takes the most space, where it is, and what can be cleaned up.
 +    fn storage_view(&self) -> Element<'_, Message> {
 +        let Some(inst) = &self.installed else {
-+            return centered("Looking at what's installed…");
++            return motion::loading("Looking at what's installed…");
 +        };
 +        let all = self.apps();
 +        let total: u64 = all.iter().map(|a| a.size).sum();
@@ -16974,7 +17214,7 @@ index 0000000..e233aff
 +                        .align_y(Alignment::Center),
 +                )
 +                .push(stacked)
-+                .push(legend)
++                .push(legend.wrap())
 +                .spacing(12),
 +        )
 +        .padding([16, 18])
@@ -17101,7 +17341,7 @@ index 0000000..e233aff
 +
 +    fn updates_view(&self) -> Element<'_, Message> {
 +        let Some(u) = &self.updates else {
-+            return centered("Checking for updates…");
++            return motion::loading("Checking for updates…");
 +        };
 +        let picked = self.picked();
 +        let n = picked.len();
@@ -17111,8 +17351,13 @@ index 0000000..e233aff
 +        let (title, sub) = match &self.state {
 +            UpdateState::Running => (format!("Installing {n} updates…"), "This can take a few minutes".to_string()),
 +            UpdateState::Done(Ok(())) if restart => ("Updates installed".into(), "Restart to finish the update".into()),
++            UpdateState::Done(Ok(())) if picked.iter().any(|p| p.kind == sources::Kind::Release) => {
++                ("Updates installed".into(), "Log out and back in to load the new Windows-like UI".into())
++            }
 +            UpdateState::Done(Ok(())) => ("Updates installed".into(), self.checked_text()),
 +            UpdateState::Done(Err(e)) => ("Some updates didn't install".into(), e.clone()),
++            // Never claim "up to date" when a source didn't answer.
++            UpdateState::Ready if u.items.is_empty() && !u.failed.is_empty() => ("No updates found so far".into(), self.checked_text()),
 +            UpdateState::Ready if u.items.is_empty() => ("Everything is up to date".into(), self.checked_text()),
 +            UpdateState::Ready => (
 +                format!("{} updates · {n} selected · {}", u.items.len(), format_size(size)),
@@ -17143,26 +17388,36 @@ index 0000000..e233aff
 +                    .align_y(Alignment::Center),
 +            );
 +        }
-+        let mut head = widget::row::with_capacity(4)
-+            .push(
-+                widget::column::with_capacity(2)
-+                    .push(widget::text(title).size(18).font(cosmic::font::bold()))
-+                    .push(widget::text::caption(sub).class(theme::Text::Custom(muted)))
-+                    .spacing(3)
-+                    .width(Length::Fill),
-+            )
++        let words = widget::column::with_capacity(2)
++            .push(widget::text(title).size(18).font(cosmic::font::bold()))
++            .push(widget::text::caption(sub).class(theme::Text::Custom(muted)))
++            .spacing(3)
++            .width(Length::Fill);
++        let mut buttons = widget::row::with_capacity(2)
 +            .push_maybe((self.state != UpdateState::Running).then(|| text_button("Check now", false, Message::Check(true))))
 +            .spacing(14)
 +            .align_y(Alignment::Center);
 +        if let Some((label, msg)) = main {
-+            head = head.push(button::custom(widget::text::body(label).font(cosmic::font::bold())).padding([10, 20]).class(wlui_common::primary()).on_press(msg));
++            buttons = buttons.push(button::custom(widget::text::body(label).font(cosmic::font::bold())).padding([10, 20]).class(wlui_common::primary()).on_press(msg));
 +        }
++        let mark: Option<Element<'_, Message>> = match &self.state {
++            UpdateState::Running => Some(motion::ghost(44)),
++            UpdateState::Done(Ok(())) => Some(check_mark(theme::active().cosmic().accent_color().into(), self.finished)),
++            UpdateState::Ready if u.items.is_empty() && u.failed.is_empty() => Some(motion::ghost(44)),
++            _ => None,
++        };
++        let words = widget::row::with_capacity(2).push_maybe(mark).push(words).spacing(14).align_y(Alignment::Center).width(Length::Fill);
++        let head: Element<'_, Message> = if self.width < NARROW {
++            widget::column::with_capacity(2).push(words).push(buttons).spacing(12).into()
++        } else {
++            widget::row::with_capacity(2).push(words).push(buttons).spacing(14).align_y(Alignment::Center).into()
++        };
 +        let mut summary = widget::column::with_capacity(6).push(head).spacing(14);
 +        if self.state != UpdateState::Ready {
 +            summary = summary.push(self.progress_view());
 +        }
 +        if !counts.is_empty() {
-+            summary = summary.push(stacked).push(legend);
++            summary = summary.push(stacked).push(legend.wrap());
 +        }
 +        summary = summary.push(hairline()).push(
 +            widget::row::with_capacity(2)
@@ -17185,6 +17440,23 @@ index 0000000..e233aff
 +            .spacing(18);
 +        if let Some(e) = &self.error {
 +            col = col.push(widget::text::body(e.clone()).class(theme::Text::Color(HOT)));
++        }
++        if !u.failed.is_empty() {
++            let mut card = widget::column::with_capacity(u.failed.len() + 1).spacing(8).push(
++                widget::row::with_capacity(2)
++                    .push(widget::text::body("Couldn't check everything").font(cosmic::font::semibold()).width(Length::Fill))
++                    .push_maybe((self.state != UpdateState::Running).then(|| text_button("Retry", true, Message::Check(true))))
++                    .align_y(Alignment::Center),
++            );
++            for (source, why) in &u.failed {
++                card = card.push(
++                    widget::column::with_capacity(2)
++                        .push(widget::text::caption(source.clone()).font(cosmic::font::semibold()))
++                        .push(widget::text::caption(why.clone()).class(theme::Text::Custom(muted)))
++                        .spacing(1),
++                );
++            }
++            col = col.push(widget::container(card).padding([12, 16]).width(Length::Fill).class(fill(Color { a: 0.10, ..WARM }, 14.0)));
 +        }
 +
 +        let state = |p: &Pending, on: bool| -> (String, Color) {
@@ -17219,7 +17491,10 @@ index 0000000..e233aff
 +                if p.held {
 +                    badges = badges.push(tag("Kept at this version", source_color(None)));
 +                }
-+                let mut line = widget::row::with_capacity(7)
++                if p.kind == sources::Kind::Release {
++                    badges = badges.push(tag("From GitHub", source_color(Some(Source::Flatpak))));
++                }
++                let line = widget::row::with_capacity(7)
 +                    .push(widget::checkbox(on).on_toggle_maybe((!p.held).then(|| {
 +                        let k = k.clone();
 +                        move |_| Message::Toggle(k.clone())
@@ -17239,16 +17514,30 @@ index 0000000..e233aff
 +                                    .push(widget::text(format!("{} → ", p.from)).size(11).font(cosmic::font::mono()).class(theme::Text::Custom(muted)))
 +                                    .push(widget::text(p.to.clone()).size(11).font(cosmic::font::mono())),
 +                            )
++                            .push_maybe((p.kind == sources::Kind::Release).then(|| {
++                                widget::text::caption("Updates the app. New shortcuts and lock screen changes need scripts/install.sh.")
++                                    .class(theme::Text::Custom(faint))
++                            }))
 +                            .spacing(3)
 +                            .width(Length::Fill),
 +                    )
-+                    .push(widget::text(format_size(p.size)).size(12).font(cosmic::font::mono()).width(Length::Fixed(70.0)).align_x(iced::alignment::Horizontal::Right).class(theme::Text::Custom(muted)))
-+                    .push(widget::text(text).size(12).font(cosmic::font::semibold()).width(Length::Fixed(110.0)).align_x(iced::alignment::Horizontal::Right).class(theme::Text::Color(color)))
++                    .push_maybe((self.width >= NARROW).then(|| {
++                        widget::text(format_size(p.size)).size(12).font(cosmic::font::mono()).width(Length::Fixed(70.0)).align_x(iced::alignment::Horizontal::Right).class(theme::Text::Custom(muted))
++                    }))
++                    .push(widget::text(text).size(12).font(cosmic::font::semibold()).width(Length::Fixed(if self.width < TINY { 70.0 } else { 110.0 })).align_x(iced::alignment::Horizontal::Right).class(theme::Text::Color(color)))
 +                    .spacing(14)
 +                    .align_y(Alignment::Center);
-+                if p.kind != sources::Kind::Firmware && self.state != UpdateState::Running {
-+                    line = line.push(text_button(if p.held { "Allow updates" } else { "Keep version" }, false, Message::Keep(k.clone(), !p.held)));
-+                }
++                let keep = (!matches!(p.kind, sources::Kind::Firmware | sources::Kind::Release) && self.state != UpdateState::Running)
++                    .then(|| text_button(if p.held { "Allow updates" } else { "Keep version" }, false, Message::Keep(k.clone(), !p.held)));
++                // Narrow: the button gets its own line.
++                let line: Element<'_, Message> = if self.width < NARROW {
++                    widget::column::with_capacity(2)
++                        .push(line)
++                        .push_maybe(keep.map(|b| widget::container(b).width(Length::Fill).align_x(Alignment::End)))
++                        .into()
++                } else {
++                    line.push_maybe(keep).into()
++                };
 +                card = card.push(widget::container(line).padding([8, 16]));
 +            }
 +            col = col.push(
@@ -17292,16 +17581,9 @@ index 0000000..e233aff
 +            _ => theme::active().cosmic().accent_color().into(),
 +        };
 +        let value = if self.state == UpdateState::Running { self.shown } else { self.done };
-+        let filled = (value.clamp(0.0, 1.0) * 1000.0).round() as u16;
-+        let mut bar = widget::row::with_capacity(2).height(Length::Fixed(8.0));
-+        if filled > 0 {
-+            bar = bar.push(widget::container(widget::Space::new()).width(Length::FillPortion(filled)).height(Length::Fill).class(fill(color, 4.0)));
-+        }
-+        if filled < 1000 {
-+            bar = bar.push(widget::Space::new().width(Length::FillPortion(1000 - filled)));
-+        }
 +        let mut col = widget::column::with_capacity(4)
-+            .push(widget::container(bar).width(Length::Fill).class(track(4.0)))
++            // Nothing to measure yet: keep it moving.
++            .push(motion::bar((self.state != UpdateState::Running || value > 0.01).then_some(value), color, 8.0))
 +            .push(
 +                widget::row::with_capacity(3)
 +                    .push(widget::text::caption(self.step.clone()).width(Length::Fill).class(theme::Text::Custom(muted)))
@@ -17346,8 +17628,25 @@ index 0000000..e233aff
 +    t.cosmic().background(false).on.into()
 +}
 +
-+fn centered<'a>(text: &'static str) -> Element<'a, Message> {
-+    widget::container(widget::text::body(text).class(theme::Text::Custom(muted))).center(Length::Fill).into()
++/// A tick in a round badge that pops in.
++fn check_mark<'a>(color: Color, at: Instant) -> Element<'a, Message> {
++    let t = (at.elapsed().as_secs_f32() / 0.45).min(1.0);
++    // Overshoots a little, then settles.
++    let pop = 1.0 + 2.7 * (t - 1.0).powi(3) + 1.7 * (t - 1.0).powi(2);
++    widget::container(
++        widget::container(icon::from_name("object-select-symbolic").size((20.0 * pop).max(1.0) as u16).symbolic(true))
++            .center_x(Length::Fixed(36.0 * pop))
++            .center_y(Length::Fixed(36.0 * pop))
++            .class(theme::Container::custom(move |_| widget::container::Style {
++                background: Some(Color { a: 0.18, ..color }.into()),
++                icon_color: Some(color),
++                border: iced::Border { radius: (18.0 * pop).into(), ..Default::default() },
++                ..Default::default()
++            })),
++    )
++    .center_x(Length::Fixed(44.0))
++    .center_y(Length::Fixed(44.0))
++    .into()
 +}
 +
 +fn track(radius: f32) -> theme::Container<'static> {
@@ -17476,19 +17775,113 @@ index 0000000..e233aff
 +impl Software {
 +    /// Something is moving: keep drawing frames (only then).
 +    fn animating(&self) -> bool {
-+        self.state == UpdateState::Running
++        let sliding = |at: Instant| at.elapsed() < Duration::from_millis(500);
++        let waiting = match self.tab {
++            Tab::Installed | Tab::Storage => self.installed.is_none(),
++            Tab::Updates => self.updates.is_none(),
++            Tab::Get => self.searching,
++        };
++        waiting
++            || self.state == UpdateState::Running
++            || sliding(self.finished)
++            || self.uninstalling()
++            || self.removal.as_ref().is_some_and(|r| r.done.is_some_and(sliding))
++            || self.notice.as_ref().is_some_and(|n| sliding(n.1))
++            || self.leaving.as_ref().is_some_and(|l| l.1.running())
 +            || self.tab_reveal.running()
 +            || self.menu_reveal.running()
 +            || self.ask_reveal.running()
 +            || self.auth_reveal.running()
 +    }
 +}
+diff --git a/wlui-software/src/motion.rs b/wlui-software/src/motion.rs
+new file mode 100644
+index 0000000..73634a0
+--- /dev/null
++++ b/wlui-software/src/motion.rs
+@@ -0,0 +1,76 @@
++// SPDX-License-Identifier: GPL-3.0-only
++
++//! The moving parts of Software: the floating ghost shown while something is
++//! loading, and the progress bar.
++
++use cosmic::{
++    Element,
++    iced::{Alignment, Color, Length, Padding},
++    widget,
++};
++use wlui_common::{clock, fill, muted};
++
++const GHOST: &[u8] = include_bytes!("../icons/ghost.svg");
++const BLINK: &[u8] = include_bytes!("../icons/ghost-blink.svg");
++
++/// A ghost bobbing over its shadow. It only moves while frames are drawn.
++pub fn ghost<'a, M: 'a>(size: u16) -> Element<'a, M> {
++    let t = clock();
++    // -1 at the bottom of the bob, 1 at the top.
++    let up = (t * 2.6).sin();
++    let lift = size as f32 * 0.09;
++    // A short blink every few seconds.
++    let svg = if t % 3.2 > 3.05 { BLINK } else { GHOST };
++    let body = widget::container(widget::icon(widget::icon::from_svg_bytes(svg)).size(size))
++        .padding(Padding { top: lift * (1.0 - up), bottom: lift * (1.0 + up), ..Default::default() });
++    // The shadow shrinks and fades as the ghost rises.
++    let shadow = widget::container(widget::Space::new().width(Length::Fixed(size as f32 * (0.52 - 0.1 * up))).height(Length::Fixed(size as f32 * 0.06)))
++        .class(fill(Color { a: 0.22 - 0.07 * up, ..Color::BLACK }, 20.0));
++    widget::column::with_capacity(2).push(body).push(shadow).align_x(Alignment::Center).into()
++}
++
++/// The ghost with a line under it, in the middle of the space it is given.
++pub fn loading<'a, M: 'a>(label: impl Into<String>) -> Element<'a, M> {
++    widget::container(
++        widget::column::with_capacity(2)
++            .push(ghost(72))
++            .push(widget::text::body(label.into()).class(cosmic::theme::Text::Custom(muted)))
++            .spacing(14)
++            .align_x(Alignment::Center),
++    )
++    .center(Length::Fill)
++    .into()
++}
++
++/// A rounded bar: filled to `value`, or with a block gliding across when how
++/// far it is can't be known.
++pub fn bar<'a, M: 'a>(value: Option<f32>, color: Color, height: f32) -> Element<'a, M> {
++    let (start, len) = match value {
++        Some(v) => (0, (v.clamp(0.0, 1.0) * 1000.0).round() as u16),
++        None => {
++            let p = (clock() * 0.8).fract();
++            // Eases in and out, entering from the left edge and leaving at the right.
++            let at = p * p * (3.0 - 2.0 * p) * 1300.0 - 300.0;
++            let start = at.max(0.0);
++            (start as u16, ((at + 300.0).min(1000.0) - start).max(1.0) as u16)
++        }
++    };
++    let mut row = widget::row::with_capacity(3).height(Length::Fixed(height));
++    if start > 0 {
++        row = row.push(widget::Space::new().width(Length::FillPortion(start)));
++    }
++    if len > 0 {
++        row = row.push(widget::container(widget::Space::new()).width(Length::FillPortion(len)).height(Length::Fill).class(fill(color, height / 2.0)));
++    }
++    if start + len < 1000 {
++        row = row.push(widget::Space::new().width(Length::FillPortion(1000 - start - len)));
++    }
++    widget::container(row)
++        .width(Length::Fill)
++        .class(cosmic::theme::Container::custom(move |t| widget::container::Style {
++            background: Some(Color { a: 0.09, ..wlui_common::fg(t) }.into()),
++            border: cosmic::iced::Border { radius: (height / 2.0).into(), ..Default::default() },
++            ..Default::default()
++        }))
++        .into()
++}
 diff --git a/wlui-software/src/sources.rs b/wlui-software/src/sources.rs
 new file mode 100644
-index 0000000..a53482d
+index 0000000..cfb359b
 --- /dev/null
 +++ b/wlui-software/src/sources.rs
-@@ -0,0 +1,1132 @@
+@@ -0,0 +1,1336 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Installed apps and available updates from every place software comes
@@ -17919,8 +18312,9 @@ index 0000000..a53482d
 +    }
 +}
 +
-+/// Remove an app. `password` is for the ones that need it (apt, Snap, system Flatpaks).
-+pub fn remove(app: &App, delete_data: bool, password: Option<&str>) -> Result<(), String> {
++/// Remove an app. `password` is for the ones that need it (apt, Snap, system
++/// Flatpaks). `report` gets how far it is (0 to 1), which only apt can tell.
++pub fn remove(app: &App, delete_data: bool, password: Option<&str>, report: &mut dyn FnMut(f32)) -> Result<(), String> {
 +    match app.source {
 +        Source::Flatpak => {
 +            let system = app.installation.starts_with("system");
@@ -17931,10 +18325,27 @@ index 0000000..a53482d
 +            args.push(&app.id);
 +            if system { admin(&args, password) } else { run(&args) }
 +        }
-+        Source::Apt => admin(
-+            &["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "-y", if delete_data { "purge" } else { "remove" }, &app.id],
-+            password,
-+        ),
++        Source::Apt => {
++            // A wrong password is caught here, before anything starts.
++            admin(&["true"], password)?;
++            let args = [
++                "env",
++                "DEBIAN_FRONTEND=noninteractive",
++                "apt-get",
++                "-o",
++                APT_WAIT,
++                "-o",
++                "APT::Status-Fd=1",
++                "-y",
++                if delete_data { "purge" } else { "remove" },
++                &app.id,
++            ];
++            stream(&args, true, password, &mut |line| {
++                if let Some(part) = removal_status(line) {
++                    report(part);
++                }
++            })
++        }
 +        Source::Snap => {
 +            if delete_data {
 +                admin(&["snap", "remove", "--purge", &app.id], password)
@@ -17952,6 +18363,18 @@ index 0000000..a53482d
 +            }
 +        }
 +    }
++}
++
++/// Wait for another installer to finish instead of failing on its lock.
++const APT_WAIT: &str = "DPkg::Lock::Timeout=120";
++
++/// "pmstatus:pkg:42.5:Removing pkg" while removing: 0 to 1.
++fn removal_status(line: &str) -> Option<f32> {
++    if !line.starts_with("pmstatus:") {
++        return None;
++    }
++    let (part, _) = apt_status(line)?;
++    Some(((part - 0.4) / 0.6).clamp(0.0, 1.0))
 +}
 +
 +/// Remove unused runtimes; system ones need your password.
@@ -18007,6 +18430,8 @@ index 0000000..a53482d
 +    Flatpak,
 +    Snap,
 +    Firmware,
++    /// Windows-like UI itself, from its GitHub releases.
++    Release,
 +}
 +
 +/// What an update is for, so a game setup or a driver can be told apart from
@@ -18103,6 +18528,8 @@ index 0000000..a53482d
 +#[derive(Debug, Clone, Default, PartialEq)]
 +pub struct Updates {
 +    pub items: Vec<Pending>,
++    /// Places that couldn't be asked, and why: their updates are unknown.
++    pub failed: Vec<(String, String)>,
 +}
 +
 +impl Updates {
@@ -18111,23 +18538,136 @@ index 0000000..a53482d
 +    }
 +}
 +
-+/// What can be updated. `refresh` asks the package sources first.
++/// What can be updated. `refresh` asks the package sources first. A source
++/// that can't be asked is listed in `failed`, never silently left out.
 +pub fn updates(refresh: bool) -> Updates {
++    let mut failed = Vec::new();
 +    if refresh {
-+        let _ = run(&["pkcon", "refresh", "--noninteractive"]);
-+        let _ = run(&["fwupdmgr", "refresh", "--no-metadata-check"]);
++        if let Err(e) = ask(&["pkcon", "refresh", "--noninteractive"], &[]) {
++            failed.push(("Ubuntu and Pop!_OS package lists".to_string(), explain(&e)));
++        }
++        // Exit code 2 means "nothing new"; a failure shows up in get-updates.
++        let _ = ask(&["fwupdmgr", "refresh", "--no-metadata-check"], &[2]);
 +    }
 +    let mut items = Vec::new();
-+    items.extend(apt_updates());
-+    items.extend(flatpak_updates());
-+    items.extend(snap_updates());
-+    items.extend(firmware_updates());
++    match apt_updates() {
++        Ok(list) => items.extend(list),
++        Err(e) => failed.push(("System packages".into(), explain(&e))),
++    }
++    let release = installed_release();
++    match flatpak_updates() {
++        (list, errors) => {
++            // Windows-like UI is updated from its releases when we know which
++            // one is installed; a Flatpak remote would only hold a local build.
++            items.extend(list.into_iter().filter(|p| release.is_none() || p.id != APP));
++            failed.extend(errors.into_iter().map(|(remote, e)| (format!("Flatpak source {remote}"), explain(&e))));
++        }
++    }
++    match snap_updates() {
++        Ok(list) => items.extend(list),
++        Err(e) => failed.push(("Snap Store".into(), explain(&e))),
++    }
++    match firmware_updates() {
++        Ok(list) => items.extend(list),
++        Err(e) => failed.push(("Firmware".into(), explain(&e))),
++    }
++    if let Some(installed) = release {
++        match latest_release() {
++            Ok(latest) => items.extend(release_update(&installed, &latest)),
++            Err(e) => failed.push(("Windows-like UI releases on GitHub".into(), explain(&e))),
++        }
++    }
 +    for p in &mut items {
 +        p.icon = icon_path(&p.icon);
-+        p.category = category(p.kind, &p.id);
++        p.category = if p.kind == Kind::Release { Category::Desktop } else { category(p.kind, &p.id) };
 +        p.major = is_major(&p.from, &p.to);
 +    }
-+    Updates { items }
++    Updates { items, failed }
++}
++
++/// Run on the host and hand back what it printed. A tool that isn't installed
++/// has nothing to say; `fine` lists exit codes that aren't failures.
++fn ask(args: &[&str], fine: &[i32]) -> Result<String, String> {
++    let out = Command::new("flatpak-spawn").args(["--host", "env", "LC_ALL=C.UTF-8"]).args(args).output().map_err(|e| e.to_string())?;
++    let code = out.status.code().unwrap_or(-1);
++    // 127: env couldn't find the program.
++    if out.status.success() || code == 127 || fine.contains(&code) {
++        return Ok(String::from_utf8_lossy(&out.stdout).into_owned());
++    }
++    let err = String::from_utf8_lossy(&out.stderr);
++    let line = err.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("Failed");
++    Err(line.trim().trim_start_matches("E: ").trim_start_matches("error: ").to_string())
++}
++
++/// A failure in plain words: what went wrong and what to do about it.
++pub fn explain(error: &str) -> String {
++    let e = error.to_lowercase();
++    let any = |list: &[&str]| list.iter().any(|p| e.contains(p));
++    let text = if any(&["older than current version", "chronologically older"]) {
++        "Its update source holds an older build than the one you have, so nothing was changed."
++    } else if any(&["could not get lock", "unable to acquire the dpkg", "unable to lock"]) {
++        "Another installer is still running. Wait for it to finish, then try again."
++    } else if any(&["dpkg was interrupted", "dpkg --configure -a"]) {
++        "An earlier install was cut off. Run `sudo dpkg --configure -a` in a terminal, then try again."
++    } else if any(&["no space left", "not enough free space", "enough space", "disk full"]) {
++        "The disk is full. Free some space on the Storage tab, then try again."
++    } else if any(&["could not resolve", "couldn't resolve", "temporary failure", "network is unreachable", "failed to fetch", "unable to load summary", "while fetching", "could not connect", "couldn't connect", "failed to connect", "timed out", "curl: ("]) {
++        "Couldn't reach the server. Check your connection, then try again."
++    } else if any(&["unmet dependencies", "held broken packages"]) {
++        "Its dependencies clash with another package. Update the other packages first."
++    } else if any(&["ac power", "on battery", "battery level", "power is too low"]) {
++        "Plug in the charger first: firmware can't be updated on battery."
++    } else if any(&["rate limit", "error: 403"]) {
++        "GitHub is limiting requests from this connection. Try again in an hour."
++    } else {
++        return error.to_string();
++    };
++    text.to_string()
++}
++
++// ------------------------------------------------------------------ Windows-like UI releases
++
++const APP: &str = "io.github.casper_rs.PopOSWindowsLikeUI";
++const REPO: &str = "Casper-RS/PopOS_Windows_Like_UI";
++
++/// The release the installer or an updater last put on this computer.
++fn installed_release() -> Option<String> {
++    wlui_common::setting("installed-version").filter(|v| version_numbers(v).is_some())
++}
++
++/// "v1.3.15" → [1, 3, 15]. Anything else isn't a release tag.
++fn version_numbers(tag: &str) -> Option<Vec<u32>> {
++    tag.strip_prefix('v')?.split('.').map(|n| n.parse().ok()).collect()
++}
++
++fn latest_release() -> Result<String, String> {
++    let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
++    let body = ask(&["curl", "-fsSL", "--max-time", "20", &url], &[])?;
++    let v: serde_json::Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
++    v["tag_name"].as_str().filter(|t| version_numbers(t).is_some()).map(str::to_string).ok_or_else(|| "No release found".into())
++}
++
++fn release_update(installed: &str, latest: &str) -> Option<Pending> {
++    (version_numbers(latest)? > version_numbers(installed)?).then(|| {
++        pending(Kind::Release, APP, "Windows-like UI", APP, installed.into(), latest.into())
++    })
++}
++
++/// Download a release bundle and install it over the running app. A local
++/// build's `file://` source is cleared so it can't offer stale builds again.
++fn release_script() -> &'static str {
++    r#"set -e
++tag=$1 repo=$2 app=$3
++t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
++echo "Downloading $tag..."
++curl -fsSL --max-time 600 -o "$t/$app.flatpak" "https://github.com/$repo/releases/download/$tag/$app.flatpak"
++flatpak install --user -y --noninteractive --reinstall "$t/$app.flatpak"
++origin=$(flatpak info --user --show-origin "$app")
++if flatpak remotes --user --show-disabled --columns=name,url | grep -q "^$origin[[:space:]]*file:"; then
++    flatpak remote-modify --user --url= "$origin"
++fi
++mkdir -p "$HOME/.config/windows-like-ui"
++printf %s "$tag" > "$HOME/.config/windows-like-ui/installed-version""#
 +}
 +
 +fn pending(kind: Kind, id: &str, name: &str, icon: &str, from: String, to: String) -> Pending {
@@ -18146,11 +18686,11 @@ index 0000000..a53482d
 +    }
 +}
 +
-+fn apt_updates() -> Vec<Pending> {
-+    let out = host(&["apt", "list", "--upgradable"]).unwrap_or_default();
++fn apt_updates() -> Result<Vec<Pending>, String> {
++    let out = ask(&["apt", "list", "--upgradable"], &[])?;
 +    let mut list = parse_apt_upgradable(&out);
 +    if list.is_empty() {
-+        return list;
++        return Ok(list);
 +    }
 +    let held: Vec<String> = host(&["apt-mark", "showhold"]).unwrap_or_default().lines().map(str::to_string).collect();
 +    // Download sizes of the new versions.
@@ -18171,7 +18711,7 @@ index 0000000..a53482d
 +        p.size = sizes.get(&p.id).copied().unwrap_or(0);
 +        p.held = held.contains(&p.id);
 +    }
-+    list
++    Ok(list)
 +}
 +
 +/// `firefox/noble-updates 146.0+build1 amd64 [upgradable from: 145.0+build2]`
@@ -18193,7 +18733,9 @@ index 0000000..a53482d
 +    v.split(['+', '~']).next().unwrap_or(v).to_string()
 +}
 +
-+fn flatpak_updates() -> Vec<Pending> {
++/// Updates from each Flatpak source on its own, so one that can't be reached
++/// doesn't hide the others. Returns the updates and the sources that failed.
++fn flatpak_updates() -> (Vec<Pending>, Vec<(String, String)>) {
 +    let installed: HashMap<String, (String, String)> = host(&["flatpak", "list", "--columns=application,version,name"])
 +        .unwrap_or_default()
 +        .lines()
@@ -18203,11 +18745,32 @@ index 0000000..a53482d
 +        })
 +        .collect();
 +    let masked = host(&["sh", "-c", "flatpak mask --user 2>/dev/null; flatpak mask --system 2>/dev/null; true"]).unwrap_or_default();
-+    let out = host(&["flatpak", "remote-ls", "--updates", "--columns=application,version,download-size"]).unwrap_or_default();
-+    out.lines()
-+        .filter_map(|l| {
++    let remotes = match ask(&["flatpak", "remotes", "--columns=name,url,options"], &[]) {
++        Ok(r) => r,
++        Err(e) => return (Vec::new(), vec![("list".into(), e)]),
++    };
++    let (mut items, mut failed) = (Vec::<Pending>::new(), Vec::new());
++    for r in remotes.lines() {
++        let f: Vec<&str> = r.split('\t').collect();
++        let [name, url, options, ..] = f.as_slice() else { continue };
++        // A source without an address (an installed bundle) has no updates.
++        if url.is_empty() {
++            continue;
++        }
++        let scope = if options.split(',').any(|o| o == "system") { "--system" } else { "--user" };
++        let out = match ask(&["flatpak", "remote-ls", "--updates", scope, "--columns=application,version,download-size", name], &[]) {
++            Ok(out) => out,
++            Err(e) => {
++                failed.push((name.to_string(), e));
++                continue;
++            }
++        };
++        for l in out.lines() {
 +            let f: Vec<&str> = l.split('\t').collect();
-+            let [id, version, size, ..] = f.as_slice() else { return None };
++            let [id, version, size, ..] = f.as_slice() else { continue };
++            if items.iter().any(|p| p.id == *id) {
++                continue;
++            }
 +            let (from, name) = installed.get(*id).cloned().unwrap_or_default();
 +            let mut p = pending(
 +                Kind::Flatpak,
@@ -18219,13 +18782,14 @@ index 0000000..a53482d
 +            );
 +            p.size = parse_size(size);
 +            p.held = masked.lines().any(|m| m.trim() == *id);
-+            Some(p)
-+        })
-+        .collect()
++            items.push(p);
++        }
++    }
++    (items, failed)
 +}
 +
-+fn snap_updates() -> Vec<Pending> {
-+    let Some(out) = host(&["snap", "refresh", "--list"]) else { return Vec::new() };
++fn snap_updates() -> Result<Vec<Pending>, String> {
++    let out = ask(&["snap", "refresh", "--list"], &[])?;
 +    let versions: HashMap<String, String> = host(&["snap", "list"])
 +        .unwrap_or_default()
 +        .lines()
@@ -18235,7 +18799,7 @@ index 0000000..a53482d
 +            Some((f.first()?.to_string(), f.get(1)?.to_string()))
 +        })
 +        .collect();
-+    out.lines()
++    Ok(out.lines()
 +        .skip(1)
 +        .filter_map(|l| {
 +            let f: Vec<&str> = l.split_whitespace().collect();
@@ -18243,13 +18807,14 @@ index 0000000..a53482d
 +            let from = versions.get(*name).cloned().unwrap_or_else(|| "installed".into());
 +            Some(pending(Kind::Snap, name, name, "package-x-generic", from, version.to_string()))
 +        })
-+        .collect()
++        .collect())
 +}
 +
-+fn firmware_updates() -> Vec<Pending> {
-+    let Some(out) = host(&["fwupdmgr", "get-updates", "--json"]) else { return Vec::new() };
-+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&out) else { return Vec::new() };
-+    v["Devices"]
++fn firmware_updates() -> Result<Vec<Pending>, String> {
++    // Exit code 2: nothing to update.
++    let out = ask(&["fwupdmgr", "get-updates", "--json"], &[2])?;
++    let Ok(v) = serde_json::from_str::<serde_json::Value>(&out) else { return Ok(Vec::new()) };
++    Ok(v["Devices"]
 +        .as_array()
 +        .into_iter()
 +        .flatten()
@@ -18267,14 +18832,20 @@ index 0000000..a53482d
 +            p.restart = true;
 +            Some(p)
 +        })
-+        .collect()
++        .collect())
 +}
 +
 +/// Install only these updates. System packages, Snaps and firmware use your password.
 +pub fn update_selected(items: &[Pending], password: Option<&str>, report: &mut dyn FnMut(Progress)) -> Result<(), String> {
 +    // Ask for the password before anything starts, whichever kind needs it.
-+    if items.iter().any(|p| p.kind != Kind::Flatpak) {
++    if items.iter().any(|p| !matches!(p.kind, Kind::Flatpak | Kind::Release)) {
 +        admin(&["true"], password)?;
++    }
++    // Running out of space half way leaves a mess, so look first.
++    let needed: u64 = items.iter().map(|p| p.size).sum::<u64>() + 500_000_000;
++    let free = host(&["df", "-B1", "--output=avail", "/"]).and_then(|o| o.lines().last()?.trim().parse::<u64>().ok());
++    if free.is_some_and(|f| f < needed) {
++        return Err(explain("not enough free space"));
 +    }
 +    let total = items.len().max(1) as f32;
 +    let mut finished = 0.0;
@@ -18286,14 +18857,20 @@ index 0000000..a53482d
 +        let n = apt.len() as f32;
 +        let label = format!("System packages ({})", apt.len());
 +        report(Progress::Step { label: label.clone(), done: 0.0 });
-+        let mut args = vec!["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "-o", "APT::Status-Fd=1", "install", "--only-upgrade", "-y"];
++        let mut args = vec!["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "-o", APT_WAIT, "-o", "APT::Status-Fd=1", "install", "--only-upgrade", "-y"];
 +        args.extend(&apt);
 +        let result = stream(&args, true, password, &mut |line| match apt_status(line) {
 +            Some((part, what)) => report(Progress::Step { label: format!("{label} · {what}"), done: n * part / total }),
 +            None => report(Progress::Line(line.to_string())),
 +        });
 +        if let Err(e) = result {
-+            errors.push(format!("System: {e}"));
++            errors.push(format!("System: {}", explain(&e)));
++        } else if let Ok(left) = apt_updates() {
++            // apt can finish happily and still hold some back.
++            let held = left.iter().filter(|p| apt.contains(&p.id.as_str())).count();
++            if held > 0 {
++                errors.push(format!("System: apt held back {held} packages; they are still waiting"));
++            }
 +        }
 +        finished += n;
 +    }
@@ -18301,12 +18878,13 @@ index 0000000..a53482d
 +        report(Progress::Step { label: p.name.clone(), done: finished / total });
 +        let (args, root): (Vec<&str>, bool) = match p.kind {
 +            Kind::Flatpak => (vec!["flatpak", "update", "-y", "--noninteractive", &p.id], false),
++            Kind::Release => (vec!["sh", "-c", release_script(), "sh", &p.to, REPO, APP], false),
 +            Kind::Snap => (vec!["snap", "refresh", &p.id], true),
 +            _ => (vec!["fwupdmgr", "update", "-y", "--no-reboot-check", &p.id], true),
 +        };
-+        report(Progress::Line(format!("$ {}", args.join(" "))));
++        report(Progress::Line(if p.kind == Kind::Release { format!("$ install release {}", p.to) } else { format!("$ {}", args.join(" ")) }));
 +        if let Err(e) = stream(&args, root, password, &mut |line| report(Progress::Line(line.to_string()))) {
-+            errors.push(format!("{}: {e}", p.name));
++            errors.push(format!("{}: {}", p.name, explain(&e)));
 +        }
 +        finished += 1.0;
 +    }
@@ -18410,6 +18988,7 @@ index 0000000..a53482d
 +            }
 +        }
 +        Kind::Firmware => Err("Firmware can't be kept at a version".into()),
++        Kind::Release => Err("Leave it unticked to stay on this release".into()),
 +    }
 +}
 +
@@ -18465,6 +19044,24 @@ index 0000000..a53482d
 +        assert_eq!(what, "Unpacking libc6");
 +        assert!((apt_status("dlstatus:1:100:Retrieving file").unwrap().0 - 0.4).abs() < 0.001);
 +        assert!(apt_status("Reading package lists...").is_none());
++    }
++
++    #[test]
++    fn release_versions() {
++        assert!(release_update("v1.3.9", "v1.3.15").is_some());
++        assert!(release_update("v1.3.15", "v1.3.15").is_none());
++        assert!(release_update("v1.4.0", "v1.3.15").is_none());
++        assert!(release_update("v1.3.15", "v1.4.0; rm -rf ~").is_none());
++    }
++
++    #[test]
++    fn explains_failures() {
++        assert!(explain("While pulling x: Update is older than current version").contains("older build"));
++        assert!(explain("Could not get lock /var/lib/dpkg/lock-frontend").contains("Another installer"));
++        assert!(explain("Failed to fetch http://x  Temporary failure resolving 'x'").contains("connection"));
++        assert_eq!(explain("something odd"), "something odd");
++        assert_eq!(removal_status("pmstatus:vim:40.0:Removing vim").map(|p| p.round()), Some(0.0));
++        assert_eq!(removal_status("pmstatus:vim:100:Removed vim"), Some(1.0));
 +    }
 +
 +    #[test]
