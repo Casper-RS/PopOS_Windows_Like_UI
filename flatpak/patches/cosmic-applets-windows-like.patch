@@ -607,7 +607,7 @@ index ecee2da..ef8b7ec 100644
  anyhow.workspace = true
  cctk.workspace = true
 diff --git a/cosmic-app-list/src/app.rs b/cosmic-app-list/src/app.rs
-index 3e5a3a6..3eac91c 100755
+index 3e5a3a6..bb927f5 100755
 --- a/cosmic-app-list/src/app.rs
 +++ b/cosmic-app-list/src/app.rs
 @@ -1,6 +1,7 @@
@@ -852,12 +852,14 @@ index 3e5a3a6..3eac91c 100755
  }
  
  #[derive(Debug, Clone)]
-@@ -392,10 +521,34 @@ enum Message {
+@@ -392,10 +521,36 @@ enum Message {
      Wayland(WaylandUpdate),
      PinApp(u32),
      UnpinApp(u32),
 +    ToggleAutohide,
 +    /// Snap suggestions: put this window in the free half.
++    /// The picked window has settled: press the keys that snap it.
++    SnapKeys(ExtForeignToplevelHandleV1, crate::snap::Side),
 +    SnapPick(ExtForeignToplevelHandleV1),
 +    /// Snap suggestions: close without picking.
 +    SnapCancel,
@@ -887,7 +889,7 @@ index 3e5a3a6..3eac91c 100755
      GpuRequest(Option<Vec<Gpu>>),
      CloseRequested(window::Id),
      ClosePopup,
-@@ -423,6 +576,144 @@ enum Message {
+@@ -423,6 +578,168 @@ enum Message {
      Surface(surface::Action<Message>),
  }
  
@@ -907,6 +909,7 @@ index 3e5a3a6..3eac91c 100755
 +        if let Some(side) = side {
 +            self.snapped.push((handle.clone(), side));
 +        }
++        self.close_stale_assist();
 +        let side = side.filter(|s| may_open && before != Some(*s))?;
 +        if self.snap_ignore.as_ref() == Some(handle) {
 +            self.snap_ignore = None;
@@ -923,22 +926,41 @@ index 3e5a3a6..3eac91c 100755
 +        let mut reveal = wlui_common::Reveal::default();
 +        reveal.start();
 +        self.snap_assist = Some(crate::snap::Assist { surface, free: side.other(), reveal });
-+        Some(wlui_common::open_overlay(surface, "wlui-snap-assist"))
++        let open = wlui_common::open_overlay(surface, "wlui-snap-assist");
++        if self.has_wtype {
++            return Some(open);
++        }
++        // Installed since the taskbar started? Then picking snaps right away.
++        let wtype = Task::perform(async { crate::snap::has_wtype() }, |w| cosmic::Action::App(Message::HasWtype(w)));
++        Some(Task::batch([open, wtype]))
 +    }
 +
-+    /// Windows that could go in the free half: on this screen and workspace,
-+    /// not minimized, not snapped already, not the one just snapped.
++    /// Close the picker once it has nothing to do any more: its half got a
++    /// window some other way (dragged or keys), or the window it sits beside
++    /// is gone from its half.
++    fn close_stale_assist(&mut self) {
++        let Some(a) = &mut self.snap_assist else { return };
++        let filled = self.snapped.iter().any(|(_, s)| *s == a.free);
++        let alone = !self.snapped.iter().any(|(_, s)| *s == a.free.other());
++        if filled || alone {
++            a.reveal.close();
++        }
++    }
++
++    /// Windows that could go in the free half: any on a visible workspace, on
++    /// this screen or another, minimized ones too, not snapped here and not the
++    /// one just snapped.
 +    fn snap_candidates(&self, snapped: &ExtForeignToplevelHandleV1) -> Vec<(&ToplevelInfo, &DockItem)> {
-+        use cosmic::cctk::cosmic_protocols::toplevel_info::v1::client::zcosmic_toplevel_handle_v1::State;
 +        self.active_list
 +            .iter()
 +            .chain(self.pinned_list.iter())
 +            .flat_map(|item| item.toplevels.iter().map(move |(info, _)| (info, item)))
 +            .filter(|(info, _)| {
 +                info.foreign_toplevel != *snapped
-+                    && !info.state.contains(&State::Minimized)
 +                    && !self.snapped.iter().any(|(h, _)| *h == info.foreign_toplevel)
-+                    && self.is_on_current_monitor_and_workspace(info)
++                    && (self.active_workspaces.is_empty()
++                        || info.workspace.is_empty()
++                        || self.active_workspaces.iter().any(|w| info.workspace.contains(w)))
 +            })
 +            .collect()
 +    }
@@ -971,8 +993,12 @@ index 3e5a3a6..3eac91c 100755
 +                    button::custom(
 +                        column![
 +                            icon,
-+                            text::body(title).ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(2))),
++                            text::body(title)
++                                .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(2)))
++                                .width(Length::Fill)
++                                .align_x(Alignment::Center),
 +                        ]
++                        .width(Length::Fill)
 +                        .spacing(10)
 +                        .align_x(Alignment::Center),
 +                    )
@@ -997,7 +1023,7 @@ index 3e5a3a6..3eac91c 100755
 +            container(
 +                column![
 +                    text::body("Snap a window here").font(cosmic::font::semibold()),
-+                    grid,
++                    cosmic::widget::scrollable(grid).height(Length::Shrink),
 +                    text::caption(hint),
 +                ]
 +                .spacing(12),
@@ -1032,7 +1058,7 @@ index 3e5a3a6..3eac91c 100755
  fn index_in_list(
      mut list_len: usize,
      item_size: f32,
-@@ -488,21 +779,23 @@ fn toplevel_button<'a>(
+@@ -488,21 +805,23 @@ fn toplevel_button<'a>(
      handle: ExtForeignToplevelHandleV1,
      is_focused: bool,
      is_hovered: bool,
@@ -1063,7 +1089,7 @@ index 3e5a3a6..3eac91c 100755
                  width: border,
                  radius: 1.0.into(),
              },
-@@ -535,7 +828,7 @@ fn toplevel_button<'a>(
+@@ -535,7 +854,7 @@ fn toplevel_button<'a>(
      stack![preview, close_button_overlay]
          .apply(button::custom)
          .on_press(Message::Toggle(handle.clone()))
@@ -1072,7 +1098,7 @@ index 3e5a3a6..3eac91c 100755
          .width(Length::Fixed(TOPLEVEL_BUTTON_WIDTH))
          .height(Length::Fixed(TOPLEVEL_BUTTON_HEIGHT))
          .padding(4)
-@@ -547,7 +840,7 @@ fn toplevel_button<'a>(
+@@ -547,7 +866,7 @@ fn toplevel_button<'a>(
          .apply(Element::from)
  }
  
@@ -1081,7 +1107,7 @@ index 3e5a3a6..3eac91c 100755
      let radius = theme::active()
          .cosmic()
          .radius_m()
-@@ -558,12 +851,17 @@ fn window_menu_style(selected: bool) -> cosmic::theme::Button {
+@@ -558,12 +877,17 @@ fn window_menu_style(selected: bool) -> cosmic::theme::Button {
              let a = button::Catalog::active(theme, focused, selected, &Button::AppletMenu);
              button::Style {
                  background: if selected {
@@ -1102,7 +1128,7 @@ index 3e5a3a6..3eac91c 100755
                  border_radius: radius.into(),
                  outline_width: 0.0,
                  ..a
-@@ -643,6 +941,25 @@ fn find_desktop_entries<'a>(
+@@ -643,6 +967,25 @@ fn find_desktop_entries<'a>(
  }
  
  impl CosmicAppList {
@@ -1128,7 +1154,7 @@ index 3e5a3a6..3eac91c 100755
      // Cache all desktop entries to use when new apps are added to the dock.
      fn update_desktop_entries(&mut self) {
          self.desktop_entries = fde::Iter::new(fde::default_paths())
-@@ -841,6 +1158,22 @@ impl CosmicAppList {
+@@ -841,6 +1184,22 @@ impl CosmicAppList {
          self.currently_active_toplevel().contains(handle)
      }
  
@@ -1151,7 +1177,7 @@ index 3e5a3a6..3eac91c 100755
      // Check if a specific toplevel button is currently hovered
      fn is_hovered(&self, handle: &ExtForeignToplevelHandleV1) -> bool {
          self.hovered_toplevel.as_ref() == Some(handle)
-@@ -873,9 +1206,10 @@ impl cosmic::Application for CosmicAppList {
+@@ -873,9 +1232,10 @@ impl cosmic::Application for CosmicAppList {
  
          (
              app_list,
@@ -1165,7 +1191,7 @@ index 3e5a3a6..3eac91c 100755
          )
      }
  
-@@ -890,6 +1224,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -890,6 +1250,7 @@ impl cosmic::Application for CosmicAppList {
      fn update(&mut self, message: Self::Message) -> app::Task<Self::Message> {
          match message {
              Message::Popup(id, parent_window_id) => {
@@ -1173,7 +1199,7 @@ index 3e5a3a6..3eac91c 100755
                  if let Some(Popup {
                      parent,
                      id: popup_id,
-@@ -911,12 +1246,17 @@ impl cosmic::Application for CosmicAppList {
+@@ -911,12 +1272,17 @@ impl cosmic::Application for CosmicAppList {
                      .find(|t| t.id == id)
                      .cloned()
                  {
@@ -1191,7 +1217,7 @@ index 3e5a3a6..3eac91c 100755
                      let popup_task =
                          cosmic::surface::surface_task(cosmic::surface::action::app_popup(
                              move |_| LiveSettings::default(),
-@@ -998,50 +1338,23 @@ impl cosmic::Application for CosmicAppList {
+@@ -998,50 +1364,23 @@ impl cosmic::Application for CosmicAppList {
                          dock_item: toplevel_group.clone(),
                          popup_type: PopupType::ToplevelList,
                      });
@@ -1252,7 +1278,7 @@ index 3e5a3a6..3eac91c 100755
                                  popup_settings
                              },
                              None,
-@@ -1050,6 +1363,205 @@ impl cosmic::Application for CosmicAppList {
+@@ -1050,6 +1389,205 @@ impl cosmic::Application for CosmicAppList {
                      return popup_task;
                  }
              }
@@ -1458,7 +1484,7 @@ index 3e5a3a6..3eac91c 100755
              Message::ToplevelHoverChanged(handle, entering) => {
                  match (entering, &self.hovered_toplevel) {
                      (true, _) => self.hovered_toplevel = Some(handle),
-@@ -1089,6 +1601,98 @@ impl cosmic::Application for CosmicAppList {
+@@ -1089,6 +1627,143 @@ impl cosmic::Application for CosmicAppList {
                      return destroy_popup(popup_id);
                  }
              }
@@ -1510,14 +1536,59 @@ index 3e5a3a6..3eac91c 100755
 +                let Some(a) = self.snap_assist.take() else { return Task::none() };
 +                let (surface, free) = (a.surface, a.free);
 +                // Focus it, then COSMIC's Super+Shift+Arrow snaps the focused window.
++                // That only moves it within its own screen, so a window from
++                // another screen comes over here first.
++                let here = self
++                    .output_list
++                    .iter()
++                    .find(|(_, o)| o.name.as_deref() == Some(self.core.applet.output_name.as_str()))
++                    .map(|(output, _)| output.clone());
++                let picked = self
++                    .active_list
++                    .iter()
++                    .chain(self.pinned_list.iter())
++                    .flat_map(|item| &item.toplevels)
++                    .find(|(info, _)| info.foreign_toplevel == handle);
++                let minimized = picked.is_some_and(|(info, _)| info.state.contains(&State::Minimized));
++                let elsewhere = here.filter(|here| picked.is_some_and(|(info, _)| !info.output.contains(here)));
 +                if let Some(tx) = self.wayland_sender.as_ref() {
++                    if let Some(output) = elsewhere {
++                        if minimized {
++                            let _ = tx.send(WaylandRequest::Toplevel(ToplevelRequest::Activate(handle.clone())));
++                        }
++                        let _ = tx.send(WaylandRequest::Toplevel(ToplevelRequest::MoveToOutput(handle.clone(), output)));
++                    }
 +                    let _ = tx.send(WaylandRequest::Toplevel(ToplevelRequest::Activate(handle.clone())));
 +                }
-+                if self.has_wtype {
-+                    self.snap_ignore = Some(handle);
-+                    crate::snap::press_snap_keys(free);
++                let close = destroy_layer_surface(surface);
++                if !self.has_wtype {
++                    return close;
 +                }
-+                return destroy_layer_surface(surface);
++                // Look where it lands (restored or moved) before pressing keys.
++                let keys = Task::perform(sleep(Duration::from_millis(300)), move |()| {
++                    cosmic::Action::App(Message::SnapKeys(handle.clone(), free))
++                });
++                return Task::batch([close, keys]);
++            }
++            Message::SnapKeys(handle, free) => {
++                let now = self
++                    .output_list
++                    .iter()
++                    .find(|(_, o)| o.name.as_deref() == Some(self.core.applet.output_name.as_str()))
++                    .and_then(|(output, o)| {
++                        let (info, _) = self
++                            .active_list
++                            .iter()
++                            .chain(self.pinned_list.iter())
++                            .flat_map(|item| &item.toplevels)
++                            .find(|(info, _)| info.foreign_toplevel == handle)?;
++                        crate::snap::snapped_side(info, output, o.logical_size?)
++                    });
++                let presses = crate::snap::presses(now, free);
++                if presses > 0 {
++                    self.snap_ignore = Some(handle);
++                    crate::snap::press_snap_keys(free, presses);
++                }
 +            }
 +            Message::Badge(update) => {
 +                let key = update.app_id.to_lowercase();
@@ -1557,7 +1628,7 @@ index 3e5a3a6..3eac91c 100755
              Message::Activate(handle) => {
                  if let Some(tx) = self.wayland_sender.as_ref() {
                      let _ = tx.send(WaylandRequest::Toplevel(ToplevelRequest::Activate(handle)));
-@@ -1194,7 +1798,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1194,7 +1869,7 @@ impl cosmic::Application for CosmicAppList {
                      PanelAnchor::Top | PanelAnchor::Bottom => x as f32,
                      PanelAnchor::Left | PanelAnchor::Right => y as f32,
                  };
@@ -1566,7 +1637,7 @@ index 3e5a3a6..3eac91c 100755
                  let index = index_in_list(num_pinned, item_size as f32, 4.0, None, pos_in_list);
                  self.dnd_offer = Some(DndOffer {
                      preview_index: index,
-@@ -1216,7 +1820,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1216,7 +1891,7 @@ impl cosmic::Application for CosmicAppList {
                      PanelAnchor::Top | PanelAnchor::Bottom => x as f32,
                      PanelAnchor::Left | PanelAnchor::Right => y as f32,
                  };
@@ -1575,7 +1646,7 @@ index 3e5a3a6..3eac91c 100755
                  let index = index_in_list(
                      num_pinned,
                      item_size as f32,
-@@ -1310,6 +1914,19 @@ impl cosmic::Application for CosmicAppList {
+@@ -1310,6 +1985,19 @@ impl cosmic::Application for CosmicAppList {
                  }
              }
              Message::Wayland(event) => {
@@ -1595,7 +1666,16 @@ index 3e5a3a6..3eac91c 100755
                  match event {
                      WaylandUpdate::Init(tx) => {
                          self.wayland_sender.replace(tx);
-@@ -1503,6 +2120,19 @@ impl cosmic::Application for CosmicAppList {
+@@ -1391,6 +2079,8 @@ impl cosmic::Application for CosmicAppList {
+                                     .retain(|(info, _)| info.foreign_toplevel != handle);
+                             }
+                             self.active_list.retain(|t| !t.toplevels.is_empty());
++                            self.snapped.retain(|(h, _)| *h != handle);
++                            self.close_stale_assist();
+ 
+                             if let Some(popup) = &mut self.popup
+                                 && popup.popup_type == PopupType::ToplevelList
+@@ -1503,6 +2193,19 @@ impl cosmic::Application for CosmicAppList {
                                      .map(|(k, v)| (k.clone(), v.clone())),
                              );
                          }
@@ -1615,7 +1695,7 @@ index 3e5a3a6..3eac91c 100755
                          tokio::spawn(async move {
                              cosmic::desktop::spawn_desktop_exec(
                                  exec,
-@@ -1540,6 +2170,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1540,6 +2243,7 @@ impl cosmic::Application for CosmicAppList {
                  }
              },
              Message::ClosePopup => {
@@ -1623,7 +1703,7 @@ index 3e5a3a6..3eac91c 100755
                  if let Some(p) = self.popup.take() {
                      return destroy_popup(p.id);
                  }
-@@ -1590,6 +2221,9 @@ impl cosmic::Application for CosmicAppList {
+@@ -1590,6 +2294,9 @@ impl cosmic::Application for CosmicAppList {
                          .collect();
              }
              Message::CloseRequested(id) => {
@@ -1633,7 +1713,7 @@ index 3e5a3a6..3eac91c 100755
                  if Some(id) == self.popup.as_ref().map(|p| p.id) {
                      self.popup = None;
                  }
-@@ -1753,6 +2387,34 @@ impl cosmic::Application for CosmicAppList {
+@@ -1753,6 +2460,34 @@ impl cosmic::Application for CosmicAppList {
      }
  
      fn view(&self) -> Element<'_, Message> {
@@ -1668,7 +1748,7 @@ index 3e5a3a6..3eac91c 100755
          let focused_item = self.currently_active_toplevel();
          let theme = self.core.system_theme();
          let dot_radius = theme.cosmic().radius_xs();
-@@ -1781,9 +2443,17 @@ impl cosmic::Application for CosmicAppList {
+@@ -1781,9 +2516,17 @@ impl cosmic::Application for CosmicAppList {
          } else {
              0
          };
@@ -1686,7 +1766,7 @@ index 3e5a3a6..3eac91c 100755
              .rev()
              .filter(|f| {
                  if favorite_to_remove > 0 && f.toplevels.is_empty() {
-@@ -1810,20 +2480,21 @@ impl cosmic::Application for CosmicAppList {
+@@ -1810,20 +2553,21 @@ impl cosmic::Application for CosmicAppList {
                          dock_item.as_icon(
                              &self.core.applet,
                              self.rectangle_tracker.as_ref(),
@@ -1710,7 +1790,7 @@ index 3e5a3a6..3eac91c 100755
                          Message::Surface,
                          None,
                      )
-@@ -1877,6 +2548,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1877,6 +2621,7 @@ impl cosmic::Application for CosmicAppList {
                      dot_radius,
                      self.core.main_window_id().unwrap(),
                      Some(&|info| self.is_on_current_monitor_and_workspace(info)),
@@ -1718,7 +1798,7 @@ index 3e5a3a6..3eac91c 100755
                  ),
              );
          } else if self.is_listening_for_dnd && self.pinned_list.is_empty() {
-@@ -1894,6 +2566,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -1894,6 +2639,7 @@ impl cosmic::Application for CosmicAppList {
          let filtered_active_list: Vec<_> = self
              .active_list
              .iter()
@@ -1726,7 +1806,7 @@ index 3e5a3a6..3eac91c 100755
              .filter(|dock_item| {
                  dock_item.toplevels.iter().any(|(toplevel_info, _)| {
                      self.is_on_current_monitor_and_workspace(toplevel_info)
-@@ -1923,20 +2596,21 @@ impl cosmic::Application for CosmicAppList {
+@@ -1923,20 +2669,21 @@ impl cosmic::Application for CosmicAppList {
                              dock_item.as_icon(
                                  &self.core.applet,
                                  self.rectangle_tracker.as_ref(),
@@ -1750,7 +1830,7 @@ index 3e5a3a6..3eac91c 100755
                              Message::Surface,
                              None,
                          )
-@@ -2072,6 +2746,10 @@ impl cosmic::Application for CosmicAppList {
+@@ -2072,6 +2819,10 @@ impl cosmic::Application for CosmicAppList {
              }
          }
  
@@ -1761,7 +1841,7 @@ index 3e5a3a6..3eac91c 100755
          self.core
              .applet
              .autosize_window(content)
-@@ -2080,8 +2758,38 @@ impl cosmic::Application for CosmicAppList {
+@@ -2080,8 +2831,38 @@ impl cosmic::Application for CosmicAppList {
      }
  
      fn view_window(&self, id: window::Id) -> Element<'_, Message> {
@@ -1800,7 +1880,7 @@ index 3e5a3a6..3eac91c 100755
          if let Some((_, item, _, _)) = self.dnd_source.as_ref().filter(|s| s.0 == id) {
              cosmic::widget::icon(
                  fde::IconSource::from_unknown(item.desktop_info.icon().unwrap_or_default())
-@@ -2130,6 +2838,57 @@ impl cosmic::Application for CosmicAppList {
+@@ -2130,6 +2911,57 @@ impl cosmic::Application for CosmicAppList {
                      let mut content =
                          menu::menu_column::MenuColumn::with_capacity(4).align_x(Alignment::Center);
  
@@ -1858,7 +1938,7 @@ index 3e5a3a6..3eac91c 100755
                      if let Some(exec) = desktop_info.exec() {
                          if !toplevels.is_empty() {
                              content =
-@@ -2221,6 +2980,24 @@ impl cosmic::Application for CosmicAppList {
+@@ -2221,6 +3053,24 @@ impl cosmic::Application for CosmicAppList {
                          }),
                      );
  
@@ -1883,7 +1963,7 @@ index 3e5a3a6..3eac91c 100755
                      if !toplevels.is_empty() {
                          content = content.push(divider::horizontal::light());
                          content = match toplevels.len() {
-@@ -2234,13 +3011,13 @@ impl cosmic::Application for CosmicAppList {
+@@ -2234,13 +3084,13 @@ impl cosmic::Application for CosmicAppList {
                              ),
                          };
                      }
@@ -1900,7 +1980,7 @@ index 3e5a3a6..3eac91c 100755
                          )
                          .limits(
                              Limits::NONE
-@@ -2251,7 +3028,28 @@ impl cosmic::Application for CosmicAppList {
+@@ -2251,7 +3101,28 @@ impl cosmic::Application for CosmicAppList {
                          )
                          .into()
                  }
@@ -1930,7 +2010,7 @@ index 3e5a3a6..3eac91c 100755
                      PanelAnchor::Left | PanelAnchor::Right => {
                          let mut content =
                              column![].padding(8).align_x(Alignment::Center).spacing(8);
-@@ -2262,13 +3060,17 @@ impl cosmic::Application for CosmicAppList {
+@@ -2262,13 +3133,17 @@ impl cosmic::Application for CosmicAppList {
                                  info.foreign_toplevel.clone(),
                                  self.is_focused(&info.foreign_toplevel),
                                  self.is_hovered(&info.foreign_toplevel),
@@ -1953,7 +2033,7 @@ index 3e5a3a6..3eac91c 100755
                      }
                      PanelAnchor::Bottom | PanelAnchor::Top => {
                          let mut content = row![].padding(8).align_y(Alignment::Center).spacing(8);
-@@ -2279,15 +3081,20 @@ impl cosmic::Application for CosmicAppList {
+@@ -2279,15 +3154,20 @@ impl cosmic::Application for CosmicAppList {
                                  info.foreign_toplevel.clone(),
                                  self.is_focused(&info.foreign_toplevel),
                                  self.is_hovered(&info.foreign_toplevel),
@@ -1980,7 +2060,7 @@ index 3e5a3a6..3eac91c 100755
              }
          } else if self
              .overflow_active_popup
-@@ -2339,6 +3146,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -2339,6 +3219,7 @@ impl cosmic::Application for CosmicAppList {
                                  dot_radius,
                                  id,
                                  Some(&|info| self.is_on_current_monitor_and_workspace(info)),
@@ -1988,7 +2068,7 @@ index 3e5a3a6..3eac91c 100755
                              ),
                              dock_item
                                  .desktop_info
-@@ -2379,14 +3187,8 @@ impl cosmic::Application for CosmicAppList {
+@@ -2379,14 +3260,8 @@ impl cosmic::Application for CosmicAppList {
              };
              self.core
                  .applet
@@ -2005,7 +2085,7 @@ index 3e5a3a6..3eac91c 100755
                  .into()
          } else if self
              .overflow_favorites_popup
-@@ -2447,6 +3249,7 @@ impl cosmic::Application for CosmicAppList {
+@@ -2447,6 +3322,7 @@ impl cosmic::Application for CosmicAppList {
                                  dot_radius,
                                  id,
                                  Some(&|info| self.is_on_current_monitor_and_workspace(info)),
@@ -2013,7 +2093,7 @@ index 3e5a3a6..3eac91c 100755
                              ),
                              dock_item
                                  .desktop_info
-@@ -2486,14 +3289,8 @@ impl cosmic::Application for CosmicAppList {
+@@ -2486,14 +3362,8 @@ impl cosmic::Application for CosmicAppList {
              };
              self.core
                  .applet
@@ -2030,7 +2110,7 @@ index 3e5a3a6..3eac91c 100755
                  .into()
          } else {
              let suggested = self.core.applet.suggested_size(false);
-@@ -2505,8 +3302,29 @@ impl cosmic::Application for CosmicAppList {
+@@ -2505,8 +3375,29 @@ impl cosmic::Application for CosmicAppList {
      }
  
      fn subscription(&self) -> Subscription<Message> {
@@ -2060,7 +2140,7 @@ index 3e5a3a6..3eac91c 100755
              listen_with(|e, _, id| match e {
                  cosmic::iced::core::Event::PlatformSpecific(event::PlatformSpecific::Wayland(
                      event::wayland::Event::Seat(e, seat),
-@@ -2517,6 +3335,14 @@ impl cosmic::Application for CosmicAppList {
+@@ -2517,6 +3408,14 @@ impl cosmic::Application for CosmicAppList {
                  cosmic::iced::core::Event::Mouse(
                      cosmic::iced::core::mouse::Event::ButtonPressed(_),
                  ) => Some(Message::Pressed(id)),
@@ -2075,7 +2155,7 @@ index 3e5a3a6..3eac91c 100755
                  _ => None,
              }),
              rectangle_tracker_subscription(0).map(|update| Message::Rectangle(update.1)),
-@@ -2596,3 +3422,139 @@ impl AsMimeTypes for DndPathBuf {
+@@ -2596,3 +3495,139 @@ impl AsMimeTypes for DndPathBuf {
          Some(Cow::Owned(self.0.to_str()?.as_bytes().to_vec()))
      }
  }
@@ -2765,10 +2845,10 @@ index 51079cc..6cfccb0 100644
  mod wayland_subscription;
 diff --git a/cosmic-app-list/src/snap.rs b/cosmic-app-list/src/snap.rs
 new file mode 100644
-index 0000000..da85a60
+index 0000000..30f4e49
 --- /dev/null
 +++ b/cosmic-app-list/src/snap.rs
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,147 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Snap suggestions, like Windows' Snap Assist: after you snap a window to one
@@ -2845,9 +2925,29 @@ index 0000000..da85a60
 +
 +/// Snap the focused window into `side` by pressing COSMIC's Super+Shift+Arrow
 +/// on the host, a moment after it was focused.
-+pub fn press_snap_keys(side: Side) {
-+    let script = format!("sleep 0.2; exec wtype -M logo -M shift -k {} -m shift -m logo", side.key());
-+    let _ = std::process::Command::new("flatpak-spawn").args(["--host", "sh", "-c", &script]).spawn();
++pub fn press_snap_keys(side: Side, presses: usize) {
++    let script = snap_script(side, presses);
++    wlui_common::spawn(std::process::Command::new("flatpak-spawn").args(["--host", "sh", "-c", &script]));
++}
++
++/// COSMIC switches to wtype's keyboard layout at its first key, which drops
++/// the modifiers held at that moment. So a lone Shift goes first, and Super and
++/// Shift are only held after the switch.
++fn snap_script(side: Side, presses: usize) -> String {
++    let keys = format!("-k {} ", side.key()).repeat(presses);
++    format!("sleep 0.2; exec wtype -k Shift_L -M logo -M shift {keys}-m shift -m logo")
++}
++
++/// How often to press the arrow for a window that is at `now`. COSMIC
++/// remembers a snap across minimizing and screens: the same side again sends
++/// the window to the next screen, and from the other side the first press only
++/// maximizes it.
++pub fn presses(now: Option<Side>, want: Side) -> usize {
++    match now {
++        Some(side) if side == want => 0,
++        Some(_) => 2,
++        None => 1,
++    }
 +}
 +
 +/// Whether `wtype` is installed on the host.
@@ -2872,6 +2972,21 @@ index 0000000..da85a60
 +    }
 +
 +    #[test]
++    fn a_key_goes_before_the_modifiers() {
++        let script = snap_script(Side::Right, 1);
++        assert!(script.find("-k Shift_L").unwrap() < script.find("-M logo").unwrap());
++        assert!(script.contains("-k Right"));
++    }
++
++    #[test]
++    fn presses_depend_on_where_the_window_is() {
++        assert_eq!(presses(None, Side::Right), 1);
++        assert_eq!(presses(Some(Side::Right), Side::Right), 0);
++        assert_eq!(presses(Some(Side::Left), Side::Right), 2);
++        assert_eq!(snap_script(Side::Left, 2).matches("-k Left").count(), 2);
++    }
++
++    #[test]
 +    fn halves() {
 +        assert_eq!(with_geometry(0, 0, 960, 1080), Some(Side::Left));
 +        assert_eq!(with_geometry(960, 0, 960, 1080), Some(Side::Right));
@@ -2881,6 +2996,46 @@ index 0000000..da85a60
 +        assert_eq!(Side::Left.other(), Side::Right);
 +    }
 +}
+diff --git a/cosmic-app-list/src/wayland_handler.rs b/cosmic-app-list/src/wayland_handler.rs
+index 03c1697..d9380cc 100644
+--- a/cosmic-app-list/src/wayland_handler.rs
++++ b/cosmic-app-list/src/wayland_handler.rs
+@@ -631,6 +631,22 @@ pub(crate) fn wayland_handler(
+                             }
+                         }
+                     }
++                    ToplevelRequest::MoveToOutput(handle, output) => {
++                        let workspace = state
++                            .workspace_state
++                            .workspace_groups()
++                            .filter(|group| group.outputs.contains(&output))
++                            .flat_map(|group| &group.workspaces)
++                            .filter_map(|w| state.workspace_state.workspace_info(w))
++                            .find(|w| w.state.contains(WorkspaceUpdateState::Active))
++                            .map(|w| w.handle.clone());
++                        if let (Some(cosmic_toplevel), Some(workspace)) = (state.cosmic_toplevel(&handle), workspace) {
++                            let manager = &state.toplevel_manager_state.manager;
++                            if cosmic::cctk::wayland_client::Proxy::version(manager) >= 4 {
++                                manager.move_to_ext_workspace(&cosmic_toplevel, &workspace, &output);
++                            }
++                        }
++                    }
+                     ToplevelRequest::Minimize(handle) => {
+                         if let Some(cosmic_toplevel) = state.cosmic_toplevel(&handle) {
+                             let manager = &state.toplevel_manager_state.manager;
+diff --git a/cosmic-app-list/src/wayland_subscription.rs b/cosmic-app-list/src/wayland_subscription.rs
+index 766e3ae..4e9abc7 100644
+--- a/cosmic-app-list/src/wayland_subscription.rs
++++ b/cosmic-app-list/src/wayland_subscription.rs
+@@ -151,6 +151,8 @@ pub enum WaylandRequest {
+ #[derive(Debug, Clone)]
+ pub enum ToplevelRequest {
+     Activate(ExtForeignToplevelHandleV1),
++    /// Move the window to the active workspace of another screen.
++    MoveToOutput(ExtForeignToplevelHandleV1, cosmic::cctk::wayland_client::protocol::wl_output::WlOutput),
+     Minimize(ExtForeignToplevelHandleV1),
+     Quit(ExtForeignToplevelHandleV1),
+ }
 diff --git a/cosmic-applet-input-sources/Cargo.toml b/cosmic-applet-input-sources/Cargo.toml
 index 4f1b3b8..d241ed6 100644
 --- a/cosmic-applet-input-sources/Cargo.toml
@@ -3127,13 +3282,14 @@ index b07cc15..2ed9189 100644
  i18n-embed.workspace = true
  libcosmic.workspace = true
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
-index c75d3e0..96c307c 100644
+index c75d3e0..e4d281c 100644
 --- a/cosmic-applet-power/src/lib.rs
 +++ b/cosmic-applet-power/src/lib.rs
-@@ -1,10 +1,11 @@
+@@ -1,10 +1,12 @@
  // Copyright 2023 System76 <info@system76.com>
  // SPDX-License-Identifier: GPL-3.0-only
  
++use cosmic::iced::futures::{SinkExt, StreamExt, channel::mpsc::Sender};
 +use wlui_common::GlassPopup;
  use cosmic::{
      Element, Task, app,
@@ -3143,7 +3299,7 @@ index c75d3e0..96c307c 100644
          token::subscription::{TokenRequest, TokenUpdate, activation_token_subscription},
      },
      cctk::sctk::reexports::calloop,
-@@ -16,7 +17,14 @@ use cosmic::{
+@@ -16,7 +18,14 @@ use cosmic::{
          window,
      },
      surface, theme,
@@ -3159,7 +3315,7 @@ index c75d3e0..96c307c 100644
  };
  use std::sync::LazyLock;
  
-@@ -32,6 +40,7 @@ use zbus::Connection;
+@@ -32,6 +41,7 @@ use zbus::Connection;
  pub mod cosmic_session;
  mod localize;
  pub mod session_manager;
@@ -3167,7 +3323,7 @@ index c75d3e0..96c307c 100644
  
  use crate::{cosmic_session::CosmicSessionProxy, session_manager::SessionManagerProxy};
  
-@@ -48,6 +57,26 @@ struct Power {
+@@ -48,6 +58,26 @@ struct Power {
      core: cosmic::app::Core,
      icon_name: String,
      popup: Option<window::Id>,
@@ -3194,7 +3350,7 @@ index c75d3e0..96c307c 100644
      token_tx: Option<calloop::channel::Sender<TokenRequest>>,
      subsurface_id: window::Id,
  }
-@@ -74,15 +103,49 @@ impl PowerAction {
+@@ -74,15 +104,51 @@ impl PowerAction {
      }
  }
  
@@ -3219,6 +3375,8 @@ index c75d3e0..96c307c 100644
 +
  #[derive(Debug, Clone)]
  enum Message {
++    /// Another panel is opening: the Start menu gets out of its way.
++    PanelOpened,
      Action(PowerAction),
      TogglePopup,
      OpenSettings,
@@ -3244,7 +3402,7 @@ index c75d3e0..96c307c 100644
  }
  
  impl cosmic::Application for Power {
-@@ -107,6 +170,20 @@ impl cosmic::Application for Power {
+@@ -107,6 +173,20 @@ impl cosmic::Application for Power {
                  subsurface_id: window::Id::unique(),
                  token_tx: None,
                  popup: Option::default(),
@@ -3265,7 +3423,7 @@ index c75d3e0..96c307c 100644
              },
              Task::none(),
          )
-@@ -119,30 +196,49 @@ impl cosmic::Application for Power {
+@@ -119,30 +199,54 @@ impl cosmic::Application for Power {
      fn update(&mut self, message: Self::Message) -> app::Task<Self::Message> {
          match message {
              Message::TogglePopup => {
@@ -3314,14 +3472,19 @@ index c75d3e0..96c307c 100644
 +                    return Task::batch([open, cosmic::widget::text_input::focus(SEARCH_ID.clone())]);
                  }
              }
++            Message::PanelOpened => {
++                if self.popup.is_some() && !self.reveal.closing() {
++                    return self.update(Message::TogglePopup);
++                }
++            }
 +            Message::OpenUiSettings => {
-+                let _ = std::process::Command::new("wlui-settings").spawn();
++                wlui_common::spawn(&mut std::process::Command::new("wlui-settings"));
 +                return self.update(Message::TogglePopup);
 +            }
              Message::OpenSettings => {
                  let exec = "cosmic-settings".to_string();
                  if let Some(tx) = self.token_tx.as_ref() {
-@@ -180,11 +276,103 @@ impl cosmic::Application for Power {
+@@ -180,11 +284,103 @@ impl cosmic::Application for Power {
                      eprintln!("cosmic-applet-power ERROR: '{e}'");
                  }
              }
@@ -3425,7 +3588,7 @@ index c75d3e0..96c307c 100644
              Message::Token(u) => match u {
                  TokenUpdate::Init(tx) => {
                      self.token_tx = Some(tx);
-@@ -209,6 +397,37 @@ impl cosmic::Application for Power {
+@@ -209,6 +405,37 @@ impl cosmic::Application for Power {
      }
  
      fn view(&self) -> Element<'_, Message> {
@@ -3463,7 +3626,7 @@ index c75d3e0..96c307c 100644
          self.core
              .applet
              .icon_button(&self.icon_name)
-@@ -217,69 +436,39 @@ impl cosmic::Application for Power {
+@@ -217,69 +444,39 @@ impl cosmic::Application for Power {
      }
  
      fn view_window(&self, id: window::Id) -> Element<'_, Message> {
@@ -3561,12 +3724,15 @@ index c75d3e0..96c307c 100644
          } else {
              //panic!("no view for window {}", id.0)
              widget::text("").into()
-@@ -287,7 +476,11 @@ impl cosmic::Application for Power {
+@@ -287,7 +484,14 @@ impl cosmic::Application for Power {
      }
  
      fn subscription(&self) -> Subscription<Message> {
 -        activation_token_subscription(0).map(Message::Token)
++        // While the menu is open: another panel opening closes it.
++        let others = if self.popup.is_some() { panels_opening() } else { Subscription::none() };
 +        Subscription::batch([
++            others,
 +            activation_token_subscription(0).map(Message::Token),
 +            rectangle_tracker_subscription(0).map(|u| Message::Rectangle(u.1)),
 +            wlui_common::frames(self.reveal.running() || self.reveal.closing()).map(|_| Message::Frame),
@@ -3574,10 +3740,37 @@ index c75d3e0..96c307c 100644
      }
  
      fn style(&self) -> Option<iced::theme::Style> {
-@@ -295,6 +488,292 @@ impl cosmic::Application for Power {
+@@ -295,6 +499,319 @@ impl cosmic::Application for Power {
      }
  }
  
++/// Fires when search, the clipboard or a tray panel opens.
++fn panels_opening() -> Subscription<Message> {
++    struct PanelsOpening;
++    Subscription::run_with(std::any::TypeId::of::<PanelsOpening>(), |_| {
++        cosmic::iced::stream::channel(4, |mut output: Sender<Message>| async move {
++            if let Err(err) = listen_for_panels(&mut output).await {
++                tracing::error!("panel signal: {err}");
++            }
++            std::future::pending::<()>().await;
++        })
++    })
++}
++
++async fn listen_for_panels(output: &mut Sender<Message>) -> zbus::Result<()> {
++    let conn = zbus::Connection::session().await?;
++    let rule = zbus::MatchRule::builder()
++        .msg_type(zbus::message::Type::Signal)
++        .interface(wlui_common::PANEL_SIGNALS)?
++        .member("Opened")?
++        .build();
++    let mut signals = zbus::MessageStream::for_match_rule(rule, &conn, None).await?;
++    while signals.next().await.is_some() {
++        let _ = output.send(Message::PanelOpened).await;
++    }
++    Ok(())
++}
++
 +const START_WIDTH: f32 = 660.0;
 +const START_HEIGHT: f32 = 600.0;
 +const GRID_COLUMNS: usize = 6;
@@ -3867,7 +4060,7 @@ index c75d3e0..96c307c 100644
  fn power_buttons(name: &str, on_press: Message) -> button::Button<'_, Message> {
      button::custom(
          widget::container(text_icon(name, 40))
-@@ -381,3 +860,74 @@ async fn log_out() -> zbus::Result<()> {
+@@ -381,3 +898,74 @@ async fn log_out() -> zbus::Result<()> {
      }
      Ok(())
  }
@@ -5995,7 +6188,7 @@ index 0000000..1b806d8
 +    ("➿️", "double curly loop"),
 +];
 diff --git a/cosmic-panel-button/src/lib.rs b/cosmic-panel-button/src/lib.rs
-index 68c55af..0ce4359 100644
+index 68c55af..6b606e4 100644
 --- a/cosmic-panel-button/src/lib.rs
 +++ b/cosmic-panel-button/src/lib.rs
 @@ -15,10 +15,20 @@ use cosmic::{
@@ -6387,7 +6580,7 @@ index 68c55af..0ce4359 100644
          // currently, panel being anchored to the left or right is a hard
          // override for icon, later if text is updated to wrap, we may
          // use Override::Text to override this behavior
-@@ -201,15 +512,151 @@ impl cosmic::Application for Button {
+@@ -201,15 +512,152 @@ impl cosmic::Application for Button {
      }
  
      fn subscription(&self) -> iced::Subscription<Self::Message> {
@@ -6495,6 +6688,7 @@ index 68c55af..0ce4359 100644
 +        let id = iced::window::Id::unique();
 +        self.popup = Some(id);
 +        self.reveal.start();
++        wlui_common::announce_panel();
 +        layer_surface::get_layer_surface(SctkLayerSurfaceSettings {
 +            id,
 +            layer: layer_surface::Layer::Overlay,
@@ -6540,7 +6734,7 @@ index 68c55af..0ce4359 100644
  pub fn run() -> iced::Result {
      let id = env::args()
          .nth(1)
-@@ -242,3 +689,39 @@ pub fn run() -> iced::Result {
+@@ -242,3 +690,39 @@ pub fn run() -> iced::Result {
      });
      cosmic::applet::run::<Button>(desktop)
  }
@@ -7880,10 +8074,10 @@ index 0000000..a6d8623
 +wayland-protocols-misc = { version = "0.3", features = ["client"] }
 diff --git a/wlui-clipboard/src/main.rs b/wlui-clipboard/src/main.rs
 new file mode 100644
-index 0000000..ff97d50
+index 0000000..c2ce5ee
 --- /dev/null
 +++ b/wlui-clipboard/src/main.rs
-@@ -0,0 +1,513 @@
+@@ -0,0 +1,514 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! Windows-style clipboard history. Runs in the background from login and
@@ -8067,6 +8261,7 @@ index 0000000..ff97d50
 +            return Task::none();
 +        }
 +        self.reveal.start();
++        wlui_common::announce_panel();
 +        let id = window::Id::unique();
 +        tracing::debug!("opening {id:?}");
 +        self.surface = Some(id);
@@ -9316,10 +9511,10 @@ index 0000000..ac800cb
 +}
 diff --git a/wlui-common/src/lib.rs b/wlui-common/src/lib.rs
 new file mode 100644
-index 0000000..4cc4c9d
+index 0000000..89ce0b4
 --- /dev/null
 +++ b/wlui-common/src/lib.rs
-@@ -0,0 +1,453 @@
+@@ -0,0 +1,472 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The pieces every Windows-like UI applet shares: the glass panel look, the
@@ -9540,9 +9735,28 @@ index 0000000..4cc4c9d
 +    })
 +}
 +
++/// Start a program without waiting for it, and still clean up when it ends
++/// (a child nobody waits for stays behind as a dead process).
++pub fn spawn(cmd: &mut Command) {
++    if let Ok(mut child) = cmd.spawn() {
++        std::thread::spawn(move || child.wait());
++    }
++}
++
++/// The D-Bus signal a panel sends as it opens, so the Start menu (another
++/// program) can get out of its way.
++pub const PANEL_SIGNALS: &str = "io.github.casper_rs.PopOSWindowsLikeUI.Panel";
++
++/// Tell the other applets that a panel is opening.
++pub fn announce_panel() {
++    let signal = format!("{PANEL_SIGNALS}.Opened");
++    spawn(Command::new("gdbus").args(["emit", "--session", "--object-path", "/io/github/casper_rs/PopOSWindowsLikeUI", "--signal", &signal]));
++}
++
 +/// Open an overlay layer over the whole monitor. Panels are drawn inside it,
 +/// so a click anywhere outside the panel can close it.
 +pub fn open_overlay<M: 'static>(id: Id, namespace: &str) -> Task<cosmic::Action<M>> {
++    announce_panel();
 +    get_layer_surface(SctkLayerSurfaceSettings {
 +        id,
 +        layer: layer_surface::Layer::Overlay,
@@ -9862,10 +10076,10 @@ index 0000000..818bac2
 +}
 diff --git a/wlui-common/src/popup.rs b/wlui-common/src/popup.rs
 new file mode 100644
-index 0000000..c2eba74
+index 0000000..91ca003
 --- /dev/null
 +++ b/wlui-common/src/popup.rs
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,79 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! The popups inside the Software and Settings windows: a question over a
@@ -9891,7 +10105,8 @@ index 0000000..c2eba74
 +        }));
 +    iced::widget::stack![
 +        iced::widget::opaque(widget::mouse_area(scrim).on_press(cancel)),
-+        widget::container(iced::widget::opaque(widget::mouse_area(card).on_press(ignore)))
++        // Taller than the window: it scrolls, so the buttons stay reachable.
++        widget::container(widget::scrollable(iced::widget::opaque(widget::mouse_area(card).on_press(ignore))).width(Length::Shrink).height(Length::Shrink))
 +            .center(Length::Fill)
 +            .padding(iced::Padding { top: (1.0 - progress) * 28.0, ..Default::default() }),
 +    ]
@@ -11013,7 +11228,7 @@ index 0000000..e9b9eaa
 +wlui-common = { path = "../wlui-common" }
 diff --git a/wlui-network/src/main.rs b/wlui-network/src/main.rs
 new file mode 100644
-index 0000000..fecaa11
+index 0000000..359b53b
 --- /dev/null
 +++ b/wlui-network/src/main.rs
 @@ -0,0 +1,917 @@
@@ -11328,7 +11543,7 @@ index 0000000..fecaa11
 +            }
 +            Message::Quick(m) => self.quick.update(m),
 +            Message::Settings(page) => {
-+                let _ = std::process::Command::new("cosmic-settings").arg(page).spawn();
++                wlui_common::spawn(std::process::Command::new("cosmic-settings").arg(page));
 +                return self.close();
 +            }
 +        }
@@ -14289,7 +14504,7 @@ index 0000000..da9634b
 +}
 diff --git a/wlui-settings/src/main.rs b/wlui-settings/src/main.rs
 new file mode 100644
-index 0000000..3912b1c
+index 0000000..2b23cf7
 --- /dev/null
 +++ b/wlui-settings/src/main.rs
 @@ -0,0 +1,899 @@
@@ -14632,10 +14847,10 @@ index 0000000..3912b1c
 +                    } else {
 +                        "xdg-open https://github.com/Casper-RS/driftpaper"
 +                    };
-+                    let _ = std::process::Command::new("flatpak-spawn").args(["--host", "sh", "-c", target]).spawn();
++                    wlui_common::spawn(std::process::Command::new("flatpak-spawn").args(["--host", "sh", "-c", target]));
 +                }
 +                "shortcuts" => {
-+                    let _ = std::process::Command::new("cosmic-settings").arg("keyboard").spawn();
++                    wlui_common::spawn(std::process::Command::new("cosmic-settings").arg("keyboard"));
 +                }
 +                "update" => match self.update.clone() {
 +                    Update::Latest(tag) if Some(&tag) != store::installed_version().as_ref() => {
@@ -14674,7 +14889,7 @@ index 0000000..3912b1c
 +            Message::Frame | Message::Ignore => {}
 +            Message::Resized(w) => self.width = w,
 +            Message::OpenCosmicSettings => {
-+                let _ = std::process::Command::new("cosmic-settings").spawn();
++                wlui_common::spawn(&mut std::process::Command::new("cosmic-settings"));
 +            }
 +            Message::Uninstall(go) => {
 +                self.confirm_uninstall = false;
@@ -16313,7 +16528,7 @@ index 0000000..667aee4
 +}
 diff --git a/wlui-software/src/main.rs b/wlui-software/src/main.rs
 new file mode 100644
-index 0000000..02b7f3b
+index 0000000..eeed587
 --- /dev/null
 +++ b/wlui-software/src/main.rs
 @@ -0,0 +1,2163 @@
@@ -17188,7 +17403,7 @@ index 0000000..02b7f3b
 +                }
 +            }
 +            Message::OpenWeb(url) => {
-+                let _ = std::process::Command::new("flatpak-spawn").args(["--host", "xdg-open", &url]).spawn();
++                wlui_common::spawn(std::process::Command::new("flatpak-spawn").args(["--host", "xdg-open", &url]));
 +            }
 +            Message::InstallProgress(part, doing) => {
 +                if let Some(i) = &mut self.install {
@@ -17506,7 +17721,7 @@ index 0000000..02b7f3b
 +                        widget::container(widget::scrollable(
 +                            widget::container(widget::text::body(d.description.clone()).width(Length::Fill)).padding([0, 12, 0, 0]),
 +                        ))
-+                        .max_height(200.0),
++                        .max_height(160.0),
 +                    );
 +                }
 +                let mut facts = widget::column::with_capacity(d.facts.len() + 1).spacing(6);
@@ -19973,10 +20188,10 @@ index 0000000..c1ffa6e
 +}
 diff --git a/wlui-sysmon/src/main.rs b/wlui-sysmon/src/main.rs
 new file mode 100644
-index 0000000..abdf782
+index 0000000..33e365f
 --- /dev/null
 +++ b/wlui-sysmon/src/main.rs
-@@ -0,0 +1,1010 @@
+@@ -0,0 +1,1009 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +
 +//! System monitor: a pulse icon in the tray that opens a glass panel with live
@@ -20332,9 +20547,8 @@ index 0000000..abdf782
 +            }
 +            Message::OpenApp => {
 +                // The full system monitor app, whichever one is installed.
-+                let _ = std::process::Command::new("flatpak-spawn")
-+                    .args(["--host", "sh", "-c", "exec observatory 2>/dev/null || exec gnome-system-monitor"])
-+                    .spawn();
++                wlui_common::spawn(std::process::Command::new("flatpak-spawn")
++                    .args(["--host", "sh", "-c", "exec observatory 2>/dev/null || exec gnome-system-monitor"]));
 +                return self.begin_close();
 +            }
 +        }

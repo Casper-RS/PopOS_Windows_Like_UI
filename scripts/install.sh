@@ -193,7 +193,12 @@ done
 install -D -m 755 "$HERE/scripts/wlui-brightness" "$HOME/.local/share/windows-like-ui/brightness"
 add_shortcut '(modifiers: [Super], key: "Page_Up"): Spawn("sh -c '"'"'exec sh ~/.local/share/windows-like-ui/brightness up'"'"'"),'
 add_shortcut '(modifiers: [Super], key: "Page_Down"): Spawn("sh -c '"'"'exec sh ~/.local/share/windows-like-ui/brightness down'"'"'"),'
-command -v wtype >/dev/null || echo "Note: snap suggestions (pick a window for the other half after snapping) need wtype: sudo apt install wtype"
+# Snap suggestions (pick a window for the other half after snapping) press
+# COSMIC's shortcut with wtype.
+if ! command -v wtype >/dev/null; then
+    echo "Installing wtype for snap suggestions (needs your password)..."
+    sudo apt-get install -y wtype || echo "Note: wtype could not be installed; picking a window only focuses it (sudo apt install wtype)."
+fi
 command -v ddcutil >/dev/null || echo "Note: brightness needs ddcutil (sudo apt install ddcutil) and i2c access:" \
     "echo 'KERNEL==\"i2c-[0-9]*\", TAG+=\"uaccess\"' | sudo tee /etc/udev/rules.d/60-i2c-uaccess.rules"
 add_shortcut "(modifiers: [Super], key: \"v\"): Spawn(\"gdbus call --session --dest $APP.Clipboard \
